@@ -45,10 +45,10 @@ var normal = With(62, 71, .47, .6);
     Text(c, "NemeSIS Sentinel", 280, 190, 84, gold, Fonts.NumberBold, false);
     Text(c, "Your hardware, in glass and light.", 286, 250, 40, white, Fonts.NumberMedium, false);
     Text(c, "1.0.0 · First Light", 286, 300, 30, soft, Fonts.Label, false);
-    string[] lines = { "93 designs, 64 in real 3D", "glass, water, bubbles, crystal", "live effects: slosh, steam, frost, sparks", "red warnings and overheat alarm", "one column or a wide two-column sidebar", "LibreHardwareMonitor + OpenHardwareMonitor", "portable single exe for Windows" };
+    string[] lines = { "108 designs, 64 in real 3D", "15 Lumen classics", "live effects: slosh, steam, frost, sparks", "red warnings and overheat alarm", "16 colours and 9 live backgrounds", "LibreHardwareMonitor + OpenHardwareMonitor", "portable single exe for Windows" };
     for (int i = 0; i < lines.Length; i++) { using var dot = new SKPaint { IsAntialias = true, Color = gold }; c.DrawCircle(96, 409 + i * 58, 6, dot); Text(c, lines[i], 118, 420 + i * 58, 34, white, Fonts.Label, false); }
-    string[] ids = { "3d-coolant-loop", "3d-galileo", "3d-cooling-tower" };
-    for (int i = 0; i < 3; i++) { using var side = Animated(new VitraSettings { Design = ids[i] }, () => normal, 2 + i); float x = 1010 + i * 310; Round(c, side, new SKRect(0, 0, 760, 2160), new SKRect(x, 60, x + 290, 60 + 290 * 1080 / 380f)); }
+    string[] ids = { "3d-coolant-loop", "lumen-glass-tubes", "3d-cooling-tower" }; string[] bgs = { "off", "aurora", "off" };
+    for (int i = 0; i < 3; i++) { using var side = Animated(new VitraSettings { Design = ids[i], LiveBackground = bgs[i] }, () => normal, 2 + i); float x = 1010 + i * 310; Round(c, side, new SKRect(0, 0, 760, 2160), new SKRect(x, 60, x + 290, 60 + 290 * 1080 / 380f)); }
     Save(s, "banner.png");
 }
 // all designs grid (hero crops)
