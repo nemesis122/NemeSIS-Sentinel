@@ -189,7 +189,7 @@ void Slam(SKCanvas c, string s, float x, float y, float size, SKColor col, SKTyp
 var lumenD = Designs.All.Where(d => d.IsLumen()).ToList(); var d3 = Designs.All.Where(d => d.Is3D()).ToList(); var rest = Designs.All.Where(d => !d.Is3D() && !d.IsLumen()).ToList();
 var groups = new List<(string Title, List<Design> Items)>();
 void Chunk(string title, List<Design> l) { for (int i = 0; i < l.Count; i += 3) groups.Add((title, l.Skip(i).Take(3).ToList())); }
-Chunk("15 LUMEN CLASSICS", lumenD); Chunk("64 REAL 3D", d3); Chunk("29 GLASS · WATER · RGB", rest);
+Chunk("15 LUMEN CLASSICS", lumenD); Chunk("64 REAL 3D", d3); Chunk("29 GLASS, WATER & RGB", rest);
 // 37 groups on the 37 bars from bar 3 to bar 40; the last group of a family keeps its own bar
 float tTitle = beats[0], tDesigns = Bar(3), tBreak = Bar(40), tLive = Bar(44), tColours = beats[44 * 4 + 18], tOutro = 137.0f, tEnd = 158.85f;
 
