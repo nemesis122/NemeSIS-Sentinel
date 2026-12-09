@@ -253,13 +253,22 @@ internal sealed class Hero3D
         }
         (double Hot, double Cold, double Load) Side(float x) { bool gpu = x > m.w / 2; double? T = gpu ? r.Gpu?.Temp : r.Cpu?.Temp; return (Fx.HotK(T, fxs), Fx.ColdK(T, fxs), Fx.LoadK(Fill(gpu ? "gpu.load" : "cpu.load"), fxs)); }
         using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
-        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        using var lumF = pal.Opacity < .995f ? Palette.LumCoverage() : null; // see-through sidebar: black of added pictures stays clear
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = lumF };
 
         // base picture, faded at the edges so it sits inside the panel
         if (img.TryGetValue("base", out var baseImg))
         {
             c.SaveLayer(area, null);
-            c.DrawImage(baseImg, area, hq);
+            if (pal.Opacity >= .995f) c.DrawImage(baseImg, area, hq);
+            else
+            {
+                // see-through sidebar: the black of the baked picture fades with the opacity, light parts stay
+                using var solid = new SKPaint { FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(255 * pal.Opacity)) };
+                // brightness becomes coverage: black turns clear, lit glass and liquid stay
+                using var light = new SKPaint { FilterQuality = SKFilterQuality.High, ColorFilter = lumF, Color = SKColors.White.WithAlpha((byte)(255 * (1 - pal.Opacity))) };
+                c.DrawImage(baseImg, area, solid); c.DrawImage(baseImg, area, light);
+            }
             float f = 12 * s;
             using var fade = new SKPaint { BlendMode = SKBlendMode.DstIn };
             void Edge(SKRect er, SKPoint p0, SKPoint p1) { fade.Shader = SKShader.CreateLinearGradient(p0, p1, new[] { SKColors.Transparent, SKColors.Black }, SKShaderTileMode.Clamp); c.DrawRect(er, fade); }
@@ -403,7 +412,7 @@ internal sealed class Hero3D
             c.Save(); c.ClipRect(new SKRect(dst.Left, dst.Top, dst.Left + 6 * s + (dst.Width - 12 * s) * q, dst.Bottom));
             c.DrawImage(im, dst, plus); c.Restore();
             var (bHot, _, bLoad) = Side(bar.x + bar.w / 2);
-            if (bLoad > 0) { using var fp = new SKPaint { BlendMode = SKBlendMode.Plus, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(120 * bLoad * (MathF.Sin(time * 23 + bar.y) > .2f ? 1 : 0))) }; c.Save(); c.ClipRect(new SKRect(dst.Left, dst.Top, dst.Left + 6 * s + (dst.Width - 12 * s) * q, dst.Bottom)); c.DrawImage(im, dst, fp); c.Restore(); }
+            if (bLoad > 0) { using var fp = new SKPaint { BlendMode = SKBlendMode.Plus, ColorFilter = lumF, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(120 * bLoad * (MathF.Sin(time * 23 + bar.y) > .2f ? 1 : 0))) }; c.Save(); c.ClipRect(new SKRect(dst.Left, dst.Top, dst.Left + 6 * s + (dst.Width - 12 * s) * q, dst.Bottom)); c.DrawImage(im, dst, fp); c.Restore(); }
             Fx.Blink(c, new SKPoint(dst.Right + 4 * s, dst.MidY), 2.2f * s, bHot, time + bar.y);
         }
 
@@ -417,7 +426,7 @@ internal sealed class Hero3D
             var bulb = R(fl.x - fl.w * .7f, fl.y - fl.h * .9f, fl.w * 2.4f, fl.h * 2.3f);
             if (fHot > 0) { Fx.HeatGlow(c, bulb, fHot * .8, time, (int)fl.x); Fx.Haze(c, bulb, fHot, time, (int)fl.x); }
             if (fCold > 0) Fx.Frost(c, bulb, fCold * .8, time, (int)fl.x, oval: true);
-            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.3 + .7 * f) * flick, 0, 255)) };
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = lumF, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.3 + .7 * f) * flick, 0, 255)) };
             c.DrawImage(im, R(fl.x, fl.y, fl.w, fl.h), p);
         }
 
@@ -434,7 +443,8 @@ internal sealed class Hero3D
             if (dHot > 0 && Glass.Rnd((int)(time * 20) + (int)d.x) < .35 * dHot) flick *= .45f;
             float gx = dHot > 0 && Glass.Rnd((int)(time * 15) + (int)d.y) < .2 * dHot ? (Glass.Rnd((int)(time * 30)) - .5f) * 4 : 0;
             using var cold = dCold > 0 ? SKColorFilter.CreateColorMatrix(new float[] { 1 - .6f * (float)dCold, 0, 0, 0, 0, 0, 1 - .1f * (float)dCold, .3f * (float)dCold, 0, 0, 0, .2f * (float)dCold, 1 + .4f * (float)dCold, 0, 0, 0, 0, 0, 1, 0 }) : null;
-            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = cold, Color = SKColors.White.WithAlpha((byte)(255 * flick * (1 - .35 * dCold))) };
+            using var coldL = cold != null && lumF != null ? SKColorFilter.CreateCompose(lumF, cold) : null;
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = coldL ?? cold ?? lumF, Color = SKColors.White.WithAlpha((byte)(255 * flick * (1 - .35 * dCold))) };
             var dbox = R(d.x + gx, d.y, d.w, d.h);
             c.DrawImage(im, new SKRect(0, k * fh, im.Width, (k + 1) * fh), dbox, p);
             if (d.place == "tens" && dLoad > 0) Fx.Sparks(c, new SKRect(dbox.Left, dbox.Top, dbox.Right + dbox.Width, dbox.Bottom), dbox.Bottom - dbox.Height * .15f, dLoad * .7, time, (int)d.x);
@@ -482,7 +492,8 @@ internal sealed class Hero3D
             if (!img.TryGetValue(pu.img, out var im)) continue;
             float load = (float)Fill(pu.slot), beat = MathF.Pow(Math.Max(0, MathF.Sin(time * (4 + load * 6) + pu.x * .1f)), 6);
             var (uHot, _, uLoad) = Side(pu.x + pu.w / 2);
-            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Palette.RedFilter(uHot), Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.4f + .6f * beat), 0, 255)) };
+            using var redF = Palette.RedFilter(uHot); using var redL = redF != null && lumF != null ? SKColorFilter.CreateCompose(lumF, redF) : null;
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = redL ?? redF ?? lumF, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.4f + .6f * beat), 0, 255)) };
             var pr = R(pu.x, pu.y, pu.w, pu.h); c.DrawImage(im, pr, p);
             Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 4 + load * 6, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
         }
@@ -527,6 +538,8 @@ internal sealed class Parts3D
 {
     private readonly SKCanvas c; private readonly float t;
     public Parts3D(SKCanvas canvas, float time) { c = canvas; t = time; }
+    /// <summary>See-through sidebar: the black around the added glass pictures stays clear.</summary>
+    public bool Clear { get; init; }
 
     private static void Slice3H(SKCanvas c, SKImage im, float sc, float leftSrc, float rightSrc, SKRect dst, float k, SKPaint p)
     {
@@ -574,7 +587,7 @@ internal sealed class Parts3D
                 for (float dx = (t * flow * 1.6f) % 14; dx < len; dx += 14) c.DrawCircle(lx + dx, cy + MathF.Sin(dx * .3f + t) * lr * .3f, Math.Max(.8f, lr * .16f), dp);
             }
         }
-        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Clear ? Palette.LumCoverage() : null };
         using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
         float capL = tb.x0 + tb.cap * 2.4f, capR = tb.x1 - tb.cap * 2.4f;
         Slice3H(c, img["tube_glass"], m.scale, capL, capR, dst, k, plus);
@@ -599,7 +612,7 @@ internal sealed class Parts3D
             using var top = new SKPaint { IsAntialias = true, Color = Glass.Shade(col, .45f) };
             c.DrawOval(new SKPoint(cx, lrect.Top + lr * .35f), new SKSize(lr * .9f, lr * .28f), top);
         }
-        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Clear ? Palette.LumCoverage() : null };
         Slice3V(c, img["vial_glass"], m.scale, v.top + v.r, v.bottom - v.r, dst, k, plus);
         return true;
     }
@@ -614,7 +627,7 @@ internal sealed class Parts3D
         c.DrawImage(img["fan_frame"], dst, hq);
         c.Save(); c.Translate(cx, cy); c.RotateDegrees((float)(t * Math.Min(rpm, 4000) / 300 * 57.3)); c.Translate(-cx, -cy);
         c.DrawImage(img["fan_rotor"], dst, hq); c.Restore();
-        using var ring = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = SKColorFilter.CreateBlendMode(col, SKBlendMode.Modulate) };
+        using var ring = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Clear ? SKColorFilter.CreateCompose(Palette.LumCoverage(), SKColorFilter.CreateBlendMode(col, SKBlendMode.Modulate)) : SKColorFilter.CreateBlendMode(col, SKBlendMode.Modulate) };
         c.DrawImage(img["fan_ring"], dst, ring);
         using var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.5f, Color = col.WithAlpha(rpm > 0 ? (byte)70 : (byte)25), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3), BlendMode = SKBlendMode.Plus };
         c.DrawCircle(cx, cy, r * .98f, glow);
@@ -643,7 +656,7 @@ internal sealed class Parts3D
             for (int i = 0; i < 5; i++) { float u = (t * (.15f + Glass.Rnd(i + (int)x) * .15f) + Glass.Rnd(i * 3 + (int)x)) % 1f; c.DrawCircle(cx + (Glass.Rnd(i * 7 + (int)x) - .5f) * ri * 1.4f, inBot - 3 - u * (lh - 6), 1 + Glass.Rnd(i * 5) * 1.6f, bp); }
         }
         using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
-        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Clear ? Palette.LumCoverage() : null };
         Slice3V(c, img["res_metal"], m.scale, topSrc, botSrc, dst, k, hq);
         Slice3V(c, img["res_glass"], m.scale, topSrc, botSrc, dst, k, plus);
         using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Color = col.WithAlpha(220), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.2f), BlendMode = SKBlendMode.Plus };

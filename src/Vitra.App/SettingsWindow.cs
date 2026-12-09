@@ -191,7 +191,7 @@ public sealed class SettingsWindow : Window
     private Control DesignCard(Design d)
     {
         bool selected = s.Design == d.Id, star = s.Favourites.Contains(d.Id);
-        var img = new Image { Width = 172, Height = 290, Stretch = Stretch.UniformToFill, Source = Thumb(d) };
+        var img = new Image { Width = 172, Height = 156, Stretch = Stretch.UniformToFill, Source = Thumb(d) };
         var starBtn = new Button { Content = "★", Foreground = star ? Brush("#FFC940") : Brush("#3A434E"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 0), FontSize = 16 };
         starBtn.Click += (_, e) => { e.Handled = true; Change(v => { if (!v.Favourites.Remove(d.Id)) v.Favourites.Add(d.Id); }, true); };
         var name = new DockPanel { Margin = new Thickness(10, 8, 6, 8) };
@@ -214,7 +214,8 @@ public sealed class SettingsWindow : Window
         var set = s.Copy(); set.Design = d.Id; set.Edge = Vitra.Core.Edge.Right; set.Animation = false;
         var rb = new ReadoutBuilder();
         Readout r = rb.Build(Profiles.Get("amd-nvidia"), set);
-        using var surface = SKSurface.Create(new SKImageInfo(344, 580));
+        // only the top of the sidebar (header and hero): that is where the designs differ
+        using var surface = SKSurface.Create(new SKImageInfo(344, 312));
         surface.Canvas.Scale(344f / 380f);
         new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, 1080, "21:47");
         using var img = surface.Snapshot();
@@ -269,7 +270,15 @@ public sealed class SettingsWindow : Window
         Add(Option("Hide in full screen", "Games and videos on this monitor", Toggle(s.HideInFullscreen, v => Change(x => x.HideInFullscreen = v))));
         Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
         Add(Option("Start with Windows", "As administrator, without a UAC prompt at login", Toggle(Platform.AutostartEnabled, v => { if (!Platform.SetAutostart(v)) Show(current); })));
-        Add(Option("Opacity", "Background of the sidebar", Choice(new[] { ("70%", 70), ("85%", 85), ("100%", 100) }, s.Opacity, v => Change(x => x.Opacity = v, true))));
+        Add(Option("Always as administrator", "Windows asks once, then Sentinel starts as administrator without a prompt – needed for all CPU and board values", Toggle(s.AlwaysAdmin, v => { Change(x => x.AlwaysAdmin = v); if (v && !Platform.IsAdministrator && !controller.Demo) { Platform.RestartElevated(); } })));
+        {
+            var hint = Text($"Background of the sidebar · {s.Opacity} %", 12, Soft);
+            var slider = new Slider { Minimum = 0, Maximum = 100, Value = s.Opacity, TickFrequency = 5, IsSnapToTickEnabled = true, Width = 220 };
+            slider.ValueChanged += (_, e) => { int v = (int)Math.Round(e.NewValue); hint.Text = $"Background of the sidebar · {v} %"; Change(x => x.Opacity = v); };
+            var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { Text("Opacity", 14, Ink), hint } };
+            var d = new DockPanel { LastChildFill = true }; DockPanel.SetDock(slider, Dock.Right); slider.VerticalAlignment = VerticalAlignment.Center; d.Children.Add(slider); d.Children.Add(text);
+            Add(Box(d));
+        }
         p.Children.Add(g);
         return p;
     }

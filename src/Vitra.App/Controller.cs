@@ -47,8 +47,10 @@ public sealed class Controller
         CreateTray();
         window = new SidebarWindow(settings);
         window.View.SettingsRequested += OpenSettings;
+        window.View.ElevateRequested += () => { if (Platform.TryStartElevated()) { window?.Release(); Environment.Exit(0); } };
         window.Apply(settings);
         window.Show();
+        if (!demo && settings.AlwaysAdmin && Platform.IsAdministrator) Task.Run(Platform.EnsureAdminTask);
         timer.Tick += (_, _) => Tick();
         timer.Interval = TimeSpan.FromMilliseconds(settings.IntervalMs);
         timer.Start();
@@ -81,6 +83,7 @@ public sealed class Controller
             }
             else if (settings.KnownFans.Count != knownBefore) Save();
             Alert(r);
+            r.NeedsAdmin = NeedsAdmin;
             LastReadout = r;
             window?.View.Update(r);
             settingsWindow?.Refresh(r);
@@ -90,6 +93,7 @@ public sealed class Controller
     }
 
     public VitraSettings Settings => settings;
+    private bool NeedsAdmin => !demo && OperatingSystem.IsWindows() && !Platform.IsAdministrator;
 
     /// <summary>Overheat alarm: marks the readout (red frame and notice in the sidebar) and, at most every
     /// five minutes, shows a notice in the corner of the monitor with the Windows warning sound.</summary>
@@ -126,10 +130,15 @@ public sealed class Controller
     public void Apply(VitraSettings s)
     {
         s.Clamp();
+        if (!demo && s.AlwaysAdmin != settings.AlwaysAdmin)
+        {
+            if (!s.AlwaysAdmin) Task.Run(Platform.RemoveAdminTask);
+            else if (Platform.IsAdministrator) Task.Run(Platform.EnsureAdminTask);
+        }
         settings = s;
         Save();
         window?.Apply(s);
-        if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; window?.View.Update(LastReadout); }
+        if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; LastReadout.NeedsAdmin = NeedsAdmin; window?.View.Update(LastReadout); }
         timer.Interval = TimeSpan.FromMilliseconds(s.IntervalMs);
     }
 

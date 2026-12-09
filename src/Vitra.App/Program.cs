@@ -19,6 +19,13 @@ public static class Program
             try { first = mutex.WaitOne(TimeSpan.FromSeconds(20)); } catch (AbandonedMutexException) { first = true; }
         }
         if (!first) return 0;
+        // Administrator once: the first start asks Windows for administrator rights (UAC), later starts
+        // go through a scheduled task and need no prompt. Without these rights CPU sensors are missing.
+        if (OperatingSystem.IsWindows() && !args.Contains("--elevated") && !args.Contains("--demo") && !Platform.IsAdministrator)
+        {
+            var s = Vitra.Core.VitraSettings.Load(Vitra.Core.VitraSettings.DefaultPath(Platform.ExeFolder));
+            if (s.AlwaysAdmin && (Platform.RunAdminTask() || Platform.TryStartElevated())) return 0;
+        }
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Platform.Log(e.ExceptionObject as Exception, "fatal");
         TaskScheduler.UnobservedTaskException += (_, e) => { Platform.Log(e.Exception, "task"); e.SetObserved(); };
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);

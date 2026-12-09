@@ -37,7 +37,7 @@ Open the settings by clicking the logo at the top of the sidebar, by right-click
 ## Start
 
 1. Unzip and double-click **`NemeSIS Sentinel.exe`** (portable; settings are saved as `sentinel-settings.json` next to the exe).
-2. For all temperatures: run as administrator (tray → *Restart as administrator*) and install the PawnIO driver ([pawnio.eu](https://pawnio.eu)).
+2. On the first start Windows asks once to run Sentinel as administrator; after that it starts as administrator without a prompt (*Always as administrator*, a Windows scheduled task). If values are missing, click *Start as administrator* in the sidebar. For all temperatures install the PawnIO driver ([pawnio.eu](https://pawnio.eu)).
 3. Without sensors, or just to look around: `"NemeSIS Sentinel.exe" --demo`
 
 Windows 10/11, x64.

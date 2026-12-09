@@ -33,6 +33,37 @@ public static class Platform
         catch (Win32Exception) { }
     }
 
+    // ---------------------------------------------------------------- administrator without a prompt
+    private const string AdminTask = "NemeSIS Sentinel (administrator)";
+
+    /// <summary>True when the task that starts Sentinel as administrator exists.</summary>
+    public static bool AdminTaskExists => OperatingSystem.IsWindows() && Schtasks($"/Query /TN \"{AdminTask}\"", false) == 0;
+
+    /// <summary>Creates or refreshes (path may have changed) the task that starts Sentinel as administrator
+    /// on demand. Only works while running as administrator.</summary>
+    public static void EnsureAdminTask()
+    {
+        if (!OperatingSystem.IsWindows() || !IsAdministrator) return;
+        Schtasks($"/Create /F /TN \"{AdminTask}\" /SC ONCE /SD 01/01/2000 /ST 00:00 /RL HIGHEST /TR \"\\\"{ExePath}\\\" --elevated\"", false);
+    }
+
+    public static void RemoveAdminTask()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        if (AdminTaskExists) Schtasks($"/Delete /F /TN \"{AdminTask}\"", !IsAdministrator);
+    }
+
+    /// <summary>Starts the administrator copy through the task (no UAC prompt). False when that did not work.</summary>
+    public static bool RunAdminTask() => OperatingSystem.IsWindows() && AdminTaskExists && Schtasks($"/Run /TN \"{AdminTask}\"", false) == 0;
+
+    /// <summary>Starts an administrator copy with the UAC prompt. False when the user said no.</summary>
+    public static bool TryStartElevated()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        try { Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true, Verb = "runas", Arguments = "--elevated" }); return true; }
+        catch (Win32Exception) { return false; }
+    }
+
     /// <summary>Autostart as a scheduled task with highest rights: Sentinel starts as administrator at
     /// login (so all sensors work) without a UAC prompt each time.</summary>
     public static bool AutostartEnabled => OperatingSystem.IsWindows() && Schtasks($"/Query /TN \"{TaskName}\"", false) == 0;

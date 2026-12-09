@@ -84,6 +84,8 @@ public sealed class Palette
         return new SKColor(L(a.Red, b.Red), L(a.Green, b.Green), L(a.Blue, b.Blue), a.Alpha);
     }
     public static SKColor Warned(SKColor c, double k) => Mix(c, Red, k);
+    /// <summary>Turns brightness into coverage, so pictures drawn on black leave a see-through background clear.</summary>
+    public static SKColorFilter LumCoverage() => SKColorFilter.CreateColorMatrix(new float[] { 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, .9f, 1.6f, .5f, 0, 0 });
     /// <summary>Colour filter that pulls a picture towards red (for baked 3D liquids).</summary>
     public static SKColorFilter? RedFilter(double k)
     {

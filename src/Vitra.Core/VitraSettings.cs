@@ -24,6 +24,9 @@ public sealed class VitraSettings
     public bool ReserveSpace { get; set; }
     public bool HideInFullscreen { get; set; } = true;
     public bool Topmost { get; set; }
+    /// <summary>Asks for administrator rights once; afterwards Sentinel starts as administrator without a prompt
+    /// (all CPU and board sensors need it).</summary>
+    public bool AlwaysAdmin { get; set; } = true;
     public int Opacity { get; set; } = 100;
     public bool Animation { get; set; } = true;
     /// <summary>Lower part: "auto" (what the design brings), "glass", "rgb" (RGB hardware), "3d" (real 3D) or "standard" (flat bars).</summary>
@@ -48,7 +51,7 @@ public sealed class VitraSettings
     public bool FxSteam { get; set; } = true;
     public bool FxFrost { get; set; } = true;
     public bool FxSparks { get; set; } = true;
-    public bool TempGradient { get; set; }
+    public bool TempGradient { get; set; } = true;
     [JsonConverter(typeof(JsonStringEnumConverter))] public SensorSource SensorSource { get; set; } = SensorSource.Auto;
     public int IntervalMs { get; set; } = 1000;
     /// <summary>Switches the user has set. A key not in here uses its default; defaults are written once, on the first start.</summary>
@@ -81,7 +84,7 @@ public sealed class VitraSettings
         AlarmSeconds = Math.Clamp(AlarmSeconds, 1, 300);
         BarHeight = Math.Clamp(BarHeight, MinBarHeight, MaxBarHeight);
         BarRows = Math.Clamp(BarRows, 1, 3);
-        Opacity = Math.Clamp(Opacity, 40, 100);
+        Opacity = Math.Clamp(Opacity, 0, 100);
         IntervalMs = Math.Clamp(IntervalMs, 250, 5000);
         Screen = Math.Max(0, Screen);
         if (Designs.All.All(d => d.Id != Design)) Design = Designs.All[0].Id;
@@ -89,7 +92,7 @@ public sealed class VitraSettings
         Favourites = Favourites.Where(f => Designs.All.Any(d => d.Id == f)).Distinct().ToList();
     }
 
-    public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; }
+    public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; AlwaysAdmin = d.AlwaysAdmin; }
     public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 

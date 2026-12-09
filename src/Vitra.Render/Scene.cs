@@ -10,7 +10,7 @@ public sealed class Scene
 {
     public const float Pad = 12, Gap = 8, Header = 40;
     private float RowH = 24;
-    private bool compact;
+    private bool compact, adminInHeader;
 
     private readonly Glass g;
     private readonly Ink ink;
@@ -24,7 +24,7 @@ public sealed class Scene
     private bool RgbLower => Lower == "rgb";
     private bool Lower3D => Lower == "3d";
     private bool Hero3DOn => design.Is3D() && Baked.Has(design.Hero);
-    private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f);
+    private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f) { Clear = pal.Opacity < .995f };
     private Parts3D? p3;
 
     private void PanelAt(float x, float y, float w, float h, SKColor edge, float opacity)
@@ -45,12 +45,18 @@ public sealed class Scene
     }
 
     public IReadOnlyList<TextBox> Texts => ink.Boxes;
+    /// <summary>Where the "start as administrator" button was drawn (in view coordinates), or empty.</summary>
+    public SKRect AdminButton { get; private set; }
+    private SKMatrix baseInv = SKMatrix.Identity;
+    /// <summary>A rectangle in the coordinates the caller drew with (undoing the scaling this scene added).</summary>
+    private SKRect Local(SKRect r) => baseInv.MapRect(C.TotalMatrix.MapRect(r));
     private static readonly SKPaint HiQ = new() { FilterQuality = SKFilterQuality.High, IsAntialias = true };
     private SKCanvas C => g.Canvas;
 
     // ---------------------------------------------------------------- public entry
     public void Draw(float width, float height, string clock)
     {
+        C.TotalMatrix.TryInvert(out baseInv);
         using (var bg = Glass.FillPaint(pal.Background)) C.DrawRect(0, 0, width, height, bg);
         if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
         if (r.Alarm != null) AlarmFrame(width, height);
@@ -62,6 +68,7 @@ public sealed class Scene
     private List<Block> SidebarBlocks(float iw)
     {
         var list = new List<Block> { new("header", Header, Header, 0) };
+        if (r.NeedsAdmin && !adminInHeader) list.Add(new("admin", 30, 46, 0));
         if (r.Cpu != null || r.Gpu != null) list.Add(Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
         else if (r.Limited) list.Add(new("notice", 90, 120, 1));
         if (r.HasCpuPanel) list.Add(new("cpu", CpuPanelH(), CpuPanelH(), 0));
@@ -96,6 +103,13 @@ public sealed class Scene
         {
             // Many sensors: first a denser layout (smaller hero, closer rows, three drives a row).
             compact = true; RowH = 21;
+            blocks = SidebarBlocks(W - Pad * 2);
+            need = blocks.Sum(b => b.Min) + Gap * (blocks.Count - 1) + Pad * 2;
+        }
+        if (need > H && r.NeedsAdmin)
+        {
+            // Full sidebar: the administrator button moves into the header instead of taking a row.
+            adminInHeader = true;
             blocks = SidebarBlocks(W - Pad * 2);
             need = blocks.Sum(b => b.Min) + Gap * (blocks.Count - 1) + Pad * 2;
         }
@@ -139,7 +153,7 @@ public sealed class Scene
     // ---------------------------------------------------------------- wide sidebar (two columns)
     private (List<Block> Left, List<Block> Right) WideColumns(float cw)
     {
-        var all = SidebarBlocks(cw).Where(b => b.Kind is not ("header" or "hero" or "notice")).ToList();
+        var all = SidebarBlocks(cw).Where(b => b.Kind is not ("header" or "hero" or "notice" or "admin")).ToList();
         // CPU stays left, GPU right; the other panels go where both columns end up about the same height
         var fixedL = all.Where(b => b.Kind == "cpu").ToList(); var fixedR = all.Where(b => b.Kind is "gpu" or "gpu2").ToList();
         var free = all.Except(fixedL).Except(fixedR).ToList();
@@ -165,18 +179,21 @@ public sealed class Scene
         var (left, right) = WideColumns(cw);
         bool hasHero = r.Cpu != null || r.Gpu != null;
         float heroMin = hasHero ? (Hero3DOn ? 240 : 190) : r.Limited ? 90 : 0;
-        float need = Pad * 2 + Header + Gap + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
+        float adminH = r.NeedsAdmin ? 46 + Gap : 0;
+        float need = Pad * 2 + Header + Gap + adminH + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
         if (need > H)
         {
             compact = true; RowH = 21; heroMin = hasHero ? (Hero3DOn ? 180 : 150) : heroMin;
             (left, right) = WideColumns(cw);
-            need = Pad * 2 + Header + Gap + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
+            need = Pad * 2 + Header + Gap + adminH + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
         }
+        if (need > H && adminH > 0) { adminInHeader = true; need -= adminH; adminH = 0; }
         if (need > H) { scale = H / need; C.Save(); C.Scale(scale); W /= scale; H /= scale; cw = (W - Pad * 2 - Gap) / 2; (left, right) = WideColumns(cw); }
         ink.Scale = scale;
         float iw = W - Pad * 2, y = Pad;
         DrawBlock("header", new SKRect(Pad, y, Pad + iw, y + Header), clock, vertical: true);
         y += Header + Gap;
+        if (r.NeedsAdmin && !adminInHeader) { DrawBlock("admin", new SKRect(Pad, y, Pad + iw, y + 46), clock, vertical: true); y += 46 + Gap; }
         float colH = Math.Max(ColH(left, false), ColH(right, false));
         float heroH = heroMin > 0 ? H - Pad - y - Gap - colH : 0;
         if (heroMin > 0 && heroH < heroMin) { colH -= heroMin - heroH; heroH = heroMin; }
@@ -284,6 +301,7 @@ public sealed class Scene
         switch (kind)
         {
             case "header": HeaderBlock(b, clock); break;
+            case "admin": AdminBlock(b); break;
             case "logo": LogoBlock(b, clock); break;
             case "hero": HeroBlock(b); break;
             case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
@@ -305,12 +323,50 @@ public sealed class Scene
     private void Heading(float x, float y, string text, Tone tone, float size = 12) =>
         ink.Text(text, x, y, Fonts.LabelBold, size, pal.Heading(tone));
 
+    private void AdminBlock(SKRect b)
+    {
+        float pulse = g.Animate ? .5f + .5f * MathF.Sin(g.T * 3) : 1;
+        using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha((byte)(40 + 30 * pulse)) }) C.DrawRoundRect(b, 12, 12, bg);
+        using (var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f, Color = Palette.Gold.WithAlpha((byte)(150 + 100 * pulse)) }) C.DrawRoundRect(b, 12, 12, fr);
+        // shield
+        float sx = b.Left + 22, sy = b.MidY, k = Math.Min(1, b.Height / 46);
+        using (var sh = new SKPath()) { sh.MoveTo(sx, sy - 11); sh.LineTo(sx + 9, sy - 7); sh.LineTo(sx + 9, sy); sh.CubicTo(sx + 9, sy + 6, sx + 4, sy + 10, sx, sy + 12); sh.CubicTo(sx - 4, sy + 10, sx - 9, sy + 6, sx - 9, sy); sh.LineTo(sx - 9, sy - 7); sh.Close(); using var sp = new SKPaint { IsAntialias = true, Color = Palette.Gold }; C.DrawPath(sh, sp); }
+        bool small = b.Height < 40;
+        ink.Text("Click to start as administrator", b.Left + 40, small ? b.MidY + 5 : b.MidY - 2, Fonts.LabelBold, 13, Palette.Gold, maxWidth: b.Width - 50);
+        if (!small) ink.Text("CPU temperature, clock and power need it", b.Left + 40, b.MidY + 14, Fonts.Label, 11, pal.Label, maxWidth: b.Width - 50);
+        AdminButton = Local(b);
+    }
+
     private void HeaderBlock(SKRect b, string clock)
     {
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
-        ink.Text("NemeSIS Sentinel", b.Left + 40, b.Top + 25, Fonts.NumberBold, 17, Palette.Gold, maxWidth: b.Width - 100);
-        if (r.Alarm != null) AlarmPill(b.Right, b.Top + 20, r.Alarm);
-        else ink.Text(clock, b.Right, b.Top + 25, Fonts.NumberMedium, 15, pal.Label, Align.Right);
+        ink.Text("NemeSIS Sentinel", b.Left + 40, b.Top + 25, Fonts.NumberBold, 17, Palette.Gold, maxWidth: b.Width - 128);
+        // settings button: a gear at the right end of the header (the whole header opens the settings)
+        Gear(b.Right - 10, b.Top + 20, 9, pal.Label);
+        if (adminInHeader)
+        {
+            var pill = new SKRect(b.Right - 92, b.Top + 7, b.Right - 22, b.Top + 33);
+            using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha(70) }) C.DrawRoundRect(pill, 13, 13, bg);
+            ink.Text("Admin", pill.MidX, pill.MidY + 5, Fonts.LabelBold, 13, Palette.Gold, Align.Center);
+            AdminButton = Local(pill);
+        }
+        else if (r.Alarm != null) AlarmPill(b.Right - 26, b.Top + 20, r.Alarm);
+        else ink.Text(clock, b.Right - 26, b.Top + 25, Fonts.NumberMedium, 15, pal.Label, Align.Right);
+    }
+
+    private void Gear(float cx, float cy, float r, SKColor col)
+    {
+        using var path = new SKPath();
+        for (int i = 0; i < 16; i++)
+        {
+            float a0 = i / 16f * MathF.PI * 2, rr = i % 2 == 0 ? r : r * .78f, a1 = (i + 1) / 16f * MathF.PI * 2;
+            var p0 = new SKPoint(cx + MathF.Cos(a0) * rr, cy + MathF.Sin(a0) * rr); var p1 = new SKPoint(cx + MathF.Cos(a1) * rr, cy + MathF.Sin(a1) * rr);
+            if (i == 0) path.MoveTo(p0); else path.LineTo(p0); path.LineTo(p1);
+        }
+        path.Close(); path.AddCircle(cx, cy, r * .36f, SKPathDirection.CounterClockwise);
+        path.FillType = SKPathFillType.EvenOdd;
+        using var p = new SKPaint { IsAntialias = true, Color = col };
+        C.DrawPath(path, p);
     }
 
     // ---------------------------------------------------------------- overheat alarm
@@ -338,6 +394,14 @@ public sealed class Scene
         float cx = b.MidX;
         if (logo != null) C.DrawImage(logo, new SKRect(cx - 22, b.MidY - 44, cx + 22, b.MidY), HiQ);
         ink.Text("Sentinel", cx, b.MidY + 22, Fonts.NumberBold, 13, Palette.Gold, Align.Center);
+        Gear(b.Right - 12, b.Top + 14, 8, pal.Label);
+        if (r.NeedsAdmin)
+        {
+            var pill = new SKRect(b.Left + 4, b.Bottom - 30, b.Right - 4, b.Bottom - 6);
+            using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha(60) }) C.DrawRoundRect(pill, 10, 10, bg);
+            ink.Text("Admin", pill.MidX, pill.MidY + 4, Fonts.LabelBold, 12.5f, Palette.Gold, Align.Center);
+            AdminButton = Local(pill);
+        }
         if (r.Alarm != null) ink.Text(r.Alarm, cx, b.MidY + 42, Fonts.NumberBold, 12, Palette.Mix(Palette.Red, SKColors.White, .25 * (1 - Pulse)), Align.Center, maxWidth: b.Width);
         else ink.Text(clock, cx, b.MidY + 42, Fonts.NumberMedium, 13, pal.Label, Align.Center);
     }
@@ -467,8 +531,9 @@ public sealed class Scene
             float y = b.Top + 46;
             foreach (Row row in r.IgpuRows)
             {
-                ink.Text(row.Value + (row.Unit == "°C" ? "°" : " " + row.Unit), rx, y, Fonts.NumberBold, row.Unit == "°C" ? 22 : 15, pal.Value, Align.Right);
-                ink.Text(row.Label, rx - 50, y, Fonts.Label, 11.5f, pal.Label, Align.Right);
+                string val = row.Value + (row.Unit == "°C" ? "°" : " " + row.Unit); float vs = row.Unit == "°C" ? 22 : 15;
+                ink.Text(val, rx, y, Fonts.NumberBold, vs, pal.Value, Align.Right);
+                ink.Text(row.Label, rx - Math.Max(50, Ink.Measure(val, Fonts.NumberBold, vs) + 8), y, Fonts.Label, 11.5f, pal.Label, Align.Right);
                 y += row.Unit == "°C" ? 26 : 20;
             }
         }

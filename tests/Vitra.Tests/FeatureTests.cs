@@ -77,4 +77,21 @@ public class FeatureTests
             new Scene(surf.Canvas, Hot(97, 40), set, 2.1f, null).Draw(760, 1080, "21:47");
         }
     }
+
+    [Fact]
+    public void Without_administrator_rights_the_sidebar_shows_a_button()
+    {
+        foreach (var (edge, cols) in new[] { (Edge.Right, 1), (Edge.Right, 2), (Edge.Top, 1) })
+        {
+            var set = new VitraSettings { Edge = edge, Columns = cols };
+            var r = Hot(62, 71); r.NeedsAdmin = true;
+            int w = set.Horizontal ? 1920 : set.Width, h = set.Horizontal ? set.BarHeight : 1080;
+            using var surf = SKSurface.Create(new SKImageInfo(w * 2, h * 2)); surf.Canvas.Scale(2);
+            var sc = new Scene(surf.Canvas, r, set, 1.3f, null); sc.Draw(w, h, "21:47");
+            Assert.False(sc.AdminButton.IsEmpty, edge + " " + cols);
+            Assert.True(sc.AdminButton.Right <= w + .5f && sc.AdminButton.Bottom <= h + .5f, "button inside the sidebar");
+        }
+        var plain = new Scene(SKSurface.Create(new SKImageInfo(380, 1080)).Canvas, Hot(62, 71), new VitraSettings(), 1.3f, null); plain.Draw(380, 1080, "21:47");
+        Assert.True(plain.AdminButton.IsEmpty);
+    }
 }

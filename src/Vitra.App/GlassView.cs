@@ -39,6 +39,10 @@ public sealed class GlassView : Control
     public bool Resting { get; set; }
 
     public event Action? SettingsRequested;
+    /// <summary>The "start as administrator" button in the sidebar was clicked.</summary>
+    public event Action? ElevateRequested;
+    private static SKRect adminRect; // written on the render thread, read on the UI thread
+    private static readonly object adminGate = new();
 
     public GlassView(VitraSettings settings)
     {
@@ -67,7 +71,19 @@ public sealed class GlassView : Control
         base.OnPointerReleased(e);
         // A click on the logo or the clock opens the settings; a right click anywhere too.
         var p = e.GetPosition(this);
+        SKRect ar; lock (adminGate) ar = adminRect;
+        if (e.InitialPressMouseButton == MouseButton.Left && !ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) { ElevateRequested?.Invoke(); return; }
         if (e.InitialPressMouseButton == MouseButton.Right || (settings.Horizontal ? p.X < 80 : p.Y < 52)) SettingsRequested?.Invoke();
+    }
+
+    private static readonly Cursor Hand = new(StandardCursorType.Hand);
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        // the header (logo, clock, gear) is the settings button: show a hand there
+        var p = e.GetPosition(this);
+        SKRect ar; lock (adminGate) ar = adminRect;
+        Cursor = (settings.Horizontal ? p.X < 80 : p.Y < 52) || (!ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) ? Hand : Cursor.Default;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { frames.Stop(); base.OnDetachedFromVisualTree(e); }
@@ -93,7 +109,7 @@ public sealed class GlassView : Control
             using var api = lease.Lease();
             SKCanvas canvas = api.SkCanvas;
             canvas.Save();
-            try { new Scene(canvas, r, s, t, Logo).Draw((float)Bounds.Width, (float)Bounds.Height, time); }
+            try { var sc = new Scene(canvas, r, s, t, Logo); sc.Draw((float)Bounds.Width, (float)Bounds.Height, time); lock (adminGate) adminRect = sc.AdminButton; }
             catch (Exception e) { Platform.Log(e, "draw"); }
             finally { canvas.Restore(); }
         }

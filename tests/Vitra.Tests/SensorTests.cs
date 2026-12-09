@@ -59,13 +59,15 @@ public class SensorTests
     }
 
     [Fact]
-    public void Fans_at_zero_rpm_are_shown_and_second_gpu_is_off_by_default()
+    public void Fans_at_zero_rpm_are_shown_and_second_gpu_and_igpu_are_off_by_default()
     {
         var r = Build(new VitraSettings(), "two-gpus");
         Assert.Contains(r.Fans, f => f.Rpm == 0);
         Assert.Empty(r.Gpu2Rows);
         Assert.Contains(r.Found, f => f.Key == "gpu2");
-        Assert.NotEmpty(r.IgpuRows);
+        Assert.Empty(r.IgpuRows);
+        Assert.Contains(r.Found, f => f.Key == "igpu.load");
+        Assert.NotEmpty(Build(new VitraSettings { Sensors = { ["igpu.load"] = true } }, "two-gpus").IgpuRows);
         var withSecond = Build(new VitraSettings { Sensors = { ["gpu2"] = true } }, "two-gpus");
         Assert.NotEmpty(withSecond.Gpu2Rows);
     }

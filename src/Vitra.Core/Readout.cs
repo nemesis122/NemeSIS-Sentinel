@@ -18,6 +18,8 @@ public sealed class Readout
 {
     /// <summary>Set while the overheat alarm is on, e.g. "CPU 97 °C".</summary>
     public string? Alarm { get; set; }
+    /// <summary>Set when Sentinel runs without administrator rights: the sidebar shows a button to restart as administrator.</summary>
+    public bool NeedsAdmin { get; set; }
     public Hero? Cpu { get; init; }
     public Hero? Gpu { get; init; }
     public string CpuName { get; init; } = "";
@@ -54,6 +56,7 @@ public static class SensorCatalog
         "cpu.voltage" => false,
         "gpu2" => false,
         "net.history" => false,
+        _ when key.StartsWith("igpu.") => false,
         _ when key.StartsWith("board.") => false,
         _ => true,
     };
