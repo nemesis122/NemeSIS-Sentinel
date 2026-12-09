@@ -391,7 +391,7 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel { Spacing = 14 };
         var logo = new Image { Width = 120, Height = 120, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
-        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3), 13, Soft) } } } });
+        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) + " · First Light", 13, Soft) } } } });
         p.Children.Add(Option("Administrator", Platform.IsAdministrator ? "Sentinel runs as administrator: all sensors can be read." : "Without administrator rights some temperatures are missing.",
             Platform.IsAdministrator || controller.Demo ? Text(Platform.IsAdministrator ? "Yes" : "Demo", 14, GoldB) : Button("Restart as administrator", Platform.RestartElevated)));
         p.Children.Add(Option("Sensors", controller.SourceText + ". CPU and board temperatures need the PawnIO driver (pawnio.eu).", Text("", 1, Soft)));

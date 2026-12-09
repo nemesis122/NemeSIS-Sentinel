@@ -31,6 +31,15 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
     nav?.Command?.Execute(null);
     nav?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
     Shot(settings, "settings-" + page.Split(' ')[0].ToLowerInvariant());
+    if (page == "Designs")
+        foreach (var (y, n) in new[] { (900.0, 2), (2200.0, 3) })
+        {
+            var sv = settings.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(v => v.Extent.Height > 2000);
+            if (sv == null) break;
+            sv.Offset = new Avalonia.Vector(0, y);
+            Shot(settings, "settings-designs-" + n);
+            sv.Offset = new Avalonia.Vector(0, 0);
+        }
 }
 settings.Close();
 
