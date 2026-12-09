@@ -9,7 +9,7 @@ public static class Heroes
 {
     public readonly record struct Spot(float X, float Y, float Size);
 
-    public static Spot Draw(Glass g, Design d, float x, float y, float w, float h, float pct, SKColor col)
+    public static Spot Draw(Glass g, Design d, float x, float y, float w, float h, float pct, SKColor col, bool gpu = false)
     {
         float cx = x + w / 2, t = g.Animate ? g.T : 1.3f;
         SKCanvas c = g.Canvas;
@@ -182,6 +182,51 @@ public static class Heroes
                 using (var foam = Glass.FillPaint(new SKColor(0xF4, 0xF1, 0xE8, 240)))
                     for (int i = 0; i < 9; i++) c.DrawCircle(fx0 + 6 + i * (fw - 12) / 8, lvl - 2, 6 + Glass.Rnd(i + 2) * 5 + MathF.Sin(t * 2 + i) * 1.2f, foam);
                 return new Spot(cx, y + h * 0.78f, big * 0.85f);
+            }
+            case "rig":
+            case "pumphead":
+            case "gpublock":
+                if (d.Hero == "gpublock" || (d.Hero == "rig" && gpu))
+                {
+                    float bw = Math.Min(w - 4, h * 1.25f);
+                    Rgb.Waterblock(g, cx - bw / 2, y + h * 0.5f - bw * 0.42f, bw, bw * 0.84f, pct);
+                    return new Spot(cx - 6, y + h * 0.5f + big * 0.3f, big * 0.8f);
+                }
+                else
+                {
+                    float r = Math.Min(w * 0.36f, h * 0.36f);
+                    Rgb.PumpHead(g, cx, y + h / 2, r, pct, col);
+                    return new Spot(cx, y + h / 2 + big * 0.3f, big * 0.8f);
+                }
+            case "nvme":
+            {
+                float nw = Math.Min(w - 4, h * 1.2f), nh = nw * 0.8f;
+                Rgb.Nvme(g, cx - nw / 2, y + h / 2 - nh / 2, nw, nh, pct, col);
+                return new Spot(cx - 4, y + h / 2 + big * 0.3f, big * 0.82f);
+            }
+            case "fanhero":
+            {
+                float r = Math.Min(w * 0.34f, h * 0.34f);
+                Rgb.Fan(g, cx, y + h / 2, r, 600 + 2200 * pct);
+                return new Spot(cx, y + h / 2 + big * 0.3f, big * 0.8f);
+            }
+            case "distro":
+            {
+                float dh = h - below;
+                Rgb.Distro(g, x + 4, y + 4, w - 8, dh - 8, pct);
+                return new Spot(cx, y + dh + small + 2, small);
+            }
+            case "reservoir":
+            {
+                float rw = Math.Min(w * 0.4f, h * 0.34f);
+                Rgb.Reservoir(g, cx, y + 10, rw, h - 40, pct);
+                return new Spot(cx, y + h * 0.5f, big * 0.72f);
+            }
+            case "chipdome":
+            {
+                float r = Math.Min(w * 0.42f, h * 0.42f);
+                Rgb.ChipDome(g, cx, y + h * 0.42f, r, pct, col);
+                return new Spot(cx, y + h * 0.36f, big * 0.72f);
             }
             case "hydrometer":
             {

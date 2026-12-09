@@ -174,12 +174,12 @@ public sealed class SettingsWindow : Window
         }
         box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
         fav.IsCheckedChanged += (_, _) => { favouritesOnly = fav.IsChecked == true; Fill(); };
-        reset.Click += (_, _) => Change(v => { v.Design = Designs.All[0].Id; v.GlassLowerPart = true; v.Colourful = true; }, true);
+        reset.Click += (_, _) => Change(v => { v.Design = Designs.All[0].Id; v.LowerPart = "auto"; v.Colourful = true; }, true);
         Fill();
         panel.Children.Add(bar);
         panel.Children.Add(grid);
         var opts = new UniformGrid { Columns = 2 };
-        opts.Children.Add(Pad(Option("Lower part", "Glass panels for details, cores, fans, RAM, drives and network", Choice(new[] { ("Glass", true), ("Standard", false) }, s.GlassLowerPart, v => Change(x => x.GlassLowerPart = v, true))), 0, 6));
+        opts.Children.Add(Pad(Option("Lower part", "Details, cores, fans, RAM, drives and network", Choice(new[] { ("Auto", "auto"), ("Glass", "glass"), ("RGB", "rgb"), ("Standard", "standard") }, s.LowerPart, v => { thumbs.Clear(); Change(x => x.LowerPart = v, true); })), 0, 6));
         opts.Children.Add(Pad(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })), 6, 0));
         panel.Children.Add(opts);
         return panel;
@@ -208,7 +208,7 @@ public sealed class SettingsWindow : Window
 
     private Bitmap Thumb(Design d)
     {
-        string key = d.Id + (s.Colourful ? "c" : "n") + (s.GlassLowerPart ? "g" : "s");
+        string key = d.Id + (s.Colourful ? "c" : "n") + s.LowerPart;
         if (thumbs.TryGetValue(key, out var b)) return b;
         var set = s.Copy(); set.Design = d.Id; set.Edge = Vitra.Core.Edge.Right; set.Animation = false;
         var rb = new ReadoutBuilder();

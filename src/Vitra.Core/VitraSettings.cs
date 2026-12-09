@@ -21,7 +21,9 @@ public sealed class VitraSettings
     public bool Topmost { get; set; }
     public int Opacity { get; set; } = 100;
     public bool Animation { get; set; } = true;
-    public bool GlassLowerPart { get; set; } = true;
+    /// <summary>Lower part: "auto" (what the design brings), "glass", "rgb" (RGB hardware) or "standard" (flat bars).</summary>
+    public string LowerPart { get; set; } = "auto";
+    public string LowerFor(Design d) => LowerPart is "glass" or "rgb" or "standard" ? LowerPart : d.Lower;
     public bool Colourful { get; set; } = true;
     public string ValueColour { get; set; } = "#EEF3F8";
     public string LabelColour { get; set; } = "#9FB0C2";
@@ -56,11 +58,12 @@ public sealed class VitraSettings
         IntervalMs = Math.Clamp(IntervalMs, 250, 5000);
         Screen = Math.Max(0, Screen);
         if (Designs.All.All(d => d.Id != Design)) Design = Designs.All[0].Id;
+        if (LowerPart is not ("auto" or "glass" or "rgb" or "standard")) LowerPart = "auto";
         Favourites = Favourites.Where(f => Designs.All.Any(d => d.Id == f)).Distinct().ToList();
     }
 
     public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; }
-    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; GlassLowerPart = d.GlassLowerPart; }
+    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };

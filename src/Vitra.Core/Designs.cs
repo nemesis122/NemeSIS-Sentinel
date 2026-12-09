@@ -5,7 +5,11 @@ public enum LiquidEffect { Bubbles, Vortex, Jelly, Glitter, Snow, Fizz }
 
 /// <summary>One VITRA design. Every design shares the glass lower part; only the hero shape at the top
 /// (CPU and GPU temperature) and the effect in the liquid differ.</summary>
-public sealed record Design(string Id, string Name, string Hero, LiquidEffect Effect, string Family);
+public sealed record Design(string Id, string Name, string Hero, LiquidEffect Effect, string Family)
+{
+    /// <summary>The lower part this design brings along: "glass" or "rgb" (RGB hardware).</summary>
+    public string Lower { get; init; } = "glass";
+}
 
 public static class Designs
 {
@@ -32,6 +36,14 @@ public static class Designs
         new Design("swan-neck", "Swan Neck", "swanneck", LiquidEffect.Bubbles, "Water"),
         new Design("fizz", "Fizz", "fizz", LiquidEffect.Fizz, "Water"),
         new Design("hydrometer", "Hydrometer", "hydrometer", LiquidEffect.Bubbles, "Water"),
+        new Design("rgb-rig", "RGB Rig", "rig", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("rgb-waterblock", "RGB Waterblock", "gpublock", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("pump-head-infinity", "Pump Head Infinity", "pumphead", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("glass-nvme", "Glass NVMe", "nvme", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("rgb-fans", "RGB Fans", "fanhero", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("distro-plate", "Distro Plate", "distro", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("rgb-reservoir", "RGB Reservoir", "reservoir", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("chip-dome", "Chip Dome", "chipdome", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
     };
 
     public static Design Get(string? id) => All.FirstOrDefault(d => d.Id == id) ?? All[0];

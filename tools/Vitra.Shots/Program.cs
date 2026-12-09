@@ -17,9 +17,10 @@ var report = new List<string>();
 foreach (string profile in profiles)
 foreach (string id in designs)
 foreach (Edge edge in edges)
-foreach (bool glass in all ? new[] { true, false } : new[] { true })
+foreach (string lower in all ? new[] { "auto", "glass", "rgb", "standard" } : new[] { "auto" })
 {
-    var set = new VitraSettings { Design = id, Edge = edge, GlassLowerPart = glass };
+    var set = new VitraSettings { Design = id, Edge = edge, LowerPart = lower };
+    if (lower != "auto" && lower == Designs.Get(id).Lower) continue;
     if (profile == "many-sensors") { set.Sensors["gpu2"] = true; foreach (var t in new[] { "board.system", "board.chipset", "board.vrm-mos", "cpu.voltage" }) set.Sensors[t] = true; }
     var builder = new ReadoutBuilder();
     Readout r = builder.Build(Profiles.Get(profile, 0), set);
@@ -29,7 +30,7 @@ foreach (bool glass in all ? new[] { true, false } : new[] { true })
     surface.Canvas.Scale(2);
     var scene = new Scene(surface.Canvas, r, set, 1.3f, logo);
     scene.Draw(w, h, "21:47");
-    string name = $"{profile}-{id}-{edge.ToString().ToLower()}{(glass ? "" : "-standard")}";
+    string name = $"{profile}-{id}-{edge.ToString().ToLower()}{(lower == "auto" ? "" : "-" + lower)}";
     using (var img = surface.Snapshot()) using (var data = img.Encode(SKEncodedImageFormat.Png, 90)) File.WriteAllBytes(Path.Combine(output, name + ".png"), data.ToArray());
     var texts = scene.Texts;
     foreach (var t in texts)
