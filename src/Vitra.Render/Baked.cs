@@ -1,0 +1,507 @@
+using System.Text.Json;
+using SkiaSharp;
+using Vitra.Core;
+
+namespace Vitra.Render;
+
+// The real-3D designs are rendered ahead of time (three.js, see tools/bake3d) into layers:
+// a base picture, glass highlights, and the liquid of every value at 21 fill levels. The app puts them
+// together every frame and draws everything that moves or depends on a value live on top.
+
+public sealed class BakedManifest
+{
+    public string hero { get; set; } = "";
+    public float w { get; set; } = 356;
+    public float h { get; set; } = 300;
+    public float scale { get; set; } = 2;
+    public List<BSlot> slots { get; set; } = new();
+    public List<BRotor> rotors { get; set; } = new();
+    public List<BDigit> digits { get; set; } = new();
+    public List<BBox> filaments { get; set; } = new();
+    public List<BBar> bars { get; set; } = new();
+    public List<BPlasma> plasma { get; set; } = new();
+    public List<BLava> lava { get; set; } = new();
+    public List<BBox> zones { get; set; } = new();
+    public List<BText> texts { get; set; } = new();
+}
+public class BBox { public string img { get; set; } = ""; public string slot { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float w { get; set; } public float h { get; set; } }
+public sealed class BSlot : BBox { public string key { get; set; } = ""; public int steps { get; set; } = 21; public string color { get; set; } = "#ffffff"; }
+public sealed class BRotor : BBox { public float cx { get; set; } public float cy { get; set; } }
+public sealed class BDigit : BBox { public string chars { get; set; } = "0123456789-"; public string place { get; set; } = "ones"; }
+public sealed class BBar : BBox { public int segments { get; set; } = 14; }
+public sealed class BPlasma { public float cx { get; set; } public float cy { get; set; } public float r { get; set; } public string slot { get; set; } = ""; public string color { get; set; } = "#ffffff"; }
+public sealed class BLava { public float cx { get; set; } public float y0 { get; set; } public float y1 { get; set; } public float r0 { get; set; } public float r1 { get; set; } public string wax { get; set; } = "#ffffff"; public string slot { get; set; } = ""; }
+public sealed class BText { public string text { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float size { get; set; } public string font { get; set; } = ""; public int weight { get; set; } public string anchor { get; set; } = "start"; public string fill { get; set; } = "#eef3f8"; public bool halo { get; set; } }
+
+public sealed class BakedParts
+{
+    public PTube tube { get; set; } = new(); public PVial vial { get; set; } = new(); public PFan fan { get; set; } = new(); public PRes res { get; set; } = new(); public float scale { get; set; } = 4;
+    public sealed class PTube { public float w { get; set; } public float h { get; set; } public float x0 { get; set; } public float x1 { get; set; } public float cy { get; set; } public float r { get; set; } public float cap { get; set; } }
+    public sealed class PVial { public float w { get; set; } public float h { get; set; } public float top { get; set; } public float bottom { get; set; } public float cx { get; set; } public float r { get; set; } }
+    public sealed class PFan { public float w { get; set; } public float h { get; set; } public float cx { get; set; } public float cy { get; set; } public float r { get; set; } }
+    public sealed class PRes { public float w { get; set; } public float h { get; set; } public float cx { get; set; } public float top { get; set; } public float bottom { get; set; } public float ri { get; set; } }
+}
+
+/// <summary>Loads baked layers from the embedded resources. Keeps only the last few designs decoded.</summary>
+public static class Baked
+{
+    private static readonly Dictionary<string, string> names = typeof(Baked).Assembly.GetManifestResourceNames()
+        .Where(n => n.StartsWith("baked")).ToDictionary(n => n.Replace('\\', '/'), n => n);
+    private sealed class Set { public BakedManifest M = new(); public Dictionary<string, SKImage> Img = new(); }
+    private static readonly LinkedList<(string Id, Set Set)> cache = new();
+    private static readonly object gate = new();
+    private static (BakedParts M, Dictionary<string, SKImage> Img)? parts;
+
+    private static Stream? Open(string path) => names.TryGetValue("baked/" + path, out string? n) ? typeof(Baked).Assembly.GetManifestResourceStream(n) : null;
+    private static SKImage? Image(string path)
+    {
+        using Stream? s = Open(path); if (s == null) return null;
+        using var data = SKData.Create(s); using var bmp = SKBitmap.Decode(data);
+        return bmp == null ? null : SKImage.FromBitmap(bmp);
+    }
+
+    public static bool Has(string hero) => names.ContainsKey("baked/" + hero + "/manifest.json");
+    public static bool HasParts => Parts() is { } p && p.Img.Count == 8;
+
+    internal static (BakedManifest M, Dictionary<string, SKImage> Img)? Hero(string hero)
+    {
+        lock (gate)
+        {
+            for (var n = cache.First; n != null; n = n.Next)
+                if (n.Value.Id == hero) { cache.Remove(n); cache.AddFirst(n); return (n.Value.Set.M, n.Value.Set.Img); }
+            using Stream? ms = Open(hero + "/manifest.json"); if (ms == null) return null;
+            var set = new Set { M = JsonSerializer.Deserialize<BakedManifest>(ms) ?? new() };
+            foreach (string key in names.Keys.Where(k => k.StartsWith("baked/" + hero + "/") && k.EndsWith(".webp")))
+            {
+                string file = key[("baked/" + hero + "/").Length..^5];
+                var im = Image(hero + "/" + file + ".webp"); if (im != null) set.Img[file] = im;
+            }
+            cache.AddFirst((hero, set));
+            while (cache.Count > 3) { foreach (var im in cache.Last!.Value.Set.Img.Values) im.Dispose(); cache.RemoveLast(); }
+            return (set.M, set.Img);
+        }
+    }
+
+    internal static (BakedParts M, Dictionary<string, SKImage> Img)? Parts()
+    {
+        lock (gate)
+        {
+            if (parts != null) return parts;
+            using Stream? ms = Open("parts/manifest.json"); if (ms == null) return null;
+            var m = JsonSerializer.Deserialize<BakedParts>(ms) ?? new();
+            var img = new Dictionary<string, SKImage>();
+            foreach (string f in new[] { "tube_glass", "tube_metal", "vial_glass", "fan_frame", "fan_ring", "fan_rotor", "res_glass", "res_metal" })
+            { var im = Image("parts/" + f + ".webp"); if (im != null) img[f] = im; }
+            parts = (m, img);
+            return parts;
+        }
+    }
+}
+
+internal sealed class TextItem
+{
+    public string Text = ""; public float X, Y, Size, MaxW; public SKTypeface Tf = Fonts.Label; public Align Al; public SKColor Col; public bool Halo;
+    public float Width => Math.Min(Ink.Measure(Text, Tf, Size), MaxW > 0 ? MaxW : float.MaxValue);
+    public float Left => Al == Align.Left ? X : Al == Align.Center ? X - Width / 2 : X - Width;
+    public float Right => Left + Width;
+}
+
+/// <summary>Draws a baked 3D hero into a rectangle with live values.</summary>
+internal sealed class Hero3D
+{
+    private readonly SKCanvas c; private readonly Readout r; private readonly Palette pal; private readonly Ink ink; private readonly float t; private readonly bool animate;
+    public Hero3D(SKCanvas canvas, Readout readout, Palette palette, Ink ink, float time, bool animate) { c = canvas; r = readout; pal = palette; this.ink = ink; t = time; this.animate = animate; }
+
+    private double Fill(string key) => key switch
+    {
+        "cpu.temp" => r.Cpu?.Fill ?? 0,
+        "gpu.temp" => r.Gpu?.Fill ?? 0,
+        "cpu.load" => Row(r.CpuRows, "cpu.load")?.Fill ?? 0,
+        "gpu.load" => r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))?.Fill ?? 0,
+        "cpu.power" => Row(r.CpuRows, "cpu.power")?.Fill ?? 0,
+        "vram" => r.GpuRows.FirstOrDefault(x => x.Tone == Tone.Vram)?.Fill ?? 0,
+        "ram" => r.Ram?.Fill ?? 0,
+        "drive0" => r.Drives.FirstOrDefault()?.Temp is double d ? Math.Clamp(d / 100, 0, 1) : 0,
+        _ => 0,
+    };
+    private static Row? Row(IReadOnlyList<Row> rows, string key) => rows.FirstOrDefault(x => x.Key == key);
+    private static string T0(double? v) => v is double d && double.IsFinite(d) ? Math.Round(d).ToString("0") : "—";
+
+    private string Live(string s)
+    {
+        string cpuN = string.IsNullOrWhiteSpace(r.CpuName) ? "CPU" : r.CpuName, gpuN = string.IsNullOrWhiteSpace(r.GpuName) ? "GPU" : r.GpuName;
+        string pct(Row? row) => row == null ? "—" : row.Value + (row.Unit == "%" ? "%" : "");
+        return s switch
+        {
+            "62°" => T0(r.Cpu?.Temp) + "°",
+            "71°" => T0(r.Gpu?.Temp) + "°",
+            "41°" => T0(r.Drives.FirstOrDefault()?.Temp) + "°",
+            "46%" => r.Ram == null ? "—" : Math.Round(r.Ram.Fill * 100).ToString("0") + "%",
+            "47%" => pct(Row(r.CpuRows, "cpu.load")),
+            "88%" => pct(r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))),
+            "59%" => r.GpuRows.FirstOrDefault(x => x.Tone == Tone.Vram) is Row v ? Math.Round(v.Fill * 100).ToString("0") + "%" : "—",
+            "118W" => Row(r.CpuRows, "cpu.power") is Row p ? p.Value + "W" : "—",
+            "Load 47 %" => "Load " + (Row(r.CpuRows, "cpu.load")?.Value ?? "—") + " %",
+            "Load 88 %" => "Load " + (r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))?.Value ?? "—") + " %",
+            "1240 rpm" => r.Fans.Count > 0 ? Math.Round(r.Fans[0].Rpm).ToString("0") + " rpm" : "— rpm",
+            "1680 rpm" => r.Fans.Count > 1 ? Math.Round(r.Fans[^1].Rpm).ToString("0") + " rpm" : "— rpm",
+            "Ryzen 9 7950X" => cpuN,
+            "RTX 4080" => gpuN,
+            _ when s.StartsWith("Ryzen 9 7950X · RTX 4080") => cpuN + " · " + gpuN,
+            _ => s,
+        };
+    }
+
+    private SKColor Colour(string hex) => hex.ToLowerInvariant() switch
+    {
+        "#ff6a2a" => pal.Heading(Tone.Cpu), "#2f7dff" => pal.Heading(Tone.Gpu), "#22e08f" => pal.Heading(Tone.Load), "#22d0bc" => pal.Heading(Tone.Ram),
+        "#9a5cff" => pal.Heading(Tone.Power), "#c05cff" => pal.Heading(Tone.Vram), "#3fb0ff" => pal.Heading(Tone.Drive), "#eef3f8" => pal.Value,
+        "#9fb0c2" => pal.Label, "#e8b44a" => Palette.Gold, _ => Palette.Parse(hex, pal.Value),
+    };
+
+    private static float Hue(SKColor col) { col.ToHsl(out float h, out _, out _); return h; }
+    private static SKColorFilter? HueShift(SKColor from, SKColor to)
+    {
+        from.ToHsl(out float h0, out float s0, out _); to.ToHsl(out float h1, out float s1, out _);
+        float d = h1 - h0; if (Math.Abs(d) < 4 && Math.Abs(s1 - s0) < 8) return null;
+        double a = d * Math.PI / 180, cos = Math.Cos(a), sin = Math.Sin(a);
+        float[] m = {
+            (float)(.213 + cos * .787 - sin * .213), (float)(.715 - cos * .715 - sin * .715), (float)(.072 - cos * .072 + sin * .928), 0, 0,
+            (float)(.213 - cos * .213 + sin * .143), (float)(.715 + cos * .285 + sin * .140), (float)(.072 - cos * .072 - sin * .283), 0, 0,
+            (float)(.213 - cos * .213 - sin * .787), (float)(.715 - cos * .715 + sin * .715), (float)(.072 + cos * .928 + sin * .072), 0, 0,
+            0, 0, 0, 1, 0 };
+        return SKColorFilter.CreateColorMatrix(m);
+    }
+
+    private SKColor ToneOf(string key) => key switch
+    {
+        "cpu.temp" => pal.Of(Tone.Cpu), "gpu.temp" => pal.Of(Tone.Gpu), "cpu.load" or "gpu.load" => pal.Of(Tone.Load), "ram" => pal.Of(Tone.Ram),
+        "vram" => pal.Of(Tone.Vram), "cpu.power" => pal.Of(Tone.Power), _ => pal.Of(Tone.Drive),
+    };
+
+    /// <summary>Draws the hero into b. Returns false when the design has no baked layers.</summary>
+    public bool Draw(string hero, SKRect b, float minText)
+    {
+        var set = Baked.Hero(hero); if (set == null) return false;
+        var (m, img) = set.Value;
+        float s = Math.Min(b.Width / m.w, b.Height / m.h), ox = b.MidX - m.w * s / 2, oy = b.MidY - m.h * s / 2;
+        var area = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s);
+        SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
+        float time = animate ? t : 1.3f;
+        minText /= Math.Max(.5f, ink.Scale);
+        using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+
+        // base picture, faded at the edges so it sits inside the panel
+        if (img.TryGetValue("base", out var baseImg))
+        {
+            c.SaveLayer(area, null);
+            c.DrawImage(baseImg, area, hq);
+            float f = 12 * s;
+            using var fade = new SKPaint { BlendMode = SKBlendMode.DstIn };
+            void Edge(SKRect er, SKPoint p0, SKPoint p1) { fade.Shader = SKShader.CreateLinearGradient(p0, p1, new[] { SKColors.Transparent, SKColors.Black }, SKShaderTileMode.Clamp); c.DrawRect(er, fade); }
+            Edge(new SKRect(area.Left, area.Top, area.Right, area.Top + f), new SKPoint(0, area.Top), new SKPoint(0, area.Top + f));
+            Edge(new SKRect(area.Left, area.Bottom - f, area.Right, area.Bottom), new SKPoint(0, area.Bottom), new SKPoint(0, area.Bottom - f));
+            Edge(new SKRect(area.Left, area.Top, area.Left + f, area.Bottom), new SKPoint(area.Left, 0), new SKPoint(area.Left + f, 0));
+            Edge(new SKRect(area.Right - f, area.Top, area.Right, area.Bottom), new SKPoint(area.Right, 0), new SKPoint(area.Right - f, 0));
+            c.Restore();
+        }
+
+        // lava blobs (behind the glass, inside the lamp)
+        foreach (var l in m.lava)
+        {
+            double fill = Fill(l.slot); int n = 3 + (int)Math.Round(fill * 3);
+            using var path = new SKPath(); path.MoveTo(ox + (l.cx - l.r0 + 2) * s, oy + l.y0 * s); path.LineTo(ox + (l.cx - l.r1 + 2) * s, oy + l.y1 * s); path.LineTo(ox + (l.cx + l.r1 - 2) * s, oy + l.y1 * s); path.LineTo(ox + (l.cx + l.r0 - 2) * s, oy + l.y0 * s); path.Close();
+            c.Save(); c.ClipPath(path, antialias: true);
+            SKColor wax = Palette.Parse(l.wax, SKColors.Orange);
+            for (int i = 0; i < n; i++)
+            {
+                float sp = .07f + Glass.Rnd(i * 3 + (int)l.cx) * .08f * (.5f + (float)fill), u = .5f - .5f * MathF.Cos((time * sp + Glass.Rnd(i * 7 + (int)l.cx)) * MathF.PI * 2);
+                float y = l.y0 - 8 - u * (l.y0 - l.y1 - 22), rr = l.r0 + (l.r1 - l.r0) * (l.y0 - y) / Math.Max(1, l.y0 - l.y1), rad = Math.Min((6 + Glass.Rnd(i * 5) * 5), rr - 4);
+                float x = l.cx + MathF.Sin(time * .3f + i * 2.1f) * (rr - rad - 3) * .8f, stretch = 1.1f + .4f * MathF.Sin(time + i);
+                var cc = new SKPoint(ox + x * s, oy + y * s);
+                using var p = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(cc.X - rad * s * .3f, cc.Y - rad * s * .4f), rad * s * 1.3f, new[] { Glass.Shade(wax, .55f), wax, Glass.Shade(wax, -.35f) }, new[] { 0f, .5f, 1f }, SKShaderTileMode.Clamp) };
+                c.DrawOval(cc, new SKSize(rad * s, rad * s * stretch), p);
+            }
+            c.Restore();
+        }
+
+        // tank bubbles (heat makes more)
+        foreach (var z in m.zones)
+        {
+            double heat = Fill(z.slot); int n = 4 + (int)(heat * 16);
+            using var p = new SKPaint { IsAntialias = true, Color = new SKColor(230, 255, 250, 150) };
+            for (int i = 0; i < n; i++)
+            {
+                float u = (time * (.22f + Glass.Rnd(i + (int)z.x) * .25f) + Glass.Rnd(i * 3 + (int)z.x)) % 1f;
+                float x = z.x + Glass.Rnd(i * 7 + (int)z.y) * z.w + MathF.Sin(time * 3 + i) * 1.2f, y = z.y + z.h - u * z.h;
+                c.DrawCircle(ox + x * s, oy + y * s, (1 + 1.6f * Glass.Rnd(i * 11)) * (.6f + u * .7f) * s, p);
+            }
+        }
+
+        // liquids at the live level
+        foreach (var sl in m.slots)
+        {
+            if (!img.TryGetValue(sl.img, out var strip)) continue;
+            double f = Math.Clamp(Fill(sl.key), 0, 1);
+            float u = (float)f * (sl.steps - 1); int k0 = (int)Math.Floor(u), k1 = Math.Min(sl.steps - 1, k0 + 1); float frac = u - k0;
+            float fh = strip.Height / (float)sl.steps;
+            var dst = R(sl.x, sl.y, sl.w, sl.h);
+            SKColor baked = Palette.Parse(sl.color, SKColors.White);
+            using var tint = pal.Colourful ? null : HueShift(baked, ToneOf(sl.key));
+            using var lp = new SKPaint { FilterQuality = SKFilterQuality.High, ColorFilter = tint };
+            using var glow = new SKPaint { FilterQuality = SKFilterQuality.Low, BlendMode = SKBlendMode.Plus, ColorFilter = tint, ImageFilter = SKImageFilter.CreateBlur(7 * s, 7 * s), Color = new SKColor(255, 255, 255, 90) };
+            void Frame(int k, byte alpha, SKPaint p) { var src = new SKRect(0, k * fh, strip.Width, (k + 1) * fh); p.Color = p.Color.WithAlpha(alpha); c.DrawImage(strip, src, dst, p); }
+            Frame(k1 == k0 || frac < .5f ? k0 : k1, 90, glow);
+            if (frac < .02f || k1 == k0) Frame(k0, 255, lp);
+            else { Frame(k0, (byte)(255 * (1 - frac)), lp); Frame(k1, (byte)(255 * frac), lp); }
+            // bubbles inside the liquid
+            if (f > .02)
+            {
+                var srcK = new SKRect(0, (frac < .5f ? k0 : k1) * fh, strip.Width, ((frac < .5f ? k0 : k1) + 1) * fh);
+                c.SaveLayer(dst, null);
+                int n = Math.Clamp((int)(sl.w * sl.h / 700), 4, 18);
+                using var bp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f * s, Color = new SKColor(255, 255, 255, 150) };
+                using var bh = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 120) };
+                for (int i = 0; i < n; i++)
+                {
+                    float uu = (time * (.10f + Glass.Rnd(i + (int)sl.x) * .12f) + Glass.Rnd(i * 3 + (int)sl.y)) % 1f;
+                    float x = sl.x + 4 + Glass.Rnd(i * 7 + (int)sl.x) * (sl.w - 8) + MathF.Sin(time * 2 + i) * 1.5f, y = sl.y + sl.h - 4 - uu * (sl.h - 8);
+                    float rad = (1.2f + Glass.Rnd(i * 5) * 2.2f) * s;
+                    c.DrawCircle(ox + x * s, oy + y * s, rad, bp); c.DrawCircle(ox + x * s - rad * .3f, oy + y * s - rad * .3f, rad * .3f, bh);
+                }
+                using var mask = new SKPaint { BlendMode = SKBlendMode.DstIn, FilterQuality = SKFilterQuality.High };
+                c.DrawImage(strip, srcK, dst, mask);
+                c.Restore();
+            }
+        }
+
+        // plasma bolts
+        foreach (var pz in m.plasma)
+        {
+            double fill = Fill(pz.slot); int n = 5 + (int)Math.Round(fill * 9), seed = (int)(time * 14);
+            SKColor col = ToneOf(pz.slot);
+            using var glowP = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.6f * s, Color = col.WithAlpha(200), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.2f * s), StrokeJoin = SKStrokeJoin.Round };
+            using var core = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f * s, Color = new SKColor(255, 255, 255, 220), BlendMode = SKBlendMode.Plus, StrokeJoin = SKStrokeJoin.Round };
+            using var dot = new SKPaint { IsAntialias = true, Color = col.WithAlpha(170), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4 * s) };
+            for (int i = 0; i < n; i++)
+            {
+                float th = Glass.Rnd((int)(i * 3.1f) + 11) * MathF.PI * 2 + MathF.Sin(time * .5f + i * 1.3f) * .9f;
+                float ph = .35f + Glass.Rnd(i * 5 + 7) * 1.9f + MathF.Sin(time * .4f + i) * .25f;
+                float dx = MathF.Sin(ph) * MathF.Cos(th), dy = -MathF.Cos(ph);
+                float len = MathF.Sqrt(dx * dx + dy * dy); if (len < .05f) continue; dx /= len; dy /= len;
+                float px = -dy, py = dx, reach = pz.r * (.14f + .82f * Math.Clamp(len, .3f, 1f));
+                using var path = new SKPath();
+                for (int k = 0; k <= 9; k++)
+                {
+                    float q = k / 9f, j = (k > 0 && k < 9) ? 4.5f * MathF.Sin(q * MathF.PI) * (Glass.Rnd(seed * 97 + i * 13 + k) - .5f) * 2 : 0;
+                    float x = pz.cx + dx * (pz.r * .14f + (reach - pz.r * .14f) * q) + px * j, y = pz.cy + dy * (pz.r * .14f + (reach - pz.r * .14f) * q) + py * j;
+                    if (k == 0) path.MoveTo(ox + x * s, oy + y * s); else path.LineTo(ox + x * s, oy + y * s);
+                }
+                c.DrawPath(path, glowP); c.DrawPath(path, core);
+                c.DrawCircle(path.LastPoint, 3.5f * s, dot);
+            }
+        }
+
+        // rack LED bars: lit up to the load
+        foreach (var bar in m.bars)
+        {
+            if (!img.TryGetValue(bar.img, out var im)) continue;
+            double f = Fill(bar.slot); float q = (float)Math.Round(f * bar.segments) / bar.segments;
+            var dst = R(bar.x, bar.y, bar.w, bar.h);
+            c.Save(); c.ClipRect(new SKRect(dst.Left, dst.Top, dst.Left + 6 * s + (dst.Width - 12 * s) * q, dst.Bottom));
+            c.DrawImage(im, dst, plus); c.Restore();
+        }
+
+        // Edison filaments: brightness follows the load
+        foreach (var fl in m.filaments)
+        {
+            if (!img.TryGetValue(fl.img, out var im)) continue;
+            double f = Fill(fl.slot); float flick = .9f + .1f * MathF.Sin(time * 3 + fl.x) + .04f * MathF.Sin(time * 23 + fl.y);
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.3 + .7 * f) * flick, 0, 255)) };
+            c.DrawImage(im, R(fl.x, fl.y, fl.w, fl.h), p);
+        }
+
+        // nixie digits
+        foreach (var d in m.digits)
+        {
+            if (!img.TryGetValue(d.img, out var im)) continue;
+            double? temp = d.slot == "gpu.temp" ? r.Gpu?.Temp : r.Cpu?.Temp;
+            int v = temp is double tv && double.IsFinite(tv) ? (int)Math.Clamp(Math.Round(tv), 0, 99) : -1;
+            char ch = v < 0 ? '-' : d.place == "tens" ? (char)('0' + v / 10) : (char)('0' + v % 10);
+            int k = Math.Max(0, d.chars.IndexOf(ch)); float fh = im.Height / (float)d.chars.Length;
+            float flick = .93f + .07f * MathF.Sin(time * 37 + d.x) * MathF.Sin(time * 13 + d.y);
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)(255 * flick)) };
+            c.DrawImage(im, new SKRect(0, k * fh, im.Width, (k + 1) * fh), R(d.x, d.y, d.w, d.h), p);
+        }
+
+        // fan rotors
+        foreach (var ro in m.rotors)
+        {
+            if (!img.TryGetValue(ro.img, out var im)) continue;
+            float speed = 1.2f + (float)Fill(ro.slot) * 7f;
+            c.Save(); c.Translate(ox + ro.cx * s, oy + ro.cy * s); c.RotateDegrees(time * speed * 57.3f); c.Translate(-(ox + ro.cx * s), -(oy + ro.cy * s));
+            c.DrawImage(im, R(ro.x, ro.y, ro.w, ro.h), hq); c.Restore();
+        }
+
+        // glass highlights on top
+        if (img.TryGetValue("glass", out var glass)) c.DrawImage(glass, area, plus);
+
+        // texts: sized for the hero, never below the readable minimum; texts in one row never collide
+        var items = m.texts.Select(tx =>
+        {
+            string text = Live(tx.text);
+            SKTypeface tf = tx.font.StartsWith("Space") ? Fonts.NumberBold : tx.weight >= 700 ? Fonts.LabelBold : Fonts.Label;
+            float size = Math.Max(tx.size * s, tx.size >= 20 ? 14 : minText);
+            Align al = tx.anchor == "middle" ? Align.Center : tx.anchor == "end" ? Align.Right : Align.Left;
+            float maxW = tx.size < 20 ? (tx.anchor == "middle" ? Math.Min(170, m.w * .48f) : 300) * s : 0;
+            if (tx.text.Contains('·')) maxW = (m.w - 20) * s;
+            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Colour(tx.fill), Halo = tx.halo, MaxW = maxW };
+        }).ToList();
+        for (int i = 0; i < items.Count; i++)
+            for (int j = 0; j < items.Count; j++)
+            {
+                if (i == j) continue; var a = items[i]; var o = items[j];
+                if (Math.Abs(a.Y - o.Y) > Math.Max(a.Size, o.Size) * .8f || a.X >= o.X) continue;
+                // a is left of o: a may reach up to o's left edge
+                if (a.Right > o.Left - 3)
+                {
+                    if (a.Al == Align.Center && o.Al == Align.Center) { float gap = o.X - a.X - 3; a.MaxW = a.MaxW > 0 ? Math.Min(a.MaxW, gap) : gap; o.MaxW = o.MaxW > 0 ? Math.Min(o.MaxW, gap) : gap; }
+                    else if (a.Al == Align.Left) { float w = o.Left - 3 - a.X; a.MaxW = a.MaxW > 0 ? Math.Min(a.MaxW, w) : w; }
+                    else { float w = Math.Max(10, a.Right - (o.Left - 3)); float nw = a.Width - w; a.MaxW = a.MaxW > 0 ? Math.Min(a.MaxW, nw) : nw; }
+                }
+            }
+        foreach (var it in items.Where(i => i.MaxW <= 0 || i.MaxW >= Ink.Measure(i.Text.Length > 2 ? i.Text[..2] + "…" : i.Text, i.Tf, i.Size))) ink.Text(it.Text, it.X, it.Y, it.Tf, it.Size, it.Col, it.Al, halo: it.Halo, maxWidth: Math.Max(it.MaxW, 0));
+        return true;
+    }
+}
+
+/// <summary>The lower part of the real-3D designs: baked glass tubes, vials, fans and reservoirs with live liquid.</summary>
+internal sealed class Parts3D
+{
+    private readonly SKCanvas c; private readonly float t;
+    public Parts3D(SKCanvas canvas, float time) { c = canvas; t = time; }
+
+    private static void Slice3H(SKCanvas c, SKImage im, float sc, float leftSrc, float rightSrc, SKRect dst, float k, SKPaint p)
+    {
+        // horizontal three-slice: [0,leftSrc] and [rightSrc,w] keep their size (times k), the middle stretches
+        float W = im.Width / sc;
+        float lw = leftSrc * k, rw = (W - rightSrc) * k;
+        if (lw + rw > dst.Width * .8f) { float f = dst.Width * .8f / (lw + rw); lw *= f; rw *= f; }
+        c.DrawImage(im, new SKRect(0, 0, leftSrc * sc, im.Height), new SKRect(dst.Left, dst.Top, dst.Left + lw, dst.Bottom), p);
+        c.DrawImage(im, new SKRect(leftSrc * sc, 0, rightSrc * sc, im.Height), new SKRect(dst.Left + lw, dst.Top, dst.Right - rw, dst.Bottom), p);
+        c.DrawImage(im, new SKRect(rightSrc * sc, 0, im.Width, im.Height), new SKRect(dst.Right - rw, dst.Top, dst.Right, dst.Bottom), p);
+    }
+    private static void Slice3V(SKCanvas c, SKImage im, float sc, float topSrc, float botSrc, SKRect dst, float k, SKPaint p)
+    {
+        float H = im.Height / sc, th = topSrc * k, bh = (H - botSrc) * k;
+        if (th + bh > dst.Height) { float f = dst.Height / (th + bh); th *= f; bh *= f; }
+        c.DrawImage(im, new SKRect(0, 0, im.Width, topSrc * sc), new SKRect(dst.Left, dst.Top, dst.Right, dst.Top + th), p);
+        c.DrawImage(im, new SKRect(0, topSrc * sc, im.Width, botSrc * sc), new SKRect(dst.Left, dst.Top + th, dst.Right, dst.Bottom - bh), p);
+        c.DrawImage(im, new SKRect(0, botSrc * sc, im.Width, im.Height), new SKRect(dst.Left, dst.Bottom - bh, dst.Right, dst.Bottom), p);
+    }
+
+    private static SKPaint LiquidPaint(SKColor col, float a, float b, bool vertical) => new()
+    {
+        IsAntialias = true,
+        Shader = SKShader.CreateLinearGradient(vertical ? new SKPoint(0, a) : new SKPoint(a, 0), vertical ? new SKPoint(0, b) : new SKPoint(b, 0),
+            new[] { Glass.Shade(col, -.55f), Glass.Shade(col, -.1f), Glass.Shade(col, .32f), col, Glass.Shade(col, -.62f) }, new[] { 0f, .2f, .4f, .65f, 1f }, SKShaderTileMode.Clamp),
+    };
+
+    /// <summary>A lying glass tube from x to x+w, h high, with liquid filled from the left.</summary>
+    public bool Tube(float x, float y, float w, float h, float pct, SKColor col, float flow)
+    {
+        var set = Baked.Parts(); if (set == null || !set.Value.Img.ContainsKey("tube_glass")) return false;
+        var (m, img) = set.Value; var tb = m.tube;
+        float rad = h / 2, k = rad / tb.r, cy = y + h / 2;
+        var dst = new SKRect(x - tb.x0 * k, cy - tb.cy * k, x + w + (tb.w - tb.x1) * k, cy + (tb.h - tb.cy) * k);
+        float lr = rad * .76f, lx = x + rad, len = Math.Max(0, (w - 2 * rad)) * Math.Clamp(pct, 0, 1);
+        if (len > .5f)
+        {
+            var lrect = new SKRect(lx - lr * .4f, cy - lr, lx + len + lr * .4f, cy + lr);
+            using (var glow = new SKPaint { IsAntialias = true, Color = col.WithAlpha(70), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4), BlendMode = SKBlendMode.Plus }) c.DrawRoundRect(lrect, lr, lr, glow);
+            using (var lp = LiquidPaint(col, cy - lr, cy + lr, true)) c.DrawRoundRect(lrect, lr, lr, lp);
+            using (var hl = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 70) }) c.DrawRoundRect(new SKRect(lrect.Left + lr, cy - lr * .55f, lrect.Right - lr, cy - lr * .3f), lr * .12f, lr * .12f, hl);
+            if (flow > 0)
+            {
+                using var dp = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 120) };
+                for (float dx = (t * flow * 1.6f) % 14; dx < len; dx += 14) c.DrawCircle(lx + dx, cy + MathF.Sin(dx * .3f + t) * lr * .3f, Math.Max(.8f, lr * .16f), dp);
+            }
+        }
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
+        float capL = tb.x0 + tb.cap * 2.4f, capR = tb.x1 - tb.cap * 2.4f;
+        Slice3H(c, img["tube_glass"], m.scale, capL, capR, dst, k, plus);
+        Slice3H(c, img["tube_metal"], m.scale, capL, capR, dst, k, hq);
+        return true;
+    }
+
+    /// <summary>A standing glass vial (CPU core), filled from the bottom.</summary>
+    public bool Vial(float x, float y, float w, float h, float pct, SKColor col)
+    {
+        var set = Baked.Parts(); if (set == null || !set.Value.Img.ContainsKey("vial_glass")) return false;
+        var (m, img) = set.Value; var v = m.vial;
+        float cx = x + w / 2; w = Math.Min(w, 18); x = cx - w / 2;
+        float k = (w / 2) / v.r;
+        var dst = new SKRect(cx - v.cx * k, y - v.top * k, cx + (v.w - v.cx) * k, y + h + (v.h - v.bottom) * k);
+        float lr = w / 2 * .7f, lh = Math.Max(0, (h - w * .3f)) * Math.Clamp(pct, 0, 1);
+        if (lh > .5f)
+        {
+            var lrect = new SKRect(cx - lr, y + h - w * .15f - lh - lr * .2f, cx + lr, y + h - w * .15f);
+            using var lp = LiquidPaint(col, cx - lr, cx + lr, false);
+            c.DrawRoundRect(lrect, lr, Math.Min(lr, lrect.Height / 2), lp);
+            using var top = new SKPaint { IsAntialias = true, Color = Glass.Shade(col, .45f) };
+            c.DrawOval(new SKPoint(cx, lrect.Top + lr * .35f), new SKSize(lr * .9f, lr * .28f), top);
+        }
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        Slice3V(c, img["vial_glass"], m.scale, v.top + v.r, v.bottom - v.r, dst, k, plus);
+        return true;
+    }
+
+    /// <summary>An RGB fan at (cx, cy) with radius r. The LED ring takes the colour, the rotor turns with the rpm.</summary>
+    public bool Fan(float cx, float cy, float r, double rpm, SKColor col)
+    {
+        var set = Baked.Parts(); if (set == null || !set.Value.Img.ContainsKey("fan_frame")) return false;
+        var (m, img) = set.Value; var f = m.fan;
+        float k = r / f.r; var dst = new SKRect(cx - f.cx * k, cy - f.cy * k, cx + (f.w - f.cx) * k, cy + (f.h - f.cy) * k);
+        using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
+        c.DrawImage(img["fan_frame"], dst, hq);
+        c.Save(); c.Translate(cx, cy); c.RotateDegrees((float)(t * Math.Min(rpm, 4000) / 300 * 57.3)); c.Translate(-cx, -cy);
+        c.DrawImage(img["fan_rotor"], dst, hq); c.Restore();
+        using var ring = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = SKColorFilter.CreateBlendMode(col, SKBlendMode.Modulate) };
+        c.DrawImage(img["fan_ring"], dst, ring);
+        using var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.5f, Color = col.WithAlpha(rpm > 0 ? (byte)70 : (byte)25), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3), BlendMode = SKBlendMode.Plus };
+        c.DrawCircle(cx, cy, r * .98f, glow);
+        return true;
+    }
+
+    /// <summary>A small glass reservoir (drive), w wide, h high, filled from the bottom.</summary>
+    public bool Reservoir(float x, float y, float w, float h, float pct, SKColor col)
+    {
+        var set = Baked.Parts(); if (set == null || !set.Value.Img.ContainsKey("res_glass")) return false;
+        var (m, img) = set.Value; var rs = m.res;
+        float k = (w / 2) / (rs.ri + 2.6f), cx = x + w / 2;
+        var dst = new SKRect(cx - rs.cx * k, y, cx + (rs.w - rs.cx) * k, y + h);
+        float topSrc = rs.top + 6, botSrc = rs.bottom + 1;
+        // liquid inside the glass: between the slices that do not stretch
+        float th = topSrc * k, bh = (rs.h - botSrc) * k; if (th + bh > h) { float f = h / (th + bh); th *= f; bh *= f; }
+        float inTop = y + th - 4 * k, inBot = y + h - bh, ri = rs.ri * k * .97f;
+        float lh = Math.Max(0, inBot - inTop) * Math.Clamp(pct, 0, 1);
+        if (lh > .5f)
+        {
+            using var lp = LiquidPaint(col, cx - ri, cx + ri, false);
+            c.DrawRect(new SKRect(cx - ri, inBot - lh, cx + ri, inBot), lp);
+            using var top = new SKPaint { IsAntialias = true, Color = Glass.Shade(col, .45f) };
+            c.DrawOval(new SKPoint(cx, inBot - lh), new SKSize(ri, ri * .22f), top);
+            using var bp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .8f, Color = new SKColor(255, 255, 255, 140) };
+            for (int i = 0; i < 5; i++) { float u = (t * (.15f + Glass.Rnd(i + (int)x) * .15f) + Glass.Rnd(i * 3 + (int)x)) % 1f; c.DrawCircle(cx + (Glass.Rnd(i * 7 + (int)x) - .5f) * ri * 1.4f, inBot - 3 - u * (lh - 6), 1 + Glass.Rnd(i * 5) * 1.6f, bp); }
+        }
+        using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
+        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
+        Slice3V(c, img["res_metal"], m.scale, topSrc, botSrc, dst, k, hq);
+        Slice3V(c, img["res_glass"], m.scale, topSrc, botSrc, dst, k, plus);
+        using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Color = col.WithAlpha(220), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.2f), BlendMode = SKBlendMode.Plus };
+        c.DrawOval(new SKPoint(cx, dst.Bottom - bh * .45f), new SKSize(ri * 1.12f, ri * .22f), ring);
+        return true;
+    }
+}

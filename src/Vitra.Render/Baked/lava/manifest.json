@@ -1,0 +1,101 @@
+{
+ "hero": "lava",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [
+  {
+   "cx": 87.99999999999997,
+   "y0": 220.00000000000017,
+   "y1": 74.20000000000022,
+   "r0": 32.400000000000006,
+   "r1": 17.28,
+   "wax": "#ffa030",
+   "slot": "cpu.temp"
+  },
+  {
+   "cx": 268,
+   "y0": 220.00000000000017,
+   "y1": 74.20000000000022,
+   "r0": 32.39999999999998,
+   "r1": 17.279999999999973,
+   "wax": "#50e0ff",
+   "slot": "gpu.temp"
+  }
+ ],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 134,
+   "y": 234,
+   "size": 24,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "Ryzen 9 7950X",
+   "x": 88,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false
+  },
+  {
+   "text": "GPU",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 314,
+   "y": 234,
+   "size": 24,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "RTX 4080",
+   "x": 268,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false
+  }
+ ]
+}

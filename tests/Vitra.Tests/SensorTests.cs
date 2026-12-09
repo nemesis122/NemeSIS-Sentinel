@@ -116,9 +116,30 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_21_designs_exist_with_unique_ids()
+    public void All_50_designs_exist_with_unique_ids()
     {
-        Assert.Equal(21, Designs.All.Count);
-        Assert.Equal(21, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(50, Designs.All.Count);
+        Assert.Equal(50, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(21, Designs.All.Count(d => d.Is3D()));
     }
+
+    [Fact]
+    public void Every_3D_design_has_its_baked_layers()
+    {
+        foreach (var d in Designs.All.Where(d => d.Is3D()))
+        {
+            Assert.True(Baked.Has(d.Hero), d.Id);
+            using var s = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(380, 400));
+            var set = new VitraSettings { Design = d.Id };
+            var b = new ReadoutBuilder(); b.Build(Profiles.Get("amd-nvidia", 0), set); var r = b.Build(Profiles.Get("amd-nvidia", 1), set);
+            new Scene(s.Canvas, r, set, 1.3f, null).Draw(380, 1080, "21:47");
+            using var img = s.Snapshot(); using var px = img.PeekPixels();
+            // the hero area is not empty
+            int lit = 0; for (int y = 70; y < 300; y += 7) for (int x = 20; x < 360; x += 7) { var c = px.GetPixelColor(x, y); if (c.Red + c.Green + c.Blue > 120) lit++; }
+            Assert.True(lit > 40, d.Id + " hero looks empty");
+        }
+    }
+
+    [Fact]
+    public void Lower_3d_parts_are_baked() => Assert.True(Baked.HasParts);
 }

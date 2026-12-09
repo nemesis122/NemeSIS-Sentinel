@@ -21,9 +21,9 @@ public sealed class VitraSettings
     public bool Topmost { get; set; }
     public int Opacity { get; set; } = 100;
     public bool Animation { get; set; } = true;
-    /// <summary>Lower part: "auto" (what the design brings), "glass", "rgb" (RGB hardware) or "standard" (flat bars).</summary>
+    /// <summary>Lower part: "auto" (what the design brings), "glass", "rgb" (RGB hardware), "3d" (real 3D) or "standard" (flat bars).</summary>
     public string LowerPart { get; set; } = "auto";
-    public string LowerFor(Design d) => LowerPart is "glass" or "rgb" or "standard" ? LowerPart : d.Lower;
+    public string LowerFor(Design d) => LowerPart is "glass" or "rgb" or "3d" or "standard" ? LowerPart : d.Lower;
     public bool Colourful { get; set; } = true;
     public string ValueColour { get; set; } = "#EEF3F8";
     public string LabelColour { get; set; } = "#9FB0C2";

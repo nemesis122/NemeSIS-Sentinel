@@ -17,7 +17,7 @@ var report = new List<string>();
 foreach (string profile in profiles)
 foreach (string id in designs)
 foreach (Edge edge in edges)
-foreach (string lower in all ? new[] { "auto", "glass", "rgb", "standard" } : new[] { "auto" })
+foreach (string lower in all ? new[] { "auto", "glass", "rgb", "3d", "standard" } : new[] { "auto" })
 {
     var set = new VitraSettings { Design = id, Edge = edge, LowerPart = lower };
     if (lower != "auto" && lower == Designs.Get(id).Lower) continue;

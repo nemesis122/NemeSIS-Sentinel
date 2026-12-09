@@ -1,0 +1,103 @@
+{
+ "hero": "turbines",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [],
+ "rotors": [
+  {
+   "img": "rot0",
+   "cx": 87.99999999999997,
+   "cy": 144.0000000000002,
+   "x": 1.9999999999997726,
+   "y": 58,
+   "w": 172.0000000000004,
+   "h": 172.0000000000004,
+   "slot": "cpu.load"
+  },
+  {
+   "img": "rot1",
+   "cx": 268,
+   "cy": 144.0000000000002,
+   "x": 178.0000000000002,
+   "y": 54.0000000000004,
+   "w": 179.9999999999996,
+   "h": 179.9999999999996,
+   "slot": "gpu.load"
+  }
+ ],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 88,
+   "y": 154,
+   "size": 21,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "1240 rpm",
+   "x": 88,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false
+  },
+  {
+   "text": "GPU",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 268,
+   "y": 154,
+   "size": 21,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "1680 rpm",
+   "x": 268,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false
+  }
+ ]
+}

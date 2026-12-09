@@ -1,0 +1,92 @@
+{
+ "hero": "distro",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [
+  {
+   "img": "liq0",
+   "key": "cpu.temp",
+   "steps": 21,
+   "color": "#ff6a2a",
+   "x": 33,
+   "y": 61,
+   "w": 125,
+   "h": 184
+  },
+  {
+   "img": "liq1",
+   "key": "gpu.temp",
+   "steps": 21,
+   "color": "#2f7dff",
+   "x": 54,
+   "y": 61,
+   "w": 269,
+   "h": 192
+  }
+ ],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 95,
+   "y": 28,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "GPU",
+   "x": 261,
+   "y": 28,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 95,
+   "y": 180,
+   "size": 30,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "71\u00b0",
+   "x": 261,
+   "y": 176,
+   "size": 30,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "Ryzen 9 7950X \u00b7 RTX 4080",
+   "x": 178,
+   "y": 293,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false
+  }
+ ]
+}

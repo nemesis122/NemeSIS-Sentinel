@@ -28,6 +28,7 @@ public sealed class Palette
 {
     public SKColor Value, Label, Panel, PanelEdge, Background;
     private readonly bool colourful;
+    public bool Colourful => colourful;
     public float Opacity = 1;
 
     public Palette(VitraSettings s)

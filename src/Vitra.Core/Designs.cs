@@ -7,7 +7,7 @@ public enum LiquidEffect { Bubbles, Vortex, Jelly, Glitter, Snow, Fizz }
 /// (CPU and GPU temperature) and the effect in the liquid differ.</summary>
 public sealed record Design(string Id, string Name, string Hero, LiquidEffect Effect, string Family)
 {
-    /// <summary>The lower part this design brings along: "glass" or "rgb" (RGB hardware).</summary>
+    /// <summary>The lower part this design brings along: "glass", "rgb" (RGB hardware) or "3d" (real 3D).</summary>
     public string Lower { get; init; } = "glass";
 }
 
@@ -44,7 +44,29 @@ public static class Designs
         new Design("distro-plate", "Distro Plate", "distro", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
         new Design("rgb-reservoir", "RGB Reservoir", "reservoir", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
         new Design("chip-dome", "Chip Dome", "chipdome", LiquidEffect.Bubbles, "RGB hardware") { Lower = "rgb" },
+        new Design("3d-coolant-loop", "Coolant Loop", "res", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-immersion-tank", "Immersion Tank", "tank", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-waterblocks", "Waterblocks", "blocks", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-server-rack", "Server Rack", "rack", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-glass-tower", "Glass Tower", "tower", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-distro-plate", "Distro Plate 3D", "distro", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-pump-display", "Pump Display", "pump", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-test-tube-rack", "Test Tube Rack", "tubes", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-twin-turbines", "Twin Turbines", "turbines", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-nixie-tubes", "Nixie Tubes", "nixie", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-plasma-globes", "Plasma Globes", "plasma", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-edison-bulbs", "Edison Bulbs", "edison", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-glass-helix", "Glass Helix", "helix", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-lava-lamps", "Lava Lamps", "lava", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-lab-flasks", "Lab Flasks", "flask", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-crystal-orbs", "Crystal Orbs", "orbs", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-apothecary-jars", "Apothecary Jars", "jars", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-glass-cookpots", "Glass Cookpots", "pots", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-measuring-cylinders", "Measuring Cylinders", "measure", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-tube-organ", "Tube Organ", "organ", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-bulb-chain", "Bulb Chain", "chain", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
     };
 
     public static Design Get(string? id) => All.FirstOrDefault(d => d.Id == id) ?? All[0];
+    public static bool Is3D(this Design d) => d.Family == "Real 3D";
 }

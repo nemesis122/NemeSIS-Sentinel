@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\Vitra.Render\Vitra.Render.csproj" /></ItemGroup>
+  <ItemGroup><None Include="nemesis.png" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

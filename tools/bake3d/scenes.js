@@ -1,0 +1,224 @@
+import { THREE, makeStage, M, COL, hex, rnd, mesh, box, cyl, glow, pcb, cfg, shell, F } from './kit.js';
+import { tubeH, reservoir, fan, plate, gpuCard, cpuBlock, tank, ramSticks, radiator, rack, tower, distro, pumpHead, tubeRack, turbine } from './comp.js';
+import { nixie, plasma, edison, helix, lava, flask } from './comp3.js';
+import { orb, jar, cookpot, measuring, organ, bulbChain } from './comp4.js';
+
+const T = (x, y, s, txt, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${s}" fill="${o.fill || '#eef3f8'}" font-family="${o.font || 'Space Grotesk'}" font-weight="${o.w || 700}" text-anchor="${o.a || 'middle'}" style="font-variant-numeric:tabular-nums;${o.halo ? 'paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:' + (o.halo === 1 ? 5 : o.halo) + 'px;stroke-linejoin:round' : ''}" ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${txt}</text>`;
+const L = (x, y, s, txt, o = {}) => T(x, y, s, txt, Object.assign({ font: 'Inter', w: 500, fill: '#9fb0c2' }, o));
+const svg = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${s}</svg>`;
+
+// ---------------------------------------------------------------- sidebars (380 x 1080)
+export function sidebar(hero, dpr, o = {}) {
+  cfg.ortho = 1; const W = 380, H = 1080, st = o.heroOnly ? makeStage(356, 300, dpr) : makeStage(W, H, dpr), sc = st.scene, p = 0.24, tp = Math.tan(p);
+  const cam = new THREE.OrthographicCamera(-1.9, 1.9, 5.4 * Math.cos(p), -5.4 * Math.cos(p), 0.1, 60);
+  cam.position.set(0, 20 * Math.sin(p), 20 * Math.cos(p)); cam.lookAt(0, 0, 0); if (o.heroOnly) cam.setViewOffset(380, 1080, 12, 52, 356, 300); cam.updateMatrixWorld(); st.camera = cam;
+  const X = x => (x - 190) / 100, Y = (y, z = 0) => (540 - y) / 100 + z * tp;
+  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-2.2, 5, 11); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 6.4, bottom: -6.4, near: 1, far: 30 }); key.shadow.mapSize.set(1536, 4096); key.shadow.bias = -0.0006; key.shadow.radius = 7; sc.add(key);
+  sc.add(new THREE.HemisphereLight(0xbfd4ff, 0x0a0c10, 0.35));
+  const wall = mesh(new THREE.PlaneGeometry(3.8, 10.8), M.plastic(0x050608, .8)); wall.castShadow = false; sc.add(wall);
+  const PL = (y0, h) => sc.add(plate(3.56, h / 100, 0, Y(y0 + h / 2)));
+  let s = `<image href="logo.png" x="12" y="9" width="30" height="30"/>` + T(50, 31, 16.5, 'NemeSIS Sentinel', { a: 'start', fill: '#e8b44a' }) + L(368, 31, 14, '21:47', { a: 'end' });
+  const dyn = [];
+  // ---- hero
+  PL(52, 300);
+  if (hero === 'res') {
+    [[105, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [275, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach(d => {
+      const R = .4, z = .64, r = reservoir(st, R, 1.72, d[1], d[2]); r.position.set(X(d[0]), Y(285, z), z); sc.add(r);
+      sc.add(glow(d[2], 1.9, 2.6, X(d[0]), Y(210), .065, .22));
+      const a = new THREE.Vector3(X(d[0]), Y(285, z) + r.userData.lvl * .5, z + R);
+      dyn.push(() => { const q = st.px(a); return T(q[0], q[1] + 12, 34, d[4], { halo: 1 }); });
+      s += L(d[0], 80, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + L(d[0], 344, 11.5, d[5]);
+    });
+  }
+  if (hero === 'tank') {
+    const bl = [{ kind: 'cpu', col: COL.cpu, heat: .62, act: .47 }, { kind: 'gpu', col: COL.gpu, heat: .71, act: .88 }, { kind: 'ram', col: COL.ram, heat: .3, act: .46 }, { kind: 'ssd', col: COL.c, heat: .25, act: .3 }];
+    const tk = tank(st, 3.3, 2.12, .62, bl); tk.position.set(0, Y(316, 0), .06); sc.add(tk);
+    const lab = [['CPU', '62°'], ['GPU', '71°'], ['RAM', '46%'], ['SSD', '41°']];
+    bl.forEach((b, i) => { const x = 190 + (i - 1.5) * 75; s += L(x, 78, 12, lab[i][0], { fill: hex(b.col), w: 700, ls: 1 }); });
+    dyn.push(() => bl.map((b, i) => { const q = st.px(new THREE.Vector3(tk.userData.anchors[i].x, tk.position.y + .52, .7)); return T(q[0], q[1], i < 2 ? 27 : 21, lab[i][1], { halo: 1 }); }).join(''));
+    s += L(190, 344, 11.5, 'Ryzen 9 7950X · RTX 4080 · 32 GB · NVMe');
+  }
+  if (hero === 'blocks') {
+    const c = cpuBlock(st, 1.46, .62, COL.cpu); c.position.set(X(88), Y(200, .1), .06); sc.add(c);
+    const g = gpuCard(st, 1.9, 1.42, .71, COL.gpu); g.position.set(X(270), Y(200, .1), .08); sc.add(g);
+    sc.add(glow(COL.cpu, 2, 2, X(92), Y(196), .065, .2), glow(COL.gpu, 2.6, 2, X(265), Y(196), .065, .2));
+    s += L(88, 80, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(270, 80, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + L(88, 342, 11.5, 'Ryzen 9 7950X') + L(270, 342, 11.5, 'RTX 4080');
+    s += T(88, 246, 30, '62°', { halo: 1 }) + T(262, 250, 30, '71°', { halo: 1 });
+  }
+  if (hero === 'rack') {
+    const un = [{ kind: 'node', col: COL.cpu, pct: F(.47), slot: 'cpu.load' }, { kind: 'node', col: COL.gpu, pct: F(.88), slot: 'gpu.load' }, { kind: 'disk', pct: .3 }, { kind: 'switch', pct: .5 }];
+    const rk = rack(st, 3.36, 2.38, .5, un); rk.position.set(0, Y(326, 0), .06); sc.add(rk);
+    const lab = [['CPU', '62°', COL.cpu], ['GPU', '71°', COL.gpu]];
+    dyn.push(() => lab.map((l, i) => { const a = rk.userData.anchors[i].clone().add(rk.position), q = st.px(a); return L(q[0] - 38, q[1] + 5, 12, l[0], { a: 'start', fill: hex(l[2]), w: 700 }) + T(q[0] + 38, q[1] + 8, 23, l[1], { a: 'end' }); }).join(''));
+    s += L(190, 76, 11.5, 'Ryzen 9 7950X · RTX 4080 · 2 Disks · 2.5 Gbit/s');
+  }
+  if (hero === 'tower') {
+    const TH = 2.38, tw = tower(st, 3.3, TH, .75, .62, .71); tw.position.set(0, Y(326, 0), .06); sc.add(tw);
+    dyn.push(() => { const a = st.px(new THREE.Vector3(-3.3 * .17, tw.position.y + TH * .72, .5)), b = st.px(new THREE.Vector3(-3.3 * .2, tw.position.y + TH * .385, .6)), c = st.px(new THREE.Vector3(0, tw.position.y + TH * .1, .7)); return T(a[0], a[1] + 9, 21, '62°', { halo: 1 }) + T(b[0], b[1] + 8, 21, '71°', { halo: 1 }) + T(c[0], c[1] + 5, 13, 'NemeSIS', { fill: '#e8b44a', ls: 3 }); });
+    s += L(190, 76, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'distro') {
+    const dp = distro(st, 3.3, 2.3, [.62, .71], [COL.cpu, COL.gpu]); dp.position.set(0, Y(208, .1), .06); sc.add(dp);
+    s += L(107, 80, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(273, 80, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(107, 232, 30, '62°', { halo: 1 }) + T(273, 228, 30, '71°', { halo: 1 }) + L(190, 345, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'pump') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach(d => { const ph = pumpHead(st, .78, d[1], d[2]); ph.position.set(X(d[0]), Y(192, .3), .06); sc.add(ph); sc.add(glow(d[2], 2.4, 2.4, X(d[0]), Y(186), .065, .25));
+      dyn.push(() => { const q = st.px(new THREE.Vector3(X(d[0]), Y(192, .3), .6)); return T(q[0], q[1] + 12, 32, d[4], { halo: 1 }); });
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'tubes') {
+    const vals = [['CPU', '62°', .62, COL.cpu], ['GPU', '71°', .71, COL.gpu], ['Load', '47%', .47, COL.load], ['RAM', '46%', .46, COL.ram], ['Power', '118W', .5, COL.power]];
+    const sl = ['cpu.temp', 'gpu.temp', 'cpu.load', 'ram', 'cpu.power']; const tr = tubeRack(st, 3.1, 2.3, vals.map((v, i) => ({ pct: v[2], col: v[3], slot: sl[i] }))); tr.position.set(0, Y(312, .45), .45); sc.add(tr);
+    vals.forEach((v, i) => { const x = 190 + (i - 2) * 62; s += L(x, 78, 11.5, v[0], { fill: hex(v[3]), w: 700, ls: .5 }) + T(x, 344, 15, v[1], {}); sc.add(glow(v[3], .9, 2.4, X(x), Y(210), .065, .2)); });
+  }
+  if (hero === 'turbines') {
+    [[100, 5, COL.cpu, 'CPU', '62°', '1240 rpm'], [280, 8, COL.gpu, 'GPU', '71°', '1680 rpm']].forEach((d, k) => { const tb = turbine(st, .76, d[1], d[2], k); tb.position.set(X(d[0]), Y(196, .14), .14); sc.add(tb); sc.add(glow(d[2], 2.6, 2.6, X(d[0]), Y(196), .065, .25));
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0], 206, 21, d[4], { halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'nixie') {
+    [[56, '6', 0], [134, '2', 1], [246, '7', 2], [324, '1', 3]].forEach(d => { const nx = nixie(st, d[1], 0xff7a2a, d[2]); nx.position.set(X(d[0]), Y(318, .45), .45); nx.scale.setScalar(1.48); sc.add(nx); });
+    sc.add(box(1.7, .1, .9, M.black(.3), X(95), Y(322, .45), .45, .02), box(1.7, .1, .9, M.black(.3), X(285), Y(322, .45), .45, .02));
+    s += L(95, 78, 12.5, 'CPU °C', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(285, 78, 12.5, 'GPU °C', { fill: hex(COL.gpu), w: 700, ls: 1 }) + L(95, 344, 11.5, 'Ryzen 9 7950X') + L(285, 344, 11.5, 'RTX 4080');
+  }
+  if (hero === 'plasma') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach(d => { const p = plasma(st, .72, d[1], d[2]); p.position.set(X(d[0]), Y(322, .6), .6); sc.add(p); sc.add(glow(d[2], 2.4, 2.6, X(d[0]), Y(190), .065, .22));
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0], 318, 20, d[4], { halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'edison') {
+    [[100, .47, COL.cpu, 'CPU', '62°', 'Load 47 %'], [280, .88, COL.gpu, 'GPU', '71°', 'Load 88 %']].forEach((d, k) => { const e = edison(st, d[1], d[2], k); e.position.set(X(d[0]), Y(318, .5), .5); e.scale.setScalar(1.45); sc.add(e);
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0] + 52, 300, 24, d[4], { a: 'start', halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'helix') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach(d => { const h = helix(st, 2.25, .42, d[1], d[2]); h.position.set(X(d[0]), Y(326, .5), .5); sc.add(h);
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0], 212, 30, d[4], { halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'lava') {
+    [[100, .62, 0xa01838, 0xffa030, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, 0x1838b0, 0x50e0ff, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const l = lava(st, d[1], d[2], d[3], k); l.position.set(X(d[0]), Y(326, .4), .4); l.scale.setScalar(1.08); sc.add(l);
+      s += L(d[0], 78, 12.5, d[4], { fill: hex(k ? COL.gpu : COL.cpu), w: 700, ls: 1 }) + T(d[0] + 46, 286, 24, d[5], { a: 'start', halo: 1 }) + L(d[0], 344, 11.5, d[6]); });
+  }
+  if (hero === 'flask') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X', .62], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080', .71]].forEach((d, k) => { const f = flask(st, d[1], d[2], d[6], k); f.position.set(X(d[0]), Y(324, .5), .5); f.scale.setScalar(1.3); sc.add(f);
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0], 262, 28, d[4], { halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'orbs') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const o = orb(st, .76, d[1], d[2], k); o.position.set(X(d[0]), Y(326, .6), .6); sc.add(o);
+      dyn.push(() => { const q = st.px(new THREE.Vector3(X(d[0]), Y(324, .6) + o.userData.cy, 1.3)); return T(q[0], q[1] + 11, 30, d[4], { halo: 1 }); });
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'jars') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const j = jar(st, d[1], d[2], k); j.position.set(X(d[0]), Y(322, .5), .5); j.scale.setScalar(1.48); sc.add(j);
+      dyn.push(() => { const q = st.px(new THREE.Vector3(X(d[0]), Y(322, .5) + .55 * 1.48, .5 + .47 * 1.48)); return T(q[0], q[1] + 9, 25, d[4], { fill: '#2a2116' }); });
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'pots') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const p = cookpot(st, d[1], d[2], d[1], k); p.position.set(X(d[0]), Y(312, .6), .6); p.scale.setScalar(1.28); sc.add(p);
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0], 270, 30, d[4], { halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'measure') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const m = measuring(st, d[1], d[2], k); m.position.set(X(d[0]), Y(326, .5), .5); m.scale.setScalar(.95); sc.add(m);
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0] + 58, 230, 26, d[4], { a: 'start', halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'organ') {
+    const vals = [['CPU', '62°', .62, COL.cpu, 1.75], ['GPU', '71°', .71, COL.gpu, 1.9], ['Load', '47%', .47, COL.load, 1.5], ['GPU%', '88%', .88, COL.load, 1.68], ['RAM', '46%', .46, COL.ram, 1.32], ['VRAM', '59%', .59, COL.vram, 1.42], ['Power', '118W', .5, COL.power, 1.15]];
+    const sl = ['cpu.temp', 'gpu.temp', 'cpu.load', 'gpu.load', 'ram', 'vram', 'cpu.power']; const og = organ(st, 3.3, vals.map((v, i) => ({ pct: v[2], col: v[3], h: v[4], slot: sl[i] }))); og.position.set(0, Y(322, .5), .5); sc.add(og);
+    vals.forEach((v, i) => { const x = 190 + (i - 3) * 47.1; s += L(x, 78, 10.5, v[0], { fill: hex(v[3]), w: 700 }) + T(x, 344, 13, v[1], {}); });
+  }
+  if (hero === 'chain') {
+    [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const c = bulbChain(st, 4, .26, d[1], d[2], k); c.position.set(X(d[0]), Y(328, .4), .4); c.scale.setScalar(.88); sc.add(c);
+      s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0] + 38, 230, 26, d[4], { a: 'start', halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  // ---- rows
+  if (!o.heroOnly) {
+  const row = (y, lab, val, unit, pct, col, sp = 1) => { const t = tubeH(st, 1.54, .066, pct, col, sp); t.position.set(X(108), Y(y, .17), .17); sc.add(t); s += L(28, y + 4.5, 12.5, lab, { a: 'start', fill: '#cfd8e2' }) + T(332, y + 6, 16, val, { a: 'end' }) + L(364, y + 6, 10.5, unit, { a: 'end' }); };
+  PL(360, 170); s += L(28, 384, 11.5, 'CPU', { a: 'start', fill: hex(COL.cpu), w: 700, ls: 1 });
+  row(404, 'Load', '47', '%', .47, COL.load); row(432, 'Clock', '4.82', 'GHz', .8, COL.clock, 1.4); row(460, 'Power', '118', 'W', .5, COL.power);
+  const cores = [42, 61, 35, 78, 50, 22, 66, 40, 31, 57, 48, 70, 25, 44, 59, 38], vg = new THREE.CapsuleGeometry(.07, .26, 6, 14), lm = M.liquid(COL.cpu);
+  cores.forEach((c, i) => { const x = X(36 + i * 20.5), z = .13; const v = shell(vg, 1, .5, 2.2); v.position.set(x, Y(499, z), z); sc.add(v); const lh = .32 * c / 100; sc.add(mesh(new THREE.CapsuleGeometry(.046, Math.max(.01, lh - .04), 4, 10), lm, x, Y(499, z) - .16 + lh / 2, z)); });
+  PL(538, 178); s += L(28, 562, 11.5, 'GPU', { a: 'start', fill: hex(COL.gpu), w: 700, ls: 1 });
+  row(584, 'Hotspot', '84', '°C', .76, COL.hot); row(612, 'Load', '88', '%', .88, COL.load, 1.6); row(640, 'Clock', '2610', 'MHz', .87, COL.clock, 1.4); row(668, 'Power', '284', 'W', .89, COL.power, 1.5); row(696, 'VRAM', '9.4', 'GB', .59, COL.vram);
+  PL(724, 120); s += L(28, 746, 11.5, 'FANS', { a: 'start', fill: hex(COL.fan), w: 700, ls: 1 });
+  [[1240, 'CPU', 5, COL.fan], [2810, 'Pump', 11, COL.power], [860, 'Sys 1', 3.4, COL.load], [0, 'Sys 2', 0, COL.clock]].forEach((f, k) => { const cx = 52 + k * 62, z = .14, fn = fan(st, .215, f[2], f[3], k); fn.position.set(X(cx), Y(786, z), z); sc.add(fn); s += T(cx, 826, 12, f[0], { w: 600 }) + L(cx, 838, 10, f[1]); });
+  s += T(352, 792, 24, '48°', { a: 'end' }) + L(352, 810, 10.5, 'iGPU', { a: 'end' });
+  PL(852, 50); s += L(28, 881.5, 11.5, 'RAM', { a: 'start', fill: hex(COL.ram), w: 700, ls: 1 }) + T(318, 883, 16, '14.7', { a: 'end' }) + L(364, 883, 10.5, '/ 32 GB', { a: 'end' });
+  { const t = tubeH(st, 1.75, .07, .46, COL.ram); t.position.set(X(72), Y(877, .17), .17); sc.add(t); }
+  PL(910, 100);
+  [[41, 'C:', .58, COL.c, 'R 212 MB/s'], [36, 'D:', .81, COL.d, 'idle']].forEach((d, k) => { const cx = 54 + k * 176, z = .3, r = reservoir(st, .2, .62, d[2], d[3], { baseH: .1, bubbles: 5 }); r.position.set(X(cx), Y(992, z), z); sc.add(r); s += T(cx + 36, 948, 15.5, d[1] + ' ' + d[0] + '°', { a: 'start', fill: hex(d[3]) }) + L(cx + 36, 968, 11.5, d[4], { a: 'start', fill: '#cfd8e2' }) + L(cx + 36, 986, 10.5, Math.round(d[2] * 100) + '% used', { a: 'start' }); });
+  PL(1018, 54);
+  [['DL', 1035, .62, COL.dl, '48.2 MB/s', 3], ['UP', 1057, .3, COL.up, '3.1 MB/s', 1.5]].forEach(d => { const t = tubeH(st, 1.7, .055, d[2], d[3], d[5]); t.position.set(X(60), Y(d[1], .15), .15); sc.add(t); s += L(28, d[1] + 4.5, 11.5, d[0], { a: 'start', fill: hex(d[3]), w: 700 }) + T(364, d[1] + 5.5, 14.5, d[4], { a: 'end' }); });
+  }
+  st.finish(cam, [0.22, 0.45, 1.0]);
+  st.overlay = () => svg(W, H, s + dyn.map(f => f()).join(''));
+  st.parts = () => ({ s, d: dyn.map(f => f()).join('') });
+  return st;
+}
+
+// ---------------------------------------------------------------- tiles (720 x 560)
+function tile(kind, dpr) {
+  const W = 720, H = 560, st = makeStage(W, H, dpr), sc = st.scene;
+  const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 100);
+  const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(-4, 7, 6); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 30 }); key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.radius = 6; sc.add(key);
+  sc.add(new THREE.HemisphereLight(0xbfd4ff, 0x0a0c10, 0.3));
+  const floor = mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b0e12, roughness: .32, metalness: .4 })); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; sc.add(floor);
+  const fglow = (col, x, z, w = 2.4) => { const g = glow(col, w, w, x, .004, z, .5); g.rotation.x = -Math.PI / 2; sc.add(g); };
+  let look = [0, 1, 0], pos = [2.6, 2.3, 7.4], title = '', desc = '', dyn = [];
+  const num = (v, txt, size = 44, o = {}) => dyn.push(() => { const q = st.px(v); return T(q[0], q[1] + size * .35, size, txt, Object.assign({ halo: 6 }, o)); });
+  const lab = (v, txt, col) => dyn.push(() => { const q = st.px(v); return L(q[0], q[1], 17, txt, { fill: hex(col), w: 700, ls: 1.5 }); });
+  if (kind === 'res') {
+    title = 'Crystal Reservoirs'; desc = 'dickes Glas, Pumpe, LED-Ring';
+    [[-0.95, .62, COL.cpu, 'CPU', '62°'], [0.95, .71, COL.gpu, 'GPU', '71°']].forEach(d => { const r = reservoir(st, .52, 2.1, d[1], d[2], { baseH: .34 }); r.position.set(d[0], .34, 0); sc.add(r); fglow(d[2], d[0], .2, 3); num(new THREE.Vector3(d[0], .34 + r.userData.lvl * .5, .52), d[4]); lab(new THREE.Vector3(d[0], 2.78, 0), d[3], d[2]); });
+    look = [0, 1.28, 0]; pos = [2.0, 2.5, 7.6];
+  }
+  if (kind === 'tank') {
+    title = 'Immersion Tank'; desc = 'Server-Karten im Kühlbad, Blasen = Hitze';
+    const bl = [{ kind: 'cpu', col: COL.cpu, heat: .62, act: .47 }, { kind: 'gpu', col: COL.gpu, heat: .71, act: .88 }, { kind: 'ram', col: COL.ram, heat: .3, act: .46 }, { kind: 'ssd', col: COL.c, heat: .25, act: .3 }];
+    const tk = tank(st, 3.9, 2.25, 1.0, bl); tk.position.set(0, 0, -.5); sc.add(tk); fglow(0x22e0b0, 0, .3, 5);
+    const lb = [['CPU', '62°'], ['GPU', '71°'], ['RAM', '46%'], ['SSD', '41°']];
+    bl.forEach((b, i) => { const a = tk.userData.anchors[i]; lab(new THREE.Vector3(a.x, 2.5, 0), lb[i][0], b.col); num(new THREE.Vector3(a.x, .5, .5), lb[i][1], 34); });
+    look = [0, 1.2, 0]; pos = [2.3, 2.6, 8.6];
+  }
+  if (kind === 'gpu') {
+    title = 'GPU Waterblock'; desc = 'Acryl + Nickel, RGB-Kante';
+    const g = gpuCard(st, 3.6, 1.9, .71, COL.gpu); g.position.set(0, 1.12, 0); sc.add(g); fglow(COL.gpu, 0, .4, 5);
+    num(new THREE.Vector3(-.25, .85, .3), '71°', 58); look = [0, 1.08, 0]; pos = [2.4, 2.0, 7.2];
+  }
+  if (kind === 'cpu') {
+    title = 'CPU Water Chamber'; desc = 'Kühlblock auf dem Mainboard';
+    const mb = new THREE.Group(); mb.position.set(0, 1.35, -.1); sc.add(mb);
+    mb.add(box(3.9, 2.7, .05, pcb(), 0, 0, -.03));
+    mb.add(box(.5, 1.5, .3, M.black(.35), -1.55, .35, .14, .03), box(1.7, .42, .3, M.black(.35), -.3, 1.08, .14, .03));
+    for (let i = 0; i < 9; i++) mb.add(box(.42, .03, .34, M.metal(0x6d7680, .35), -1.55, -.3 + i * .16, .15));
+    for (let i = 0; i < 4; i++) { mb.add(box(.09, 2.0, .12, M.plastic(0x101318, .4), 1.25 + i * .16, .05, .05)); }
+    const c = cpuBlock(st, 1.5, .62, COL.cpu); c.position.set(-.3, -.05, 0); mb.add(c);
+    const t1 = tubeH(st, 1.15, .1, 1, COL.cpu, 2); t1.rotation.z = Math.PI / 2; t1.position.set(-.6, .3, .46); mb.add(t1);
+    const t2 = tubeH(st, 1.75, .1, 1, COL.gpu, 2); t2.position.set(.02, -.35, .46); mb.add(t2);
+    fglow(COL.cpu, -.3, .4, 4.4); num(new THREE.Vector3(-.28, 1.02, .38), '62°', 46); look = [0, 1.3, 0]; pos = [2.7, 2.2, 7.6];
+  }
+  if (kind === 'ram') {
+    title = 'Liquid RAM'; desc = 'Glasröhren auf den Riegeln = Belegung';
+    sc.add(box(4.4, .05, 1.5, pcb(), 0, .03, 0));
+    const r = ramSticks(st, 3.6, 1.7, [.46, .52, .4, .46], COL.ram); r.position.set(0, .06, 0); r.rotation.y = 0; sc.add(r); fglow(COL.ram, 0, .5, 5);
+    num(new THREE.Vector3(0, .72, .1), '14.7 / 32 GB', 34); look = [.12, .9, 0]; pos = [1.5, 2.0, 6.7];
+  }
+  if (kind === 'rad') {
+    title = 'Radiator 360'; desc = 'Lüfter drehen mit echter Drehzahl';
+    const r = radiator(st, 4.2, 1.45, [5, 8, 3.4], [COL.fan, COL.power, COL.load]); r.position.set(0, .78, 0); sc.add(r);
+    fglow(COL.fan, -1.4, .4, 2.6); fglow(COL.power, 0, .4, 2.6); fglow(COL.load, 1.4, .4, 2.6);
+    ['1240', '2810', '860'].forEach((v, i) => num(new THREE.Vector3(-1.4 + i * 1.4, 1.72, .1), v + ' rpm', 22));
+    look = [0, .9, 0]; pos = [2.2, 2.0, 7.4];
+  }
+  cam.position.set(...pos); cam.lookAt(...look); cam.updateMatrixWorld();
+  st.finish(cam, [0.28, 0.5, 1.0]);
+  const s0 = T(26, H - 22, 22, title, { a: 'start', w: 600 }) + L(W - 26, H - 22, 15, desc, { a: 'end' });
+  st.overlay = () => svg(W, H, s0 + dyn.map(f => f()).join(''));
+  return st;
+}
+
+const q = new URLSearchParams(location.search), name = q.get('s') || 'sb-res', dpr = +(q.get('dpr') || 2);
+if (!q.get('bake')) {
+const st = name.startsWith('sb-') ? sidebar(name.slice(3), dpr) : tile(name, dpr);
+document.body.style.width = st.w + 'px'; document.body.style.height = st.h + 'px';
+window.draw = t => { st.render(t); document.getElementById('ov').innerHTML = st.overlay(); return true; };
+document.fonts.ready.then(() => { window.draw(1.3); window.ready = true; });
+}

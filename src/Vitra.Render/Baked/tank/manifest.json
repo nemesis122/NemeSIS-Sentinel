@@ -1,0 +1,144 @@
+{
+ "hero": "tank",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [
+  {
+   "x": 35.49999999999996,
+   "y": 93.4264017302945,
+   "w": 60.00000000000003,
+   "h": 97.52000000000002,
+   "slot": "cpu.temp"
+  },
+  {
+   "x": 110.49999999999997,
+   "y": 93.4264017302945,
+   "w": 60,
+   "h": 97.52000000000002,
+   "slot": "gpu.temp"
+  },
+  {
+   "x": 185.5,
+   "y": 93.4264017302945,
+   "w": 60,
+   "h": 97.52000000000002,
+   "slot": "ram"
+  },
+  {
+   "x": 260.5,
+   "y": 93.4264017302945,
+   "w": 60,
+   "h": 97.52000000000002,
+   "slot": "drive0"
+  }
+ ],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 65.5,
+   "y": 26,
+   "size": 12,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "GPU",
+   "x": 140.5,
+   "y": 26,
+   "size": 12,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "RAM",
+   "x": 215.5,
+   "y": 26,
+   "size": 12,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#22d0bc",
+   "halo": false
+  },
+  {
+   "text": "SSD",
+   "x": 290.5,
+   "y": 26,
+   "size": 12,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#3fb0ff",
+   "halo": false
+  },
+  {
+   "text": "Ryzen 9 7950X \u00b7 RTX 4080 \u00b7 32 GB \u00b7 NVMe",
+   "x": 178,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 65.5,
+   "y": 229.1,
+   "size": 27,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "71\u00b0",
+   "x": 140.5,
+   "y": 229.1,
+   "size": 27,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "46%",
+   "x": 215.5,
+   "y": 229.1,
+   "size": 21,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "41\u00b0",
+   "x": 290.5,
+   "y": 229.1,
+   "size": 21,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  }
+ ]
+}

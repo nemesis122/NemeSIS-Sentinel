@@ -22,6 +22,10 @@ public sealed class Scene
     private string Lower => set.LowerFor(design);
     private bool GlassLower => Lower is "glass" or "rgb";
     private bool RgbLower => Lower == "rgb";
+    private bool Lower3D => Lower == "3d";
+    private bool Hero3DOn => design.Is3D() && Baked.Has(design.Hero);
+    private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f);
+    private Parts3D? p3;
 
     private void PanelAt(float x, float y, float w, float h, SKColor edge, float opacity)
     {
@@ -57,7 +61,7 @@ public sealed class Scene
     private List<Block> SidebarBlocks(float iw)
     {
         var list = new List<Block> { new("header", Header, Header, 0) };
-        if (r.Cpu != null || r.Gpu != null) list.Add(new("hero", compact ? 150 : 190, 262, 1));
+        if (r.Cpu != null || r.Gpu != null) list.Add(Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
         else if (r.Limited) list.Add(new("notice", 90, 120, 1));
         if (r.HasCpuPanel) list.Add(new("cpu", CpuPanelH(), CpuPanelH(), 0));
         if (r.HasGpuPanel) list.Add(new("gpu", RowsPanelH(r.GpuRows.Count), RowsPanelH(r.GpuRows.Count), 0));
@@ -136,8 +140,10 @@ public sealed class Scene
     {
         // Each block gets a natural width; the blocks are spread over 1–3 rows and stretched to the full width.
         var items = new List<(string Kind, float Width, float Grow)> { ("logo", 70, 0) };
-        if (r.Cpu != null || r.HasCpuPanel) items.Add(("cpubar", 470, 1));
-        if (r.Gpu != null || r.HasGpuPanel) items.Add(("gpubar", 470, 1));
+        bool h3 = Hero3DOn && (r.Cpu != null || r.Gpu != null);
+        if (h3) items.Add(("hero3d", 250, 0));
+        if (r.Cpu != null || r.HasCpuPanel) items.Add(("cpubar", h3 ? 344 : 470, 1));
+        if (r.Gpu != null || r.HasGpuPanel) items.Add(("gpubar", h3 ? 344 : 470, 1));
         if (r.Gpu2Rows.Count > 0) items.Add(("gpu2", 300, 0.5f));
         if (r.HasFanPanel) items.Add(("fans", Math.Max(160, r.Fans.Count * FanStep + 30 + (r.IgpuRows.Count > 0 ? 96 : 0)), 0.3f));
         if (r.Board.Count > 0) items.Add(("board", 260, 0.3f));
@@ -156,7 +162,7 @@ public sealed class Scene
         float rowWidth = W - Pad * 2;
         // A lower bar is drawn smaller as a whole; a crowded row first gives up its spare width.
         float scale = Math.Clamp(rowH / 196f, 0.75f, 1.4f);
-        float MinW(string k, float w) => k switch { "cpubar" or "gpubar" => 380, "net" => 210, _ => w };
+        float MinW(string k, float w) => k switch { "cpubar" or "gpubar" => Hero3DOn ? 260 : 380, "net" => 210, "hero3d" => 210, _ => w };
         foreach (var line in lines)
         {
             float natural = line.Sum(i => i.Width) + Gap * (line.Count - 1);
@@ -199,6 +205,7 @@ public sealed class Scene
             case "header": HeaderBlock(b, clock); break;
             case "logo": LogoBlock(b, clock); break;
             case "hero": HeroBlock(b); break;
+            case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate).Draw(design.Hero, new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
             case "notice": NoticeBlock(b); break;
             case "cpu": CpuBlock(b, true); break;
             case "gpu": RowsBlock(b, "GPU", Tone.Gpu, r.GpuRows, null); break;
@@ -208,8 +215,8 @@ public sealed class Scene
             case "ram": RamBlock(b); break;
             case "drives": DrivesBlock(b, DrivesPerRow); break;
             case "net": NetBlock(b); break;
-            case "cpubar": ChipBar(b, r.Cpu, Tone.Cpu, "CPU", r.CpuRows, r.Cores); break;
-            case "gpubar": ChipBar(b, r.Gpu, Tone.Gpu, "GPU", r.GpuRows, Array.Empty<double>()); break;
+            case "cpubar": ChipBar(b, Hero3DOn ? null : r.Cpu, Tone.Cpu, "CPU", r.CpuRows, r.Cores); break;
+            case "gpubar": ChipBar(b, Hero3DOn ? null : r.Gpu, Tone.Gpu, "GPU", r.GpuRows, Array.Empty<double>()); break;
             case "storage": StorageBar(b); break;
         }
     }
@@ -235,6 +242,7 @@ public sealed class Scene
     private void HeroBlock(SKRect b)
     {
         PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity);
+        if (Hero3DOn && new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate).Draw(design.Hero, new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1), 10.5f)) return;
         var heroes = new[] { r.Cpu, r.Gpu }.Where(h => h != null).ToArray();
         float cw = b.Width / Math.Max(1, heroes.Length);
         for (int i = 0; i < heroes.Length; i++)
@@ -270,7 +278,8 @@ public sealed class Scene
         float tx = x + labelW, tw = w - labelW - valueW - unitW;
         if (tw > 20)
         {
-            if (GlassLower) g.Lying(tx, y + 4, tw, 15, (float)row.Fill, pal.Of(row.Tone), design.Effect == LiquidEffect.Glitter ? LiquidEffect.Glitter : LiquidEffect.Bubbles);
+            if (Lower3D && P3.Tube(tx + 4, y + 4, tw - 8, 15, (float)row.Fill, pal.Of(row.Tone), 0)) { }
+            else if (GlassLower) g.Lying(tx, y + 4, tw, 15, (float)row.Fill, pal.Of(row.Tone), design.Effect == LiquidEffect.Glitter ? LiquidEffect.Glitter : LiquidEffect.Bubbles);
             else g.Flat(tx, y + 8, tw, 7, (float)row.Fill, pal.Of(row.Tone));
         }
         ink.Text(row.Value, x + w - unitW, y + 16, Fonts.NumberBold, 18, pal.Value, Align.Right);
@@ -305,7 +314,8 @@ public sealed class Scene
         {
             float cx = b.Left, cw = b.Width;
             float tubeH = numSize > 0 ? b.Height - 18 : b.Height - 4;
-            if (RgbLower)
+            if (Lower3D && P3.Vial(cx, b.Top + 2, cw, tubeH, (float)(v / 100), pal.Of(Tone.Cpu))) { }
+            else if (RgbLower)
             {
                 using var bg = Glass.FillPaint(new SKColor(0x1A, 0x1E, 0x25)); C.DrawRoundRect(cx, b.Top + 2, cw, tubeH, 3, 3, bg);
                 float hh = tubeH * (float)(v / 100); using var fg = Glass.FillPaint(Rgb.Hue(i * 22 + (g.Animate ? g.T : 1.3f) * 60)); C.DrawRoundRect(cx, b.Top + 2 + tubeH - hh, cw, hh, 3, 3, fg);
@@ -351,7 +361,8 @@ public sealed class Scene
         {
             FanRow f = r.Fans[i];
             float fx = b.Left + 14 + (i % per) * FanStep, fy = b.Top + 30 + (i / per) * 92;
-            if (RgbLower) Rgb.Fan(g, fx + 10, fy + 27, Math.Min(13, FanStep / 2 - 10), (float)f.Rpm);
+            if (Lower3D && P3.Fan(fx + 10, fy + 27, Math.Min(19, FanStep / 2 - 3), f.Rpm, pal.Of(Tone.Fan))) { }
+            else if (RgbLower) Rgb.Fan(g, fx + 10, fy + 27, Math.Min(13, FanStep / 2 - 10), (float)f.Rpm);
             else if (GlassLower) g.Capsule(fx, fy, 20, 52, (float)f.Fill, pal.Of(Tone.Fan), design.Effect, i * 7);
             else { g.Flat(fx + 6, fy, 8, 52, 1, new SKColor(255, 255, 255, 16)); using var fg = Glass.FillPaint(pal.Of(Tone.Fan)); float hh = 52 * (float)f.Fill; C.DrawRoundRect(fx + 6, fy + 52 - hh, 8, hh, 4, 4, fg); }
             ink.Text(Math.Round(f.Rpm).ToString("0"), fx + 10, fy + 70, Fonts.NumberBold, 12.5f, pal.Value, Align.Center);
@@ -375,7 +386,8 @@ public sealed class Scene
         Heading(b.Left + 14, cy + 5, "RAM", Tone.Ram);
         float totalW = Ink.Measure(r.RamTotal, Fonts.Label, 12), valW = Ink.Measure(ram.Value, Fonts.NumberBold, 17);
         float tubeW = b.Width - 60 - totalW - valW - 36;
-        if (GlassLower) g.Lying(b.Left + 56, cy - 9, tubeW, 18, (float)ram.Fill, pal.Of(Tone.Ram), design.Effect);
+        if (Lower3D && P3.Tube(b.Left + 62, cy - 9, tubeW - 10, 18, (float)ram.Fill, pal.Of(Tone.Ram), 0)) { }
+        else if (GlassLower) g.Lying(b.Left + 56, cy - 9, tubeW, 18, (float)ram.Fill, pal.Of(Tone.Ram), design.Effect);
         else g.Flat(b.Left + 56, cy - 4, tubeW, 8, (float)ram.Fill, pal.Of(Tone.Ram));
         ink.Text(r.RamTotal, b.Right - 14, cy + 6, Fonts.Label, 12, pal.Label, Align.Right);
         ink.Text(ram.Value, b.Right - 20 - totalW, cy + 6, Fonts.NumberBold, 17, pal.Value, Align.Right);
@@ -391,7 +403,8 @@ public sealed class Scene
             DriveRow d = r.Drives[i];
             float x = b.Left + 16 + (i % perRow) * cw, y = b.Top + 10 + (i / perRow) * rowH, bh = Math.Min(rowH - 12, 120);
             SKColor col = pal.Of(d.Tone);
-            if (RgbLower) { C.Save(); C.Translate(x + 42, y + 4); C.RotateDegrees(90); Rgb.Nvme(g, 0, 0, bh, 42, (float)d.Fill, col); C.Restore(); }
+            if (Lower3D && P3.Reservoir(x, y + 4, 40, bh, (float)d.Fill, col)) { }
+            else if (RgbLower) { C.Save(); C.Translate(x + 42, y + 4); C.RotateDegrees(90); Rgb.Nvme(g, 0, 0, bh, 42, (float)d.Fill, col); C.Restore(); }
             else if (GlassLower) g.Bottle(x, y + 4, 40, bh, (float)d.Fill, col, 31 + i);
             else { g.Flat(x + 14, y + 4, 12, bh, 1, new SKColor(255, 255, 255, 16)); using var fg = Glass.FillPaint(col); float hh = bh * (float)d.Fill; C.DrawRoundRect(x + 14, y + 4 + bh - hh, 12, hh, 6, 6, fg); }
             float tx = x + 52, tw = cw - 58;
@@ -419,7 +432,8 @@ public sealed class Scene
             float cy = b.Top + 8 + step * (i + 0.5f);
             ink.Text(l.Label, b.Left + 14, cy + 5, Fonts.LabelSemi, 13, pal.Heading(l.Tone));
             float pw = b.Width - 46 - valueW - 14;
-            if (GlassLower) g.Pipe(b.Left + 46, cy - 10, pw, 20, (float)l.Fill, pal.Of(l.Tone), l.Speed);
+            if (Lower3D && P3.Tube(b.Left + 50, cy - 8, pw - 8, 16, (float)l.Fill, pal.Of(l.Tone), l.Speed)) { }
+            else if (GlassLower) g.Pipe(b.Left + 46, cy - 10, pw, 20, (float)l.Fill, pal.Of(l.Tone), l.Speed);
             else g.Flat(b.Left + 46, cy - 4, pw, 8, (float)l.Fill, pal.Of(l.Tone));
             ink.Text(l.Value, b.Right - 14, cy + 6, Fonts.NumberBold, 17, pal.Value, Align.Right);
         }
@@ -440,7 +454,7 @@ public sealed class Scene
             g.Dot(b.Left + 24 + hw, b.Top + 18, hero.Temp);
             HeroShape(new SKRect(b.Left + 8, b.Top + 28, b.Left + 132, b.Bottom - 6), hero);
         }
-        float x = b.Left + 140, w = b.Right - 14 - x;
+        float x = hero != null || !Hero3DOn ? b.Left + 140 : b.Left + 14, w = b.Right - 14 - x;
         bool hasCores = cores.Count > 0;
         float rowsTop = b.Top + 22, rowsBottom = hasCores ? b.Bottom - 70 : b.Bottom - 6;
         float step = rows.Count == 0 ? RowH : Math.Min(28, (rowsBottom - rowsTop) / rows.Count);
@@ -465,7 +479,8 @@ public sealed class Scene
             Row ram = r.Ram;
             float totalW = Ink.Measure(r.RamTotal, Fonts.Label, 12), valW = Ink.Measure(ram.Value, Fonts.NumberBold, 16);
             float tubeW = Math.Max(30, b.Width - 28 - totalW - valW - 14);
-            if (GlassLower) g.Lying(b.Left + 14, top + 2, tubeW, 16, (float)ram.Fill, pal.Of(Tone.Ram), design.Effect);
+            if (Lower3D && P3.Tube(b.Left + 20, top + 2, tubeW - 10, 16, (float)ram.Fill, pal.Of(Tone.Ram), 0)) { }
+            else if (GlassLower) g.Lying(b.Left + 14, top + 2, tubeW, 16, (float)ram.Fill, pal.Of(Tone.Ram), design.Effect);
             else g.Flat(b.Left + 14, top + 6, tubeW, 8, (float)ram.Fill, pal.Of(Tone.Ram));
             ink.Text(ram.Value, b.Right - 18 - totalW, top + 16, Fonts.NumberBold, 16, pal.Value, Align.Right);
             ink.Text(r.RamTotal, b.Right - 14, top + 16, Fonts.Label, 12, pal.Label, Align.Right);
@@ -477,7 +492,8 @@ public sealed class Scene
             for (int i = 0; i < r.Drives.Count; i++)
             {
                 DriveRow d = r.Drives[i]; float x = b.Left + 14 + i * cw; SKColor col = pal.Of(d.Tone);
-                if (RgbLower) { C.Save(); C.Translate(x + 34, top + 6); C.RotateDegrees(90); Rgb.Nvme(g, 0, 0, bh - 6, 34, (float)d.Fill, col); C.Restore(); }
+                if (Lower3D && P3.Reservoir(x, top + 6, 32, bh - 6, (float)d.Fill, col)) { }
+                else if (RgbLower) { C.Save(); C.Translate(x + 34, top + 6); C.RotateDegrees(90); Rgb.Nvme(g, 0, 0, bh - 6, 34, (float)d.Fill, col); C.Restore(); }
                 else if (GlassLower) g.Bottle(x, top + 6, 32, bh - 6, (float)d.Fill, col, 31 + i);
                 else { using var fg = Glass.FillPaint(col); float hh = (bh - 6) * (float)d.Fill; C.DrawRoundRect(x + 10, top + bh - hh, 12, hh, 6, 6, fg); }
                 float tx = x + 40, tw = cw - 44;

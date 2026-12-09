@@ -1,0 +1,177 @@
+{
+ "hero": "tubes",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [
+  {
+   "img": "liq0",
+   "key": "cpu.temp",
+   "steps": 21,
+   "color": "#ff6a2a",
+   "x": 29,
+   "y": 39,
+   "w": 50,
+   "h": 221
+  },
+  {
+   "img": "liq1",
+   "key": "gpu.temp",
+   "steps": 21,
+   "color": "#2f7dff",
+   "x": 91,
+   "y": 39,
+   "w": 50,
+   "h": 221
+  },
+  {
+   "img": "liq2",
+   "key": "cpu.load",
+   "steps": 21,
+   "color": "#22e08f",
+   "x": 153,
+   "y": 39,
+   "w": 50,
+   "h": 221
+  },
+  {
+   "img": "liq3",
+   "key": "ram",
+   "steps": 21,
+   "color": "#22d0bc",
+   "x": 215,
+   "y": 39,
+   "w": 50,
+   "h": 221
+  },
+  {
+   "img": "liq4",
+   "key": "cpu.power",
+   "steps": 21,
+   "color": "#9a5cff",
+   "x": 277,
+   "y": 39,
+   "w": 50,
+   "h": 221
+  }
+ ],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 54,
+   "y": 26,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 54,
+   "y": 292,
+   "size": 15,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": false
+  },
+  {
+   "text": "GPU",
+   "x": 116,
+   "y": 26,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 116,
+   "y": 292,
+   "size": 15,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": false
+  },
+  {
+   "text": "Load",
+   "x": 178,
+   "y": 26,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#22e08f",
+   "halo": false
+  },
+  {
+   "text": "47%",
+   "x": 178,
+   "y": 292,
+   "size": 15,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": false
+  },
+  {
+   "text": "RAM",
+   "x": 240,
+   "y": 26,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#22d0bc",
+   "halo": false
+  },
+  {
+   "text": "46%",
+   "x": 240,
+   "y": 292,
+   "size": 15,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": false
+  },
+  {
+   "text": "Power",
+   "x": 302,
+   "y": 26,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#9a5cff",
+   "halo": false
+  },
+  {
+   "text": "118W",
+   "x": 302,
+   "y": 292,
+   "size": 15,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": false
+  }
+ ]
+}

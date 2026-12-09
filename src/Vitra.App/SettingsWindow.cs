@@ -169,7 +169,7 @@ public sealed class SettingsWindow : Window
         void Fill()
         {
             grid.Children.Clear();
-            foreach (Design d in Designs.All.Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
+            foreach (Design d in Designs.All.OrderBy(d => d.Is3D() ? 0 : 1).Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
                 grid.Children.Add(DesignCard(d));
         }
         box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
@@ -179,7 +179,7 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(bar);
         panel.Children.Add(grid);
         var opts = new UniformGrid { Columns = 2 };
-        opts.Children.Add(Pad(Option("Lower part", "Details, cores, fans, RAM, drives and network", Choice(new[] { ("Auto", "auto"), ("Glass", "glass"), ("RGB", "rgb"), ("Standard", "standard") }, s.LowerPart, v => { thumbs.Clear(); Change(x => x.LowerPart = v, true); })), 0, 6));
+        opts.Children.Add(Pad(Option("Lower part", "Details, cores, fans, RAM, drives and network", Choice(new[] { ("Auto", "auto"), ("Glass", "glass"), ("RGB", "rgb"), ("3D", "3d"), ("Standard", "standard") }, s.LowerPart, v => { thumbs.Clear(); Change(x => x.LowerPart = v, true); })), 0, 6));
         opts.Children.Add(Pad(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })), 6, 0));
         panel.Children.Add(opts);
         return panel;
