@@ -2,6 +2,12 @@
 
 **Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 108 designs – 64 of them in real 3D glass, water and light, 15 Lumen classics – live effects, warnings and an overheat alarm. One portable exe, no installation.
 
+![Lumen classics](docs/images/lumen-classics.png)
+
+![Live backgrounds](docs/images/live-backgrounds.png)
+
+![Background colours](docs/images/background-colours.png)
+
 ![NemeSIS Sentinel](docs/images/banner.png)
 
 **Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.0.0-First-Light.zip`
