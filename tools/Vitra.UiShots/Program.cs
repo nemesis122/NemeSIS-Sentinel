@@ -25,7 +25,7 @@ void Shot(Window w, string name)
 }
 
 var settings = new SettingsWindow(controller);
-foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Animation", "About" })
+foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Warnings", "Animation", "About" })
 {
     var nav = settings.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == page));
     nav?.Command?.Execute(null);
@@ -44,6 +44,13 @@ foreach (Edge edge in new[] { Edge.Right, Edge.Top })
     Shot(win, "sidebar-" + edge.ToString().ToLowerInvariant());
     win.Close();
 }
+{
+    var s = controller.Settings.Copy(); s.Columns = 2; s.Animation = false;
+    var view = new GlassView(s); view.Apply(s); view.Update(controller.LastReadout!);
+    var win = new Window { Content = view, Width = 760, Height = 1080, Background = Avalonia.Media.Brushes.Black };
+    Shot(win, "sidebar-wide"); win.Close();
+}
+{ var aw = new AlarmWindow("CPU 97 °C", 95, 10); Shot(aw, "alarm"); aw.Close(); }
 Console.WriteLine("ok");
 
 public sealed class ShotApp : Application

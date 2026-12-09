@@ -65,6 +65,8 @@ public static class Baked
         return bmp == null ? null : SKImage.FromBitmap(bmp);
     }
 
+    /// <summary>True when the baked hero has a temperature liquid (not needles, crystals, vials or coils).</summary>
+    public static bool HasLiquid(string hero) => Hero(hero) is { } set && set.M.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0);
     public static bool Has(string hero) => names.ContainsKey("baked/" + hero + "/manifest.json");
     public static bool HasParts => Parts() is { } p && p.Img.Count == 8;
 
@@ -82,7 +84,7 @@ public static class Baked
                 var im = Image(hero + "/" + file + ".webp"); if (im != null) set.Img[file] = im;
             }
             cache.AddFirst((hero, set));
-            while (cache.Count > 3) { foreach (var im in cache.Last!.Value.Set.Img.Values) im.Dispose(); cache.RemoveLast(); }
+            while (cache.Count > 5) { foreach (var im in cache.Last!.Value.Set.Img.Values) im.Dispose(); cache.RemoveLast(); }
             return (set.M, set.Img);
         }
     }
@@ -114,8 +116,8 @@ internal sealed class TextItem
 /// <summary>Draws a baked 3D hero into a rectangle with live values.</summary>
 internal sealed class Hero3D
 {
-    private readonly SKCanvas c; private readonly Readout r; private readonly Palette pal; private readonly Ink ink; private readonly float t; private readonly bool animate;
-    public Hero3D(SKCanvas canvas, Readout readout, Palette palette, Ink ink, float time, bool animate) { c = canvas; r = readout; pal = palette; this.ink = ink; t = time; this.animate = animate; }
+    private readonly SKCanvas c; private readonly Readout r; private readonly Palette pal; private readonly Ink ink; private readonly float t; private readonly bool animate; private readonly VitraSettings? cfg;
+    public Hero3D(SKCanvas canvas, Readout readout, Palette palette, Ink ink, float time, bool animate, VitraSettings? settings = null) { c = canvas; r = readout; pal = palette; this.ink = ink; t = time; this.animate = animate; cfg = settings; }
 
     private double Fill(string key) => key switch
     {
@@ -180,6 +182,18 @@ internal sealed class Hero3D
         return SKColorFilter.CreateColorMatrix(m);
     }
 
+    /// <summary>How red a value should be (warning colours).</summary>
+    private double WarnK(string key) => key switch
+    {
+        "cpu.temp" => pal.TempK(r.Cpu?.Temp), "gpu.temp" => pal.TempK(r.Gpu?.Temp),
+        "cpu.load" or "gpu.load" => pal.LoadK(Fill(key)), _ => 0,
+    };
+    private static SKColorFilter? Combine(SKColorFilter? tint, double k)
+    {
+        var red = Palette.RedFilter(k); if (red == null) return tint; if (tint == null) return red;
+        var both = SKColorFilter.CreateCompose(red, tint); red.Dispose(); return both;
+    }
+
     private SKColor ToneOf(string key) => key switch
     {
         "cpu.temp" => pal.Of(Tone.Cpu), "gpu.temp" => pal.Of(Tone.Gpu), "cpu.load" or "gpu.load" => pal.Of(Tone.Load), "ram" => pal.Of(Tone.Ram),
@@ -196,6 +210,48 @@ internal sealed class Hero3D
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
         float time = animate ? t : 1.3f;
         minText /= Math.Max(.5f, ink.Scale);
+        var fxs = cfg ?? new VitraSettings { FxSteam = false, FxFrost = false, FxSparks = false };
+        void Extras()
+        {
+            if (cfg == null) return;
+            // batteries: warning stripes when hot, frost when cold, a charging bolt at full load
+            foreach (var g in m.balls.Where(b => b.still).GroupBy(b => b.slot))
+            {
+                var u = g.Select(b => R(b.x, b.y, b.w, b.h)).Aggregate((a, b) => SKRect.Union(a, b));
+                var (h, co, l) = Side(g.First().x + g.First().w / 2);
+                Fx.Stripes(c, u, h * .8, time); Fx.Frost(c, u, co, time, (int)u.Left); Fx.Bolt(c, u, l, time);
+            }
+            foreach (var b in m.balls.Where(b => !b.still))
+            {
+                var br = R(b.x, b.y, b.w, b.h); var (h, co, l) = Side(b.x + b.w / 2);
+                Fx.HeatGlow(c, br, h, time, b.index); Fx.Glints(c, br, co, time, b.index * 3, new SKColor(170, 220, 255), 3); Fx.Glints(c, br, l, time, b.index * 5 + 1, new SKColor(255, 230, 160), 3);
+            }
+            // needles: blinking peak light when hot
+            foreach (var sl in m.slots.Where(x => x.sweep > 0)) { var (h, _, _) = Side(sl.x + sl.w / 2); var nr = R(sl.x, sl.y, sl.w, sl.h); Fx.Blink(c, new SKPoint(nr.Right - 6 * s, nr.Bottom - 2 * s), 2.6f * s, h, time + sl.x); }
+            // crystals, spirit level, condenser
+            foreach (var sl in m.slots.Where(x => x.nobub && x.sweep == 0))
+            {
+                var nr = R(sl.x, sl.y, sl.w, sl.h); var (h, co, l) = Side(sl.x + sl.w / 2);
+                if (hero == "crystals") { Fx.HeatGlow(c, nr, h, time, (int)sl.x); Fx.Glints(c, nr, co, time, (int)sl.x + 2, new SKColor(170, 225, 255), 16); Fx.Glints(c, nr, l, time, (int)sl.x, new SKColor(255, 245, 220), 12); }
+                else if (hero == "condenser") { Fx.HeatGlow(c, nr, h * .8, time, (int)sl.x); Fx.Frost(c, nr, co, time, (int)sl.x); Fx.Steam(c, nr, nr.Top + 6, l, time, (int)sl.x); }
+                else { Fx.Frost(c, nr, co, time, (int)sl.y); }
+            }
+            // immersion tank: steam over the tank when hot
+            if (m.zones.Count > 0) { var zr = m.zones.Select(z => R(z.x, z.y, z.w, z.h)).Aggregate((a, b) => SKRect.Union(a, b)); var (h, co, l) = Side(m.w / 4); Fx.Steam(c, zr, zr.Top, h, time, 5); Fx.Glints(c, zr, co, time, 9, new SKColor(170, 220, 255), 8); Fx.Sparks(c, zr, zr.Bottom, l * .7, time, 4); }
+            // lava lamps glow hotter
+            foreach (var l in m.lava) { var lr = R(l.cx - l.r0, l.y1, l.r0 * 2, l.y0 - l.y1); var (h, _, ld) = Side(l.cx); Fx.HeatGlow(c, lr, h, time, (int)l.cx); Fx.Glints(c, lr, ld, time, (int)l.cx, new SKColor(255, 220, 160), 5); }
+            // rack: hot air over the cabinet
+            if (m.bars.Count > 0) { var br = m.bars.Select(b => R(b.x, b.y, b.w, b.h)).Aggregate((a, b) => SKRect.Union(a, b)); var (h, _, _) = Side(m.w / 2 - 1); Fx.Haze(c, br, h, time, 3); }
+            // designs with nothing of their own to show: glow, ice glints and sparkle per side
+            bool own = m.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0) || m.rotors.Count + m.digits.Count + m.plasma.Count + m.filaments.Count + m.bars.Count + m.balls.Count + m.pulses.Count + m.zones.Count + m.lava.Count > 0 || m.slots.Any(x => x.nobub || x.sweep > 0);
+            if (!own)
+                for (int k = 0; k < 2; k++)
+                {
+                    var hr = R(k * m.w / 2 + 20, 70, m.w / 2 - 40, m.h - 110); var (h, co, l) = Side(k * m.w / 2 + 10);
+                    Fx.HeatGlow(c, hr, h, time, k); Fx.Haze(c, hr, h, time, k); Fx.Glints(c, hr, co, time, k * 7, new SKColor(170, 220, 255)); Fx.Glints(c, hr, l, time, k * 7 + 3, new SKColor(255, 230, 160), 12);
+                }
+        }
+        (double Hot, double Cold, double Load) Side(float x) { bool gpu = x > m.w / 2; double? T = gpu ? r.Gpu?.Temp : r.Cpu?.Temp; return (Fx.HotK(T, fxs), Fx.ColdK(T, fxs), Fx.LoadK(Fill(gpu ? "gpu.load" : "cpu.load"), fxs)); }
         using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
         using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus };
 
@@ -250,19 +306,30 @@ internal sealed class Hero3D
         foreach (var sl in m.slots)
         {
             if (!img.TryGetValue(sl.img, out var strip)) continue;
-            double f = Math.Clamp(Fill(sl.key), 0, 1);
+            double f = Math.Clamp(Fill(sl.key), 0, 1), vel = 0;
+            if (cfg != null) (f, vel) = Fx.Level(hero + "/" + sl.key + "/" + sl.x, f, time, animate && cfg.FxSlosh);
+            f = Math.Clamp(f, 0, 1);
             float u = (float)f * (sl.steps - 1); int k0 = (int)Math.Floor(u), k1 = Math.Min(sl.steps - 1, k0 + 1); float frac = u - k0;
             float fh = strip.Height / (float)sl.steps;
             var dst = R(sl.x, sl.y, sl.w, sl.h);
+            var (slHot, _, slLoad) = Side(sl.x + sl.w / 2);
+            if (hero == "level" && slHot > 0) dst.Offset(MathF.Sin(time * 47 + sl.y) * (float)slHot * 2.2f * s, 0);
             SKColor baked = Palette.Parse(sl.color, SKColors.White);
-            using var tint = pal.Colourful ? null : HueShift(baked, ToneOf(sl.key));
+            bool temp = sl.key is "cpu.temp" or "gpu.temp";
+            double? tempC = sl.key == "cpu.temp" ? r.Cpu?.Temp : sl.key == "gpu.temp" ? r.Gpu?.Temp : null;
+            using var tint = Combine(cfg?.TempGradient == true && temp ? HueShift(baked, Fx.TempColour(tempC)) : pal.Colourful ? null : HueShift(baked, ToneOf(sl.key)), WarnK(sl.key));
+            // sloshing: the liquid leans a little while it moves
+            float tilt = sl.sweep > 0 || sl.nobub ? 0 : (float)Math.Clamp(vel * 7, -5, 5);
+            c.Save(); if (tilt != 0) c.RotateDegrees(tilt, dst.MidX, dst.Bottom);
             using var lp = new SKPaint { FilterQuality = SKFilterQuality.High, ColorFilter = tint };
             using var glow = new SKPaint { FilterQuality = SKFilterQuality.Low, BlendMode = SKBlendMode.Plus, ColorFilter = tint, ImageFilter = SKImageFilter.CreateBlur(7 * s, 7 * s), Color = new SKColor(255, 255, 255, 90) };
             void Frame(int k, byte alpha, SKPaint p) { var src = new SKRect(0, k * fh, strip.Width, (k + 1) * fh); p.Color = p.Color.WithAlpha(alpha); c.DrawImage(strip, src, dst, p); }
             if (sl.sweep > 0)
             {
                 // needles: the nearest baked angle, turned the rest of the way live around the pivot
-                c.Save(); c.RotateDegrees(frac * sl.sweep / (sl.steps - 1), ox + sl.px * s, oy + sl.py * s); Frame(k0, 255, lp); c.Restore();
+                float jit = MathF.Sin(time * 41 + sl.x) * (float)slHot * 1.6f + MathF.Sin(time * 63 + sl.y) * (float)slLoad * 1.2f;
+                c.Save(); c.RotateDegrees(frac * sl.sweep / (sl.steps - 1) + jit, ox + sl.px * s, oy + sl.py * s); Frame(k0, 255, lp); c.Restore();
+                c.Restore();
                 continue;
             }
             Frame(k1 == k0 || frac < .5f ? k0 : k1, 90, glow);
@@ -287,13 +354,23 @@ internal sealed class Hero3D
                 c.DrawImage(strip, srcK, dst, mask);
                 c.Restore();
             }
+            c.Restore();
+            // steam, frost and sparks over the temperature liquids
+            if (cfg != null && temp && !sl.nobub)
+            {
+                double load = sl.key == "cpu.temp" ? Fill("cpu.load") : Fill("gpu.load");
+                c.Save(); c.ClipRect(area);
+                Fx.Liquid(c, dst, dst.Bottom - (float)f * dst.Height, tempC, load, time, cfg, sl.key == "gpu.temp" ? 7 : 3);
+                c.Restore();
+            }
         }
 
         // plasma bolts
         foreach (var pz in m.plasma)
         {
-            double fill = Fill(pz.slot); int n = 5 + (int)Math.Round(fill * 9), seed = (int)(time * 14);
-            SKColor col = ToneOf(pz.slot);
+            var (pHot, pCold, pLoad) = Side(pz.cx);
+            double fill = Fill(pz.slot); int n = Math.Max(3, (int)((5 + Math.Round(fill * 9)) * (1 - .6 * pCold))), seed = (int)(time * 14 * (1 + pHot));
+            SKColor col = Palette.Mix(ToneOf(pz.slot), Palette.Red, pHot);
             using var glowP = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.6f * s, Color = col.WithAlpha(200), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.2f * s), StrokeJoin = SKStrokeJoin.Round };
             using var core = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f * s, Color = new SKColor(255, 255, 255, 220), BlendMode = SKBlendMode.Plus, StrokeJoin = SKStrokeJoin.Round };
             using var dot = new SKPaint { IsAntialias = true, Color = col.WithAlpha(170), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4 * s) };
@@ -307,13 +384,14 @@ internal sealed class Hero3D
                 using var path = new SKPath();
                 for (int k = 0; k <= 9; k++)
                 {
-                    float q = k / 9f, j = (k > 0 && k < 9) ? 4.5f * MathF.Sin(q * MathF.PI) * (Glass.Rnd(seed * 97 + i * 13 + k) - .5f) * 2 : 0;
+                    float q = k / 9f, j = (k > 0 && k < 9) ? 4.5f * (1 + (float)pHot) * MathF.Sin(q * MathF.PI) * (Glass.Rnd(seed * 97 + i * 13 + k) - .5f) * 2 : 0;
                     float x = pz.cx + dx * (pz.r * .14f + (reach - pz.r * .14f) * q) + px * j, y = pz.cy + dy * (pz.r * .14f + (reach - pz.r * .14f) * q) + py * j;
                     if (k == 0) path.MoveTo(ox + x * s, oy + y * s); else path.LineTo(ox + x * s, oy + y * s);
                 }
                 c.DrawPath(path, glowP); c.DrawPath(path, core);
                 c.DrawCircle(path.LastPoint, 3.5f * s, dot);
             }
+            Fx.Crackle(c, new SKPoint(ox + pz.cx * s, oy + pz.cy * s), pz.r * s, Math.Max(pLoad, pHot * .7), time, (int)pz.cx, col);
         }
 
         // rack LED bars: lit up to the load
@@ -324,13 +402,21 @@ internal sealed class Hero3D
             var dst = R(bar.x, bar.y, bar.w, bar.h);
             c.Save(); c.ClipRect(new SKRect(dst.Left, dst.Top, dst.Left + 6 * s + (dst.Width - 12 * s) * q, dst.Bottom));
             c.DrawImage(im, dst, plus); c.Restore();
+            var (bHot, _, bLoad) = Side(bar.x + bar.w / 2);
+            if (bLoad > 0) { using var fp = new SKPaint { BlendMode = SKBlendMode.Plus, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(120 * bLoad * (MathF.Sin(time * 23 + bar.y) > .2f ? 1 : 0))) }; c.Save(); c.ClipRect(new SKRect(dst.Left, dst.Top, dst.Left + 6 * s + (dst.Width - 12 * s) * q, dst.Bottom)); c.DrawImage(im, dst, fp); c.Restore(); }
+            Fx.Blink(c, new SKPoint(dst.Right + 4 * s, dst.MidY), 2.2f * s, bHot, time + bar.y);
         }
 
         // Edison filaments: brightness follows the load
         foreach (var fl in m.filaments)
         {
             if (!img.TryGetValue(fl.img, out var im)) continue;
-            double f = Fill(fl.slot); float flick = .9f + .1f * MathF.Sin(time * 3 + fl.x) + .04f * MathF.Sin(time * 23 + fl.y);
+            var (fHot, fCold, fLoad) = Side(fl.x + fl.w / 2);
+            double f = Math.Min(1, Fill(fl.slot) + .5 * fHot); float flick = .9f + .1f * MathF.Sin(time * 3 + fl.x) + .04f * MathF.Sin(time * 23 + fl.y);
+            if (fLoad > 0) flick *= 1 - .5f * (float)fLoad * (Glass.Rnd((int)(time * 24) + (int)fl.x) > .6f ? 1 : 0);
+            var bulb = R(fl.x - fl.w * .7f, fl.y - fl.h * .9f, fl.w * 2.4f, fl.h * 2.3f);
+            if (fHot > 0) { Fx.HeatGlow(c, bulb, fHot * .8, time, (int)fl.x); Fx.Haze(c, bulb, fHot, time, (int)fl.x); }
+            if (fCold > 0) Fx.Frost(c, bulb, fCold * .8, time, (int)fl.x, oval: true);
             using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.3 + .7 * f) * flick, 0, 255)) };
             c.DrawImage(im, R(fl.x, fl.y, fl.w, fl.h), p);
         }
@@ -344,8 +430,14 @@ internal sealed class Hero3D
             char ch = v < 0 ? '-' : d.place == "tens" ? (char)('0' + v / 10) : (char)('0' + v % 10);
             int k = Math.Max(0, d.chars.IndexOf(ch)); float fh = im.Height / (float)d.chars.Length;
             float flick = .93f + .07f * MathF.Sin(time * 37 + d.x) * MathF.Sin(time * 13 + d.y);
-            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)(255 * flick)) };
-            c.DrawImage(im, new SKRect(0, k * fh, im.Width, (k + 1) * fh), R(d.x, d.y, d.w, d.h), p);
+            var (dHot, dCold, dLoad) = Side(d.x + d.w / 2);
+            if (dHot > 0 && Glass.Rnd((int)(time * 20) + (int)d.x) < .35 * dHot) flick *= .45f;
+            float gx = dHot > 0 && Glass.Rnd((int)(time * 15) + (int)d.y) < .2 * dHot ? (Glass.Rnd((int)(time * 30)) - .5f) * 4 : 0;
+            using var cold = dCold > 0 ? SKColorFilter.CreateColorMatrix(new float[] { 1 - .6f * (float)dCold, 0, 0, 0, 0, 0, 1 - .1f * (float)dCold, .3f * (float)dCold, 0, 0, 0, .2f * (float)dCold, 1 + .4f * (float)dCold, 0, 0, 0, 0, 0, 1, 0 }) : null;
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = cold, Color = SKColors.White.WithAlpha((byte)(255 * flick * (1 - .35 * dCold))) };
+            var dbox = R(d.x + gx, d.y, d.w, d.h);
+            c.DrawImage(im, new SKRect(0, k * fh, im.Width, (k + 1) * fh), dbox, p);
+            if (d.place == "tens" && dLoad > 0) Fx.Sparks(c, new SKRect(dbox.Left, dbox.Top, dbox.Right + dbox.Width, dbox.Bottom), dbox.Bottom - dbox.Height * .15f, dLoad * .7, time, (int)d.x);
         }
 
         // pistons: up and down along their cylinder, faster with load
@@ -362,7 +454,9 @@ internal sealed class Hero3D
             int lit = (int)Math.Round(Fill(bl.slot) * bl.count);
             if (!img.TryGetValue(bl.img + (bl.index < lit ? "on" : "off"), out var im)) continue;
             float bx = bl.still ? 0 : MathF.Sin(time * .7f + bl.index) * 4, by = bl.still ? 0 : -MathF.Sin(time * 1.3f + bl.index * 1.7f) * 3;
-            c.DrawImage(im, R(bl.x + bx, bl.y + by, bl.w, bl.h), hq);
+            using var red = Palette.RedFilter(bl.index < lit ? WarnK(bl.slot) : 0);
+            using var bp = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true, ColorFilter = red };
+            c.DrawImage(im, R(bl.x + bx, bl.y + by, bl.w, bl.h), bp);
         }
 
         // fan rotors
@@ -370,8 +464,16 @@ internal sealed class Hero3D
         {
             if (!img.TryGetValue(ro.img, out var im)) continue;
             float speed = 1.2f + (float)Fill(ro.slot) * 7f;
-            c.Save(); c.Translate(ox + ro.cx * s, oy + ro.cy * s); c.RotateDegrees(time * speed * 57.3f); c.Translate(-(ox + ro.cx * s), -(oy + ro.cy * s));
-            c.DrawImage(im, R(ro.x, ro.y, ro.w, ro.h), hq); c.Restore();
+            var (rHot, rCold, rLoad) = Side(ro.cx);
+            var cen = new SKPoint(ox + ro.cx * s, oy + ro.cy * s); var rr = R(ro.x, ro.y, ro.w, ro.h);
+            // motion blur at full load: the blades smear
+            if (rLoad > 0) for (int bl2 = 1; bl2 <= 3; bl2++) { using var bp = new SKPaint { FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(70 * rLoad)) }; c.Save(); c.RotateDegrees(time * speed * 57.3f - bl2 * 9, cen.X, cen.Y); c.DrawImage(im, rr, bp); c.Restore(); }
+            c.Save(); c.Translate(cen.X, cen.Y); c.RotateDegrees(time * speed * 57.3f); c.Translate(-cen.X, -cen.Y);
+            using var rp = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true, ColorFilter = Palette.RedFilter(rHot * .7) };
+            c.DrawImage(im, rr, rp); c.Restore();
+            var disc = new SKRect(cen.X - rr.Width * .42f, cen.Y - rr.Height * .42f, cen.X + rr.Width * .42f, cen.Y + rr.Height * .42f);
+            if (rHot > 0) { Fx.HeatGlow(c, disc, rHot, time, (int)ro.cx); Fx.Haze(c, disc, rHot, time, (int)ro.cx); }
+            if (rCold > 0) Fx.Frost(c, disc, rCold, time, (int)ro.cx, oval: true);
         }
 
         // pulsing LED rings: beat gets faster and stronger with the load
@@ -379,9 +481,13 @@ internal sealed class Hero3D
         {
             if (!img.TryGetValue(pu.img, out var im)) continue;
             float load = (float)Fill(pu.slot), beat = MathF.Pow(Math.Max(0, MathF.Sin(time * (4 + load * 6) + pu.x * .1f)), 6);
-            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.4f + .6f * beat), 0, 255)) };
-            c.DrawImage(im, R(pu.x, pu.y, pu.w, pu.h), p);
+            var (uHot, _, uLoad) = Side(pu.x + pu.w / 2);
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Palette.RedFilter(uHot), Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.4f + .6f * beat), 0, 255)) };
+            var pr = R(pu.x, pu.y, pu.w, pu.h); c.DrawImage(im, pr, p);
+            Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 4 + load * 6, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
         }
+
+        c.Save(); c.ClipRect(area); Extras(); c.Restore();
 
         // glass highlights on top
         if (img.TryGetValue("glass", out var glass)) c.DrawImage(glass, area, plus);
@@ -395,7 +501,8 @@ internal sealed class Hero3D
             Align al = tx.anchor == "middle" ? Align.Center : tx.anchor == "end" ? Align.Right : Align.Left;
             float maxW = tx.size < 20 ? (tx.anchor == "middle" ? Math.Min(170, m.w * .48f) : 300) * s : 0;
             if (tx.text.Contains('·')) maxW = (m.w - 20) * s;
-            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Colour(tx.fill), Halo = tx.halo, Glow = tx.glow, MaxW = maxW };
+            double wk = tx.halo ? 0 : tx.text switch { "62°" => WarnK("cpu.temp"), "71°" => WarnK("gpu.temp"), "47%" or "Load 47 %" or "CPU · Load 47 %" => WarnK("cpu.load"), "88%" or "Load 88 %" or "GPU · Load 88 %" => WarnK("gpu.load"), _ => 0 };
+            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Palette.Warned(Colour(tx.fill), wk), Halo = tx.halo, Glow = tx.glow, MaxW = maxW };
         }).ToList();
         for (int i = 0; i < items.Count; i++)
             for (int j = 0; j < items.Count; j++)

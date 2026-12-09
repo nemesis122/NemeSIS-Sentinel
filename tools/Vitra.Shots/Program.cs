@@ -18,19 +18,20 @@ foreach (string profile in profiles)
 foreach (string id in designs)
 foreach (Edge edge in edges)
 foreach (string lower in all ? new[] { "auto", "glass", "rgb", "3d", "standard" } : new[] { "auto" })
+foreach (int cols in edge == Edge.Right && (lower == "auto" || !all) ? new[] { 1, 2 } : new[] { 1 })
 {
-    var set = new VitraSettings { Design = id, Edge = edge, LowerPart = lower };
+    var set = new VitraSettings { Design = id, Edge = edge, LowerPart = lower, Columns = cols };
     if (lower != "auto" && lower == Designs.Get(id).Lower) continue;
     if (profile == "many-sensors") { set.Sensors["gpu2"] = true; foreach (var t in new[] { "board.system", "board.chipset", "board.vrm-mos", "cpu.voltage" }) set.Sensors[t] = true; }
     var builder = new ReadoutBuilder();
     Readout r = builder.Build(Profiles.Get(profile, 0), set);
     r = builder.Build(Profiles.Get(profile, 1), set);
-    int w = set.Horizontal ? 1920 : set.SidebarWidth, h = set.Horizontal ? set.BarHeight * set.BarRows : 1080;
+    int w = set.Horizontal ? 1920 : set.Width, h = set.Horizontal ? set.BarHeight * set.BarRows : 1080;
     using var surface = SKSurface.Create(new SKImageInfo(w * 2, h * 2));
     surface.Canvas.Scale(2);
     var scene = new Scene(surface.Canvas, r, set, 1.3f, logo);
     scene.Draw(w, h, "21:47");
-    string name = $"{profile}-{id}-{edge.ToString().ToLower()}{(lower == "auto" ? "" : "-" + lower)}";
+    string name = $"{profile}-{id}-{edge.ToString().ToLower()}{(cols == 2 ? "-wide" : "")}{(lower == "auto" ? "" : "-" + lower)}";
     using (var img = surface.Snapshot()) using (var data = img.Encode(SKEncodedImageFormat.Png, 90)) File.WriteAllBytes(Path.Combine(output, name + ".png"), data.ToArray());
     var texts = scene.Texts;
     foreach (var t in texts)

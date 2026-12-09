@@ -45,7 +45,7 @@ public sealed class SidebarWindow : Window
     private void Place()
     {
         var all = Screens.All;
-        if (all.Count == 0) { Width = settings.SidebarWidth; Height = 900; return; }
+        if (all.Count == 0) { Width = settings.Width; Height = 900; return; }
         Screen screen = all[Math.Clamp(settings.Screen, 0, all.Count - 1)];
         double scaling = screen.Scaling;
         PixelRect work = screen.WorkingArea, bounds = screen.Bounds;
@@ -60,7 +60,7 @@ public sealed class SidebarWindow : Window
         }
         else
         {
-            w = (int)Math.Round(settings.SidebarWidth * scaling);
+            w = Math.Min((int)Math.Round(settings.Width * scaling), (int)(work.Width * 0.6));
             h = work.Height;
             x = settings.Edge == Edge.Right ? work.Right - w : work.X;
             y = work.Y;

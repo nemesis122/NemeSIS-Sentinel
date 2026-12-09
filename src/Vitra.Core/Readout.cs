@@ -16,6 +16,8 @@ public sealed record SensorSwitch(string Key, string Section, string Label, stri
 /// Values are formatted here once, so every design shows exactly the same text for a value.</summary>
 public sealed class Readout
 {
+    /// <summary>Set while the overheat alarm is on, e.g. "CPU 97 °C".</summary>
+    public string? Alarm { get; set; }
     public Hero? Cpu { get; init; }
     public Hero? Gpu { get; init; }
     public string CpuName { get; init; } = "";

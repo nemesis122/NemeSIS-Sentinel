@@ -17,6 +17,8 @@ public sealed class Controller
     private readonly ISnapshotSource source;
     private readonly SensorHold hold = new();
     private readonly ReadoutBuilder builder = new();
+    private readonly AlarmWatch alarm = new();
+    private AlarmWindow? alarmWindow;
     private readonly DispatcherTimer timer = new();
     private readonly bool demo;
     private VitraSettings settings;
@@ -78,6 +80,7 @@ public sealed class Controller
                 Save();
             }
             else if (settings.KnownFans.Count != knownBefore) Save();
+            Alert(r);
             LastReadout = r;
             window?.View.Update(r);
             settingsWindow?.Refresh(r);
@@ -87,6 +90,24 @@ public sealed class Controller
     }
 
     public VitraSettings Settings => settings;
+
+    /// <summary>Overheat alarm: marks the readout (red frame and notice in the sidebar) and, at most every
+    /// five minutes, shows a notice in the corner of the monitor with the Windows warning sound.</summary>
+    private void Alert(Readout r)
+    {
+        string? notice = alarm.Check(r, settings, DateTime.Now);
+        r.Alarm = alarm.Active;
+        if (notice == null) return;
+        try
+        {
+            if (settings.AlarmSound) AlarmWindow.Sound();
+            alarmWindow?.Close();
+            alarmWindow = new AlarmWindow(notice, settings.AlarmTemp, settings.AlarmSeconds);
+            alarmWindow.Closed += (_, _) => alarmWindow = null;
+            alarmWindow.Show();
+        }
+        catch (Exception e) { Platform.Log(e, "alarm"); }
+    }
 
     /// <summary>One reading without windows or tray (for the screenshot tool).</summary>
     public void ReadOnce()
@@ -108,7 +129,7 @@ public sealed class Controller
         settings = s;
         Save();
         window?.Apply(s);
-        if (Last != null) { LastReadout = builder.Build(Last, s); window?.View.Update(LastReadout); }
+        if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; window?.View.Update(LastReadout); }
         timer.Interval = TimeSpan.FromMilliseconds(s.IntervalMs);
     }
 

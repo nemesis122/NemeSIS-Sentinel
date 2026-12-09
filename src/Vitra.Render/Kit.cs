@@ -30,10 +30,12 @@ public sealed class Palette
     private readonly bool colourful;
     public bool Colourful => colourful;
     public float Opacity = 1;
+    private readonly bool warn; private readonly double warnTemp, warnLoad;
 
     public Palette(VitraSettings s)
     {
         colourful = s.Colourful;
+        warn = s.WarnColours; warnTemp = s.WarnTemp; warnLoad = s.WarnLoad;
         Value = Parse(s.ValueColour, new SKColor(0xEE, 0xF3, 0xF8));
         Label = Parse(s.LabelColour, new SKColor(0x9F, 0xB0, 0xC2));
         Opacity = s.Opacity / 100f;
@@ -60,6 +62,40 @@ public sealed class Palette
         Tone.Hot => new SKColor(0xFF, 0x4D, 0x4D),
         _ => Blue
     };
+
+    // ---------------------------------------------------------------- warning colours
+    public static readonly SKColor Red = new(0xFF, 0x2E, 0x2E);
+    /// <summary>0 below the limit, gliding to 1 ten degrees above it.</summary>
+    public double TempK(double? celsius) => warn && celsius is double t && double.IsFinite(t) ? Math.Clamp((t - warnTemp) / 10 + .15, 0, 1) * (t >= warnTemp ? 1 : 0) : 0;
+    /// <summary>0 below the load limit, gliding to 1 at 100 %.</summary>
+    public double LoadK(double fill) => warn && double.IsFinite(fill) && fill * 100 >= warnLoad ? Math.Clamp((fill * 100 - warnLoad) / Math.Max(1, 100 - warnLoad) * .85 + .15, 0, 1) : 0;
+    /// <summary>How red a row should be: temperatures by their value, load rows by their fill.</summary>
+    public double RowK(Row row)
+    {
+        if (!warn) return 0;
+        if (row.Unit == "°C" && double.TryParse(row.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double t)) return TempK(t);
+        if (row.Key.EndsWith(".load")) return LoadK(row.Fill);
+        return 0;
+    }
+    public static SKColor Mix(SKColor a, SKColor b, double k)
+    {
+        if (k <= 0) return a; if (k >= 1) return new SKColor(b.Red, b.Green, b.Blue, a.Alpha);
+        float f = (float)k; byte L(byte x, byte y) => (byte)Math.Round(x + (y - x) * f);
+        return new SKColor(L(a.Red, b.Red), L(a.Green, b.Green), L(a.Blue, b.Blue), a.Alpha);
+    }
+    public static SKColor Warned(SKColor c, double k) => Mix(c, Red, k);
+    /// <summary>Colour filter that pulls a picture towards red (for baked 3D liquids).</summary>
+    public static SKColorFilter? RedFilter(double k)
+    {
+        if (k <= 0) return null;
+        float a = 1 - (float)Math.Clamp(k, 0, 1), b = 1 - a;
+        float[] m = {
+            a + b * .45f, b * .9f, b * .2f, 0, 0,
+            b * .05f, a + b * .12f, b * .02f, 0, 0,
+            b * .05f, b * .1f, a + b * .03f, 0, 0,
+            0, 0, 0, 1, 0 };
+        return SKColorFilter.CreateColorMatrix(m);
+    }
 
     /// <summary>Heading colour of a section. In NemeSIS mode every heading is gold.</summary>
     public SKColor Heading(Tone t) => colourful ? Of(t) : Gold;

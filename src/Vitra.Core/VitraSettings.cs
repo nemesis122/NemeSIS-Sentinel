@@ -7,13 +7,18 @@ namespace Vitra.Core;
 /// when that folder is not writable, in %AppData%\NemeSIS Sentinel.</summary>
 public sealed class VitraSettings
 {
-    public const int MinSidebarWidth = 300, MaxSidebarWidth = 560, MinBarHeight = 160, MaxBarHeight = 300;
+    public const int MinSidebarWidth = 300, MaxSidebarWidth = 560, MinBarHeight = 160, MaxBarHeight = 300, MinWideWidth = 680, MaxWideWidth = 1000;
 
     public string Design { get; set; } = Designs.All[0].Id;
     public List<string> Favourites { get; set; } = new() { "glass-cylinders", "vortex-tubes", "glitter-tubes" };
     [JsonConverter(typeof(JsonStringEnumConverter))] public Edge Edge { get; set; } = Edge.Right;
     public int Screen { get; set; }
     public int SidebarWidth { get; set; } = 380;
+    /// <summary>1 = classic sidebar, 2 = wide sidebar with CPU on the left and GPU on the right.</summary>
+    public int Columns { get; set; } = 1;
+    public int WideWidth { get; set; } = 760;
+    /// <summary>Width of the sidebar as drawn: the wide width when two columns are on.</summary>
+    [JsonIgnore] public int Width => Columns == 2 ? WideWidth : SidebarWidth;
     public int BarHeight { get; set; } = 220;
     public int BarRows { get; set; } = 1;
     public bool ReserveSpace { get; set; }
@@ -28,6 +33,22 @@ public sealed class VitraSettings
     public string ValueColour { get; set; } = "#EEF3F8";
     public string LabelColour { get; set; } = "#9FB0C2";
     public bool History { get; set; }
+    /// <summary>Colours turn red, gliding, from these limits on (temperatures in °C, load in %).</summary>
+    public bool WarnColours { get; set; } = true;
+    public int WarnTemp { get; set; } = 85;
+    public int WarnLoad { get; set; } = 95;
+    /// <summary>Overheat alarm: CPU or GPU at or above AlarmTemp for AlarmSeconds.</summary>
+    public bool Alarm { get; set; } = true;
+    public int AlarmTemp { get; set; } = 95;
+    public int AlarmSeconds { get; set; } = 10;
+    public bool AlarmSound { get; set; } = true;
+    /// <summary>Live liquid effects: slosh when a value jumps, steam when hot, frost when cool, sparks at full load;
+    /// optional colour by temperature (cold blue → hot red).</summary>
+    public bool FxSlosh { get; set; } = true;
+    public bool FxSteam { get; set; } = true;
+    public bool FxFrost { get; set; } = true;
+    public bool FxSparks { get; set; } = true;
+    public bool TempGradient { get; set; }
     [JsonConverter(typeof(JsonStringEnumConverter))] public SensorSource SensorSource { get; set; } = SensorSource.Auto;
     public int IntervalMs { get; set; } = 1000;
     /// <summary>Switches the user has set. A key not in here uses its default; defaults are written once, on the first start.</summary>
@@ -52,18 +73,24 @@ public sealed class VitraSettings
     public void Clamp()
     {
         SidebarWidth = Math.Clamp(SidebarWidth, MinSidebarWidth, MaxSidebarWidth);
+        Columns = Math.Clamp(Columns, 1, 2);
+        WideWidth = Math.Clamp(WideWidth, MinWideWidth, MaxWideWidth);
+        WarnTemp = Math.Clamp(WarnTemp, 50, 110);
+        WarnLoad = Math.Clamp(WarnLoad, 50, 100);
+        AlarmTemp = Math.Clamp(AlarmTemp, 60, 115);
+        AlarmSeconds = Math.Clamp(AlarmSeconds, 1, 300);
         BarHeight = Math.Clamp(BarHeight, MinBarHeight, MaxBarHeight);
         BarRows = Math.Clamp(BarRows, 1, 3);
         Opacity = Math.Clamp(Opacity, 40, 100);
         IntervalMs = Math.Clamp(IntervalMs, 250, 5000);
         Screen = Math.Max(0, Screen);
         if (Designs.All.All(d => d.Id != Design)) Design = Designs.All[0].Id;
-        if (LowerPart is not ("auto" or "glass" or "rgb" or "standard")) LowerPart = "auto";
+        if (LowerPart is not ("auto" or "glass" or "rgb" or "3d" or "standard")) LowerPart = "auto";
         Favourites = Favourites.Where(f => Designs.All.Any(d => d.Id == f)).Distinct().ToList();
     }
 
-    public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; }
-    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; }
+    public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; }
+    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };

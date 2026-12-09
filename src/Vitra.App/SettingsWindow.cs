@@ -129,7 +129,7 @@ public sealed class SettingsWindow : Window
     {
         current = name;
         nav.Children.Clear();
-        foreach (string n in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Animation", "About" })
+        foreach (string n in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Warnings", "Animation", "About" })
         {
             bool on = n == name;
             var dotc = new Border { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center, CornerRadius = new CornerRadius(4), Background = on ? GoldB : Brush("#2A323C") };
@@ -150,6 +150,7 @@ public sealed class SettingsWindow : Window
             "Position & Layout" => PositionPage(),
             "Sensors" => SensorsPage(),
             "Colours" => ColoursPage(),
+            "Warnings" => WarningsPage(),
             "Animation" => AnimationPage(),
             _ => AboutPage(),
         };
@@ -258,7 +259,12 @@ public sealed class SettingsWindow : Window
             Add(Option("Bar height", $"{s.BarHeight} px per row", Choice(new[] { ("180", 180), ("220", 220), ("260", 260) }, s.BarHeight, v => Change(x => x.BarHeight = v, true))));
             Add(Option("Bar rows", "1–3 rows on top of each other", Choice(new[] { ("1", 1), ("2", 2), ("3", 3) }, s.BarRows, v => Change(x => x.BarRows = v, true))));
         }
-        else Add(Option("Width", $"{s.SidebarWidth} px", Choice(new[] { ("320", 320), ("380", 380), ("440", 440), ("500", 500) }, s.SidebarWidth, v => Change(x => x.SidebarWidth = v, true))));
+        else
+        {
+            Add(Option("Columns", "2: wide sidebar, CPU on the left and GPU on the right", Choice(new[] { ("1", 1), ("2", 2) }, s.Columns, v => Change(x => x.Columns = v, true))));
+            if (s.Columns == 2) Add(Option("Width", $"{s.WideWidth} px", Choice(new[] { ("680", 680), ("760", 760), ("840", 840), ("920", 920) }, s.WideWidth, v => Change(x => x.WideWidth = v, true))));
+            else Add(Option("Width", $"{s.SidebarWidth} px", Choice(new[] { ("320", 320), ("380", 380), ("440", 440), ("500", 500) }, s.SidebarWidth, v => Change(x => x.SidebarWidth = v, true))));
+        }
         Add(Option("Reserve space", "Windows keep clear of Sentinel. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
         Add(Option("Hide in full screen", "Games and videos on this monitor", Toggle(s.HideInFullscreen, v => Change(x => x.HideInFullscreen = v))));
         Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
@@ -337,7 +343,30 @@ public sealed class SettingsWindow : Window
         }
         p.Children.Add(Option("Values", null, Swatches(s.ValueColour, c => { thumbs.Clear(); Change(v => v.ValueColour = c, true); })));
         p.Children.Add(Option("Labels", null, Swatches(s.LabelColour, c => { thumbs.Clear(); Change(v => v.LabelColour = c, true); })));
+        p.Children.Add(Option("Colour by temperature", "Temperature liquids go from cold blue over green and orange to hot red", Toggle(s.TempGradient, v => { thumbs.Clear(); Change(x => x.TempGradient = v, true); })));
         p.Children.Add(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })));
+        return p;
+    }
+
+    // ---------------------------------------------------------------- Warnings
+    private Control WarningsPage()
+    {
+        var p = new StackPanel { Spacing = 12 };
+        p.Children.Add(Heading("Warnings", "Values turn red when they get too hot or the load is at its limit. The alarm shows a notice when CPU or GPU stays too hot.",
+            () => Change(v => { var d = new VitraSettings(); v.WarnColours = d.WarnColours; v.WarnTemp = d.WarnTemp; v.WarnLoad = d.WarnLoad; v.Alarm = d.Alarm; v.AlarmTemp = d.AlarmTemp; v.AlarmSeconds = d.AlarmSeconds; v.AlarmSound = d.AlarmSound; }, true)));
+        p.Children.Add(Option("Red when hot", "Bars, values, glasses and 3D liquids glide to red", Toggle(s.WarnColours, v => { thumbs.Clear(); Change(x => x.WarnColours = v, true); })));
+        if (s.WarnColours)
+        {
+            p.Children.Add(Option("Temperature", $"Red from {s.WarnTemp} °C", Choice(new[] { ("75 °C", 75), ("80 °C", 80), ("85 °C", 85), ("90 °C", 90) }, s.WarnTemp, v => Change(x => x.WarnTemp = v, true))));
+            p.Children.Add(Option("Load", $"Red from {s.WarnLoad} %", Choice(new[] { ("85 %", 85), ("90 %", 90), ("95 %", 95), ("100 %", 100) }, s.WarnLoad, v => Change(x => x.WarnLoad = v, true))));
+        }
+        p.Children.Add(Option("Overheat alarm", "Red frame in the sidebar and a notice in the corner of the monitor", Toggle(s.Alarm, v => Change(x => x.Alarm = v, true))));
+        if (s.Alarm)
+        {
+            p.Children.Add(Option("Alarm from", $"CPU or GPU at or above {s.AlarmTemp} °C", Choice(new[] { ("85 °C", 85), ("90 °C", 90), ("95 °C", 95), ("100 °C", 100) }, s.AlarmTemp, v => Change(x => x.AlarmTemp = v, true))));
+            p.Children.Add(Option("For", $"{s.AlarmSeconds} seconds in a row", Choice(new[] { ("5 s", 5), ("10 s", 10), ("30 s", 30), ("60 s", 60) }, s.AlarmSeconds, v => Change(x => x.AlarmSeconds = v, true))));
+            p.Children.Add(Option("Sound", "Windows warning sound with the notice", Toggle(s.AlarmSound, v => Change(x => x.AlarmSound = v))));
+        }
         return p;
     }
 
@@ -345,8 +374,14 @@ public sealed class SettingsWindow : Window
     private Control AnimationPage()
     {
         var p = new StackPanel { Spacing = 12 };
-        p.Children.Add(Heading("Animation", "Bubbles, waves, glitter and flowing network pipes. The animation rests while a game or video fills the monitor.", () => Change(v => { v.Animation = true; v.IntervalMs = 1000; }, true)));
+        p.Children.Add(Heading("Animation", "Bubbles, waves, glitter and flowing network pipes. The animation rests while a game or video fills the monitor.", () => Change(v => { var d = new VitraSettings(); v.Animation = true; v.IntervalMs = 1000; v.FxSlosh = d.FxSlosh; v.FxSteam = d.FxSteam; v.FxFrost = d.FxFrost; v.FxSparks = d.FxSparks; }, true)));
         p.Children.Add(Option("Animation", null, Toggle(s.Animation, v => Change(x => x.Animation = v))));
+        bool all = s.FxSlosh && s.FxSteam && s.FxFrost && s.FxSparks, none = !s.FxSlosh && !s.FxSteam && !s.FxFrost && !s.FxSparks;
+        p.Children.Add(Option("Effects", all ? "All effects on" : none ? "All effects off" : "Some effects on – set each one below", Toggle(!none, v => Change(x => { x.FxSlosh = v; x.FxSteam = v; x.FxFrost = v; x.FxSparks = v; }, true))));
+        p.Children.Add(Option("Slosh", "The liquid swings when a value jumps", Toggle(s.FxSlosh, v => Change(x => x.FxSlosh = v, true))));
+        p.Children.Add(Option("Steam", "Steam over liquids, heat glow on the other designs, from about 72 °C", Toggle(s.FxSteam, v => Change(x => x.FxSteam = v, true))));
+        p.Children.Add(Option("Frost", "Glasses mist up and freeze, other designs get ice glints, when the PC is cool (below 35 °C)", Toggle(s.FxFrost, v => Change(x => x.FxFrost = v, true))));
+        p.Children.Add(Option("Sparks", "Sparks, flicker and sparkle at full load (from 88 %)", Toggle(s.FxSparks, v => Change(x => x.FxSparks = v, true))));
         p.Children.Add(Option("Sensor update", "How often the values are read", Choice(new[] { ("0.5 s", 500), ("1 s", 1000), ("2 s", 2000) }, s.IntervalMs, v => Change(x => x.IntervalMs = v, true))));
         return p;
     }

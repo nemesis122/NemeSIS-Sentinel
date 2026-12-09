@@ -52,7 +52,8 @@ public sealed class Scene
     public void Draw(float width, float height, string clock)
     {
         using (var bg = Glass.FillPaint(pal.Background)) C.DrawRect(0, 0, width, height, bg);
-        if (set.Horizontal) DrawBar(width, height, clock); else DrawSidebar(width, height, clock);
+        if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
+        if (r.Alarm != null) AlarmFrame(width, height);
     }
 
     // ---------------------------------------------------------------- sidebar
@@ -135,6 +136,86 @@ public sealed class Scene
         if (scale != 1) C.Restore();
     }
 
+    // ---------------------------------------------------------------- wide sidebar (two columns)
+    private (List<Block> Left, List<Block> Right) WideColumns(float cw)
+    {
+        var all = SidebarBlocks(cw).Where(b => b.Kind is not ("header" or "hero" or "notice")).ToList();
+        // CPU stays left, GPU right; the other panels go where both columns end up about the same height
+        var fixedL = all.Where(b => b.Kind == "cpu").ToList(); var fixedR = all.Where(b => b.Kind is "gpu" or "gpu2").ToList();
+        var free = all.Except(fixedL).Except(fixedR).ToList();
+        float H(IEnumerable<Block> l) { var x = l.ToList(); return x.Sum(b => b.Pref) + Gap * Math.Max(0, x.Count - 1); }
+        int best = 0; float bestDiff = float.MaxValue;
+        for (int mask = 0; mask < 1 << free.Count; mask++)
+        {
+            var l = fixedL.Concat(free.Where((_, i) => (mask >> i & 1) == 0)); var rr = fixedR.Concat(free.Where((_, i) => (mask >> i & 1) == 1));
+            float d = Math.Abs(H(l) - H(rr));
+            if (d < bestDiff - .5f) { bestDiff = d; best = mask; }
+        }
+        var order = all.Select(b => b.Kind).ToList();
+        var left = fixedL.Concat(free.Where((_, i) => (best >> i & 1) == 0)).OrderBy(b => order.IndexOf(b.Kind)).ToList();
+        var right = fixedR.Concat(free.Where((_, i) => (best >> i & 1) == 1)).OrderBy(b => order.IndexOf(b.Kind)).ToList();
+        return (left, right);
+    }
+
+    private void DrawWide(float W, float H, string clock)
+    {
+        float scale = 1;
+        float ColH(List<Block> l, bool min) => l.Sum(b => min ? b.Min : b.Pref) + Gap * Math.Max(0, l.Count - 1);
+        float cw = (W - Pad * 2 - Gap) / 2;
+        var (left, right) = WideColumns(cw);
+        bool hasHero = r.Cpu != null || r.Gpu != null;
+        float heroMin = hasHero ? (Hero3DOn ? 240 : 190) : r.Limited ? 90 : 0;
+        float need = Pad * 2 + Header + Gap + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
+        if (need > H)
+        {
+            compact = true; RowH = 21; heroMin = hasHero ? (Hero3DOn ? 180 : 150) : heroMin;
+            (left, right) = WideColumns(cw);
+            need = Pad * 2 + Header + Gap + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
+        }
+        if (need > H) { scale = H / need; C.Save(); C.Scale(scale); W /= scale; H /= scale; cw = (W - Pad * 2 - Gap) / 2; (left, right) = WideColumns(cw); }
+        ink.Scale = scale;
+        float iw = W - Pad * 2, y = Pad;
+        DrawBlock("header", new SKRect(Pad, y, Pad + iw, y + Header), clock, vertical: true);
+        y += Header + Gap;
+        float colH = Math.Max(ColH(left, false), ColH(right, false));
+        float heroH = heroMin > 0 ? H - Pad - y - Gap - colH : 0;
+        if (heroMin > 0 && heroH < heroMin) { colH -= heroMin - heroH; heroH = heroMin; }
+        float heroMax = !hasHero ? 120 : Hero3DOn ? 440 : 420;
+        if (heroMin > 0 && heroH > heroMax) { colH += heroH - heroMax; heroH = heroMax; }
+        if (heroMin > 0)
+        {
+            DrawBlock(hasHero ? "hero" : "notice", new SKRect(Pad, y, Pad + iw, y + heroH), clock, vertical: true);
+            y += heroH + Gap;
+        }
+        float bottom = H - Pad;
+        void Column(List<Block> list, float x)
+        {
+            if (list.Count == 0) return;
+            float avail = bottom - y - Gap * (list.Count - 1);
+            var hs = list.Select(b => b.Pref).ToArray();
+            float sum = hs.Sum();
+            if (sum > avail)
+            {
+                float over = sum - avail, slack = list.Sum(b => b.Pref - b.Min);
+                for (int i = 0; i < list.Count; i++) hs[i] -= slack > 0 ? over * (list[i].Pref - list[i].Min) / slack : 0;
+            }
+            else
+            {
+                // the column ends flush at the bottom: drives and network grow first, else the last panel
+                float extra = avail - sum; var grow = Enumerable.Range(0, list.Count).Where(i => list[i].Grow > 0).ToList();
+                // drives and network take up to 60 px each, the rest is shared by all panels of the column
+                foreach (int i in grow) { float add = Math.Min(60, extra / grow.Count); hs[i] += add; }
+                extra = avail - hs.Sum();
+                for (int i = 0; i < list.Count; i++) hs[i] += extra / list.Count;
+            }
+            float yy = y;
+            for (int i = 0; i < list.Count; i++) { DrawBlock(list[i].Kind, new SKRect(x, yy, x + cw, yy + hs[i]), clock, vertical: true); yy += hs[i] + Gap; }
+        }
+        Column(left, Pad);
+        Column(right, Pad + cw + Gap);
+        if (scale != 1) C.Restore();
+    }
+
     // ---------------------------------------------------------------- bar (top / bottom)
     private void DrawBar(float W, float H, string clock)
     {
@@ -205,7 +286,7 @@ public sealed class Scene
             case "header": HeaderBlock(b, clock); break;
             case "logo": LogoBlock(b, clock); break;
             case "hero": HeroBlock(b); break;
-            case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate).Draw(design.Hero, new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
+            case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
             case "notice": NoticeBlock(b); break;
             case "cpu": CpuBlock(b, true); break;
             case "gpu": RowsBlock(b, "GPU", Tone.Gpu, r.GpuRows, null); break;
@@ -228,7 +309,28 @@ public sealed class Scene
     {
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
         ink.Text("NemeSIS Sentinel", b.Left + 40, b.Top + 25, Fonts.NumberBold, 17, Palette.Gold, maxWidth: b.Width - 100);
-        ink.Text(clock, b.Right, b.Top + 25, Fonts.NumberMedium, 15, pal.Label, Align.Right);
+        if (r.Alarm != null) AlarmPill(b.Right, b.Top + 20, r.Alarm);
+        else ink.Text(clock, b.Right, b.Top + 25, Fonts.NumberMedium, 15, pal.Label, Align.Right);
+    }
+
+    // ---------------------------------------------------------------- overheat alarm
+    private float Pulse => g.Animate ? .5f + .5f * MathF.Sin(g.T * 6f) : 1f;
+
+    private void AlarmPill(float right, float cy, string text)
+    {
+        float w = Ink.Measure(text, Fonts.NumberBold, 14) + 34, h = 26, x = right - w;
+        using var bg = new SKPaint { IsAntialias = true, Color = Palette.Red.WithAlpha((byte)(150 + 90 * Pulse)) };
+        C.DrawRoundRect(x, cy - h / 2, w, h, h / 2, h / 2, bg);
+        using var tri = new SKPaint { IsAntialias = true, Color = SKColors.White };
+        using (var path = new SKPath()) { path.MoveTo(x + 15, cy - 6); path.LineTo(x + 21, cy + 5); path.LineTo(x + 9, cy + 5); path.Close(); C.DrawPath(path, tri); }
+        using (var mark = new SKPaint { IsAntialias = true, Color = Palette.Red, StrokeWidth = 1.6f, Style = SKPaintStyle.Stroke }) { C.DrawLine(x + 15, cy - 2.5f, x + 15, cy + 1.2f, mark); C.DrawPoint(x + 15, cy + 3.3f, mark); }
+        ink.Text(text, right - 10, cy + 5, Fonts.NumberBold, 14, SKColors.White, Align.Right);
+    }
+
+    private void AlarmFrame(float w, float h)
+    {
+        using var p = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Palette.Red.WithAlpha((byte)(110 + 145 * Pulse)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Solid, 4) };
+        C.DrawRoundRect(2, 2, w - 4, h - 4, 10, 10, p);
     }
 
     private void LogoBlock(SKRect b, string clock)
@@ -236,13 +338,14 @@ public sealed class Scene
         float cx = b.MidX;
         if (logo != null) C.DrawImage(logo, new SKRect(cx - 22, b.MidY - 44, cx + 22, b.MidY), HiQ);
         ink.Text("Sentinel", cx, b.MidY + 22, Fonts.NumberBold, 13, Palette.Gold, Align.Center);
-        ink.Text(clock, cx, b.MidY + 42, Fonts.NumberMedium, 13, pal.Label, Align.Center);
+        if (r.Alarm != null) ink.Text(r.Alarm, cx, b.MidY + 42, Fonts.NumberBold, 12, Palette.Mix(Palette.Red, SKColors.White, .25 * (1 - Pulse)), Align.Center, maxWidth: b.Width);
+        else ink.Text(clock, cx, b.MidY + 42, Fonts.NumberMedium, 13, pal.Label, Align.Center);
     }
 
     private void HeroBlock(SKRect b)
     {
         PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity);
-        if (Hero3DOn && new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate).Draw(design.Hero, new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1), 10.5f)) return;
+        if (Hero3DOn && new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1), 10.5f)) return;
         var heroes = new[] { r.Cpu, r.Gpu }.Where(h => h != null).ToArray();
         float cw = b.Width / Math.Max(1, heroes.Length);
         for (int i = 0; i < heroes.Length; i++)
@@ -251,7 +354,9 @@ public sealed class Scene
             float x = b.Left + i * cw;
             g.Dot(x + 18, b.Top + 20, h.Temp);
             Heading(x + 30, b.Top + 25, h.Label, h.Tone, 13);
+            C.Save(); C.ClipRect(b);
             HeroShape(new SKRect(x + 6, b.Top + 34, x + cw - 6, b.Bottom - 26), h);
+            C.Restore();
             ink.Text(h.Name, x + cw / 2, b.Bottom - 10, Fonts.Label, 11.5f, pal.Label, Align.Center, maxWidth: cw - 12);
         }
     }
@@ -265,7 +370,15 @@ public sealed class Scene
 
     private void HeroShape(SKRect box, Hero h)
     {
-        var spot = Heroes.Draw(g, design, box.Left, box.Top, box.Width, box.Height, (float)h.Fill, pal.Of(h.Tone), h.Tone == Tone.Gpu);
+        double k = pal.TempK(h.Temp);
+        float tm = g.Animate ? g.T : 1.3f;
+        bool liquid = Fx.HasLiquid(design);
+        var (fill, _) = Fx.Level("hero/" + design.Id + "/" + h.Key, h.Fill, tm, g.Animate && set.FxSlosh && liquid);
+        SKColor baseCol = set.TempGradient ? Fx.TempColour(h.Temp) : pal.Of(h.Tone);
+        var spot = Heroes.Draw(g, design, box.Left, box.Top, box.Width, box.Height, (float)fill, Palette.Warned(baseCol, k), h.Tone == Tone.Gpu);
+        double load = (h.Tone == Tone.Gpu ? r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load")) : r.CpuRows.FirstOrDefault(x => x.Key == "cpu.load"))?.Fill ?? 0;
+        if (liquid) Fx.Liquid(C, new SKRect(spot.X - 45, box.Top + 10, spot.X + 45, box.Bottom - 6), box.Bottom - (float)fill * box.Height * .8f, h.Temp, load, tm, set, h.Tone == Tone.Gpu ? 7 : 3, frost: false);
+        else Fx.Aura(C, design.Hero, new SKRect(spot.X - 55, box.Top + 10, spot.X + 55, box.Bottom - 6), h.Temp, load, tm, set, h.Tone == Tone.Gpu ? 7 : 3);
         string temp = h.Temp is double t ? Math.Round(t).ToString("0") : "—";
         ink.Text(temp, spot.X, spot.Y, Fonts.NumberBold, spot.Size, pal.Value, Align.Center, halo: true);
         ink.Text("°C", spot.X, spot.Y + Math.Max(14, spot.Size * 0.42f), Fonts.Label, Math.Max(12, spot.Size * 0.28f), pal.Value, Align.Center, halo: true);
@@ -276,13 +389,15 @@ public sealed class Scene
         const float labelW = 96, valueW = 66, unitW = 34;
         ink.Text(row.Label, x, y + 15, Fonts.Label, 13, pal.Label, maxWidth: labelW - 6);
         float tx = x + labelW, tw = w - labelW - valueW - unitW;
+        double k = pal.RowK(row);
+        SKColor col = Palette.Warned(set.TempGradient && row.Unit == "°C" && row.Tone != Tone.Hot && double.TryParse(row.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double tv) ? Fx.TempColour(tv) : pal.Of(row.Tone), k);
         if (tw > 20)
         {
-            if (Lower3D && P3.Tube(tx + 4, y + 4, tw - 8, 15, (float)row.Fill, pal.Of(row.Tone), 0)) { }
-            else if (GlassLower) g.Lying(tx, y + 4, tw, 15, (float)row.Fill, pal.Of(row.Tone), design.Effect == LiquidEffect.Glitter ? LiquidEffect.Glitter : LiquidEffect.Bubbles);
-            else g.Flat(tx, y + 8, tw, 7, (float)row.Fill, pal.Of(row.Tone));
+            if (Lower3D && P3.Tube(tx + 4, y + 4, tw - 8, 15, (float)row.Fill, col, 0)) { }
+            else if (GlassLower) g.Lying(tx, y + 4, tw, 15, (float)row.Fill, col, design.Effect == LiquidEffect.Glitter ? LiquidEffect.Glitter : LiquidEffect.Bubbles);
+            else g.Flat(tx, y + 8, tw, 7, (float)row.Fill, col);
         }
-        ink.Text(row.Value, x + w - unitW, y + 16, Fonts.NumberBold, 18, pal.Value, Align.Right);
+        ink.Text(row.Value, x + w - unitW, y + 16, Fonts.NumberBold, 18, Palette.Warned(pal.Value, k), Align.Right);
         ink.Text(row.Unit, x + w - unitW + 5, y + 16, Fonts.Label, 11.5f, pal.Label);
     }
 
@@ -314,17 +429,18 @@ public sealed class Scene
         {
             float cx = b.Left, cw = b.Width;
             float tubeH = numSize > 0 ? b.Height - 18 : b.Height - 4;
-            if (Lower3D && P3.Vial(cx, b.Top + 2, cw, tubeH, (float)(v / 100), pal.Of(Tone.Cpu))) { }
+            SKColor coreCol = Palette.Warned(pal.Of(Tone.Cpu), pal.LoadK(v / 100));
+            if (Lower3D && P3.Vial(cx, b.Top + 2, cw, tubeH, (float)(v / 100), coreCol)) { }
             else if (RgbLower)
             {
                 using var bg = Glass.FillPaint(new SKColor(0x1A, 0x1E, 0x25)); C.DrawRoundRect(cx, b.Top + 2, cw, tubeH, 3, 3, bg);
                 float hh = tubeH * (float)(v / 100); using var fg = Glass.FillPaint(Rgb.Hue(i * 22 + (g.Animate ? g.T : 1.3f) * 60)); C.DrawRoundRect(cx, b.Top + 2 + tubeH - hh, cw, hh, 3, 3, fg);
             }
-            else if (GlassLower) g.TestTube(cx, b.Top + 2, cw, tubeH, (float)(v / 100), pal.Of(Tone.Cpu), design.Effect == LiquidEffect.Glitter ? LiquidEffect.Glitter : LiquidEffect.Bubbles, i * 3);
+            else if (GlassLower) g.TestTube(cx, b.Top + 2, cw, tubeH, (float)(v / 100), coreCol, design.Effect == LiquidEffect.Glitter ? LiquidEffect.Glitter : LiquidEffect.Bubbles, i * 3);
             else
             {
                 using var bg = Glass.FillPaint(new SKColor(255, 255, 255, 16)); C.DrawRoundRect(cx, b.Top + 2, cw, tubeH, 3, 3, bg);
-                float hh = tubeH * (float)(v / 100); using var fg = Glass.FillPaint(pal.Of(Tone.Cpu)); C.DrawRoundRect(cx, b.Top + 2 + tubeH - hh, cw, hh, 3, 3, fg);
+                float hh = tubeH * (float)(v / 100); using var fg = Glass.FillPaint(coreCol); C.DrawRoundRect(cx, b.Top + 2 + tubeH - hh, cw, hh, 3, 3, fg);
             }
             if (numSize > 0) ink.Text(Math.Round(v).ToString("0"), cx + cw / 2, b.Bottom - 2, Fonts.LabelSemi, numSize, pal.Label, Align.Center);
         }
