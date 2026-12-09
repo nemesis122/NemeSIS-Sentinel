@@ -1,0 +1,188 @@
+{
+ "hero": "v8",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [
+  {
+   "img": "liq0",
+   "key": "cpu.temp",
+   "steps": 21,
+   "color": "#ff6a2a",
+   "x": 13,
+   "y": 129,
+   "w": 285,
+   "h": 119
+  },
+  {
+   "img": "liq1",
+   "key": "gpu.temp",
+   "steps": 21,
+   "color": "#2f7dff",
+   "x": 58,
+   "y": 119,
+   "w": 285,
+   "h": 120
+  }
+ ],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU bank",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "GPU bank",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 92,
+   "y": 260,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 264,
+   "y": 260,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "Ryzen 9 7950X \u00b7 RTX 4080",
+   "x": 178,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  }
+ ],
+ "sliders": [
+  {
+   "img": "sl0",
+   "dx": -10.194011326489232,
+   "dy": -22.827223507807673,
+   "phase": 0,
+   "slot": "cpu.load",
+   "x": 45,
+   "y": 196,
+   "w": 42,
+   "h": 68
+  },
+  {
+   "img": "sl1",
+   "dx": -10.19401132648926,
+   "dy": -22.827223507807673,
+   "phase": 1.5707963267948966,
+   "slot": "cpu.load",
+   "x": 115,
+   "y": 196,
+   "w": 42,
+   "h": 68
+  },
+  {
+   "img": "sl2",
+   "dx": -10.194011326489317,
+   "dy": -22.827223507807673,
+   "phase": 3.141592653589793,
+   "slot": "cpu.load",
+   "x": 185,
+   "y": 196,
+   "w": 42,
+   "h": 68
+  },
+  {
+   "img": "sl3",
+   "dx": -10.19401132648926,
+   "dy": -22.827223507807673,
+   "phase": 4.71238898038469,
+   "slot": "cpu.load",
+   "x": 255,
+   "y": 196,
+   "w": 42,
+   "h": 68
+  },
+  {
+   "img": "sl4",
+   "dx": 10.19401132648926,
+   "dy": -22.827223507807673,
+   "phase": 0.7853981633974483,
+   "slot": "gpu.load",
+   "x": 59,
+   "y": 186,
+   "w": 42,
+   "h": 69
+  },
+  {
+   "img": "sl5",
+   "dx": 10.19401132648926,
+   "dy": -22.827223507807673,
+   "phase": 2.356194490192345,
+   "slot": "gpu.load",
+   "x": 129,
+   "y": 186,
+   "w": 42,
+   "h": 69
+  },
+  {
+   "img": "sl6",
+   "dx": 10.194011326489203,
+   "dy": -22.827223507807673,
+   "phase": 3.9269908169872414,
+   "slot": "gpu.load",
+   "x": 199,
+   "y": 186,
+   "w": 42,
+   "h": 69
+  },
+  {
+   "img": "sl7",
+   "dx": 10.19401132648926,
+   "dy": -22.827223507807673,
+   "phase": 5.497787143782138,
+   "slot": "gpu.load",
+   "x": 269,
+   "y": 186,
+   "w": 42,
+   "h": 69
+  }
+ ],
+ "balls": []
+}

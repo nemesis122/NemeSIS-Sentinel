@@ -1,8 +1,8 @@
 import { THREE, M, COL, rnd, mesh, box, cyl, glow, shell, F } from './kit.js';
 const V2 = (a, b) => new THREE.Vector2(a, b);
-function bubblesIn(st, g, n, f) { const b = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), M.bubble(), n), d = new THREE.Object3D(); g.add(b); st.ups.push(t => { for (let i = 0; i < n; i++) { f(t, i, d); d.updateMatrix(); b.setMatrixAt(i, d.matrix); } b.instanceMatrix.needsUpdate = true; }); return b; }
+export function bubblesIn(st, g, n, f) { const b = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), M.bubble(), n), d = new THREE.Object3D(); g.add(b); st.ups.push(t => { for (let i = 0; i < n; i++) { f(t, i, d); d.updateMatrix(); b.setMatrixAt(i, d.matrix); } b.instanceMatrix.needsUpdate = true; }); return b; }
 // liquid that fills a lathe profile p(y)->radius up to level; returns group with body + glowing surface
-function fillLathe(st, rAt, y0, y1, level, col, o = {}) {
+export function fillLathe(st, rAt, y0, y1, level, col, o = {}) {
   const g = new THREE.Group(), pts = [V2(0, y0)], n = 24, top = Math.min(level, y1);
   for (let i = 0; i <= n; i++) { const y = y0 + (top - y0) * i / n; pts.push(V2(Math.max(.001, rAt(y)), y)); }
   pts.push(V2(0, top));
@@ -11,7 +11,7 @@ function fillLathe(st, rAt, y0, y1, level, col, o = {}) {
   st.ups.push(t => { s.rotation.y = 0; s.rotation.x = -Math.PI / 2 + Math.sin(t * 1.8 + y0) * .025; s.rotation.z = Math.cos(t * 1.5) * .02; });
   g.userData.top = top; return g;
 }
-const spherePts = (r, cy, a0 = 0, a1 = Math.PI, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return V2(Math.sin(a) * r, cy - Math.cos(a) * r); });
+export const spherePts = (r, cy, a0 = 0, a1 = Math.PI, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return V2(Math.sin(a) * r, cy - Math.cos(a) * r); });
 
 // ---------------------------------------------------------------- crystal orb on a ring stand (origin = bottom centre)
 export function orb(st, R, pct, col, k = 0) {

@@ -109,7 +109,7 @@ public sealed class Ink
     }
 
     /// <summary>Draws text; y is the baseline. Digits all take the width of the widest digit.</summary>
-    public float Text(string text, float x, float y, SKTypeface tf, float size, SKColor color, Align align = Align.Left, bool halo = false, float maxWidth = 0)
+    public float Text(string text, float x, float y, SKTypeface tf, float size, SKColor color, Align align = Align.Left, bool halo = false, float maxWidth = 0, bool glow = false)
     {
         if (string.IsNullOrEmpty(text)) return 0;
         using SKFont f = Font(tf, size);
@@ -125,12 +125,14 @@ public sealed class Ink
         float x0 = align switch { Align.Center => x - w / 2, Align.Right => x - w, _ => x };
         using var paint = new SKPaint { Color = color, IsAntialias = true };
         using var stroke = halo ? new SKPaint { Color = new SKColor(0, 0, 0, 120), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = size * 0.11f, StrokeJoin = SKStrokeJoin.Round } : null;
+        using var glowP = glow ? new SKPaint { Color = color.WithAlpha(210), IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, size * 0.14f), BlendMode = SKBlendMode.Plus } : null;
         float cx = x0;
         foreach (char ch in text)
         {
             string s = ch.ToString();
             float cw = W(f, s), adv = char.IsDigit(ch) ? dw : cw;
             float dx = char.IsDigit(ch) ? (dw - cw) / 2 : 0;
+            if (glowP != null) { canvas.DrawText(s, cx + dx, y, f, glowP); canvas.DrawText(s, cx + dx, y, f, glowP); }
             if (stroke != null) canvas.DrawText(s, cx + dx, y, f, stroke);
             canvas.DrawText(s, cx + dx, y, f, paint);
             cx += adv;

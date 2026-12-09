@@ -116,11 +116,11 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_50_designs_exist_with_unique_ids()
+    public void All_70_designs_exist_with_unique_ids()
     {
-        Assert.Equal(50, Designs.All.Count);
-        Assert.Equal(50, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(21, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(70, Designs.All.Count);
+        Assert.Equal(70, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(41, Designs.All.Count(d => d.Is3D()));
     }
 
     [Fact]

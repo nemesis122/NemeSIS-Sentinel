@@ -5,7 +5,7 @@ import { tubeH, fan, reservoir } from './comp.js';
 import { THREE as T3 } from './kit.js';
 
 const HW = 356, HH = 300, DPR = 2, STEPS = 20;
-const roleOf = o => { for (let p = o; p; p = p.parent) { if (p.userData.role) return p.userData.role; } return o.material?.userData?.role || null; };
+const roleOf = o => { for (let p = o; p; p = p.parent) { if (p.userData.fixed) return null; if (p.userData.role) return p.userData.role; } return o.material?.userData?.role || null; };
 const slotOf = o => { for (let p = o; p; p = p.parent) if (p.userData.slot) return p.userData.slot; return null; };
 function classify(scene) {
   scene.updateMatrixWorld(true);
@@ -32,18 +32,18 @@ function plain(st, transparent) { // render without bloom
 }
 function texts(st) {
   const p = st.parts(), out = [];
-  const add = (svg, dx, dy) => { const d = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`, 'image/svg+xml'); d.querySelectorAll('text').forEach(t => { const x = +t.getAttribute('x') - dx, y = +t.getAttribute('y') - dy; if (y < 0 || y > HH + 4) return; out.push({ text: t.textContent, x, y, size: +t.getAttribute('font-size'), font: t.getAttribute('font-family'), weight: +t.getAttribute('font-weight'), anchor: t.getAttribute('text-anchor'), fill: t.getAttribute('fill'), halo: (t.getAttribute('style') || '').includes('paint-order') }); }); };
+  const add = (svg, dx, dy) => { const d = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`, 'image/svg+xml'); const glowAt = new Set([...d.querySelectorAll('g[filter] text')].map(t => t.getAttribute('x') + ',' + t.getAttribute('y'))); d.querySelectorAll('text').forEach(t => { if (t.closest('g[filter]')) return; const glow = glowAt.has(t.getAttribute('x') + ',' + t.getAttribute('y')); const x = +t.getAttribute('x') - dx, y = +t.getAttribute('y') - dy; if (y < 0 || y > HH + 4) return; out.push({ text: t.textContent, x, y, size: +t.getAttribute('font-size'), font: t.getAttribute('font-family'), weight: +t.getAttribute('font-weight'), anchor: t.getAttribute('text-anchor'), fill: t.getAttribute('fill'), halo: (t.getAttribute('style') || '').includes('paint-order'), glow }); }); };
   add(p.s, 12, 52); add(p.d, 0, 0); return out;
 }
 const url = cv => cv.toDataURL('image/png');
 
 window.bakeHero = async function (hero) {
-  const img = {}, man = { hero, w: HW, h: HH, scale: DPR, slots: [], rotors: [], digits: [], filaments: [], bars: [], plasma: [], lava: [], zones: [], texts: [] };
+  const img = {}, man = { hero, w: HW, h: HH, scale: DPR, slots: [], rotors: [], digits: [], filaments: [], bars: [], plasma: [], lava: [], zones: [], texts: [], sliders: [], balls: [] };
   cfg.fill = null;
   let st = sidebar(hero, DPR, { heroOnly: true }); st.ups.forEach(f => f(1.3));
   let list = classify(st.scene);
   // base: everything that does not move or change, with bloom
-  only(list, e => !['liq', 'bub', 'glass', 'rot', 'digit', 'fil', 'bolt', 'blob', 'bar'].includes(e.r) || (e.r === 'liq' && !e.s));
+  only(list, e => !['liq', 'bub', 'glass', 'rot', 'digit', 'fil', 'bolt', 'blob', 'bar', 'slider', 'ball'].includes(e.r) || (e.r === 'liq' && !e.s));
   st.composer.render(); img.base = url(grab(st, '#000'));
   // glass: additive highlights on black
   only(list, e => e.r === 'glass'); plain(st, false); img.glass = url(grab(st, '#000'));
@@ -55,6 +55,16 @@ window.bakeHero = async function (hero) {
     const r = { x: Math.max(0, c[0] - R), y: Math.max(0, c[1] - R), w: 2 * R, h: 2 * R };
     img['rot' + i] = url(crop(grab(st), r)); man.rotors.push({ img: 'rot' + i, cx: c[0], cy: c[1], x: r.x, y: r.y, w: r.w, h: r.h, slot: c[0] < HW / 2 ? 'cpu.load' : 'gpu.load' });
   });
+  // sliders (V8 pistons): drawn at the bottom of their stroke, moved live along the screen axis
+  const sliders = []; st.scene.traverse(o => { if (o.userData.role === 'slider') sliders.push(o); });
+  sliders.forEach((g, i) => { const y0 = g.position.y; g.position.y = 0; g.updateMatrixWorld(true);
+    only(list, e => { let p = e.o; while (p) { if (p === g) return true; p = p.parent; } return false; }); plain(st, true);
+    const b = bboxPx(st, [g], 3); img['sl' + i] = url(crop(grab(st), b));
+    const a = st.px(g.parent.localToWorld(new THREE.Vector3(0, 0, 0))), c = st.px(g.parent.localToWorld(new THREE.Vector3(0, g.userData.amp, 0)));
+    man.sliders.push(Object.assign({ img: 'sl' + i, dx: c[0] - a[0], dy: c[1] - a[1], phase: g.userData.phase, slot: g.userData.slot }, b)); g.position.y = y0; });
+  // floating balls: lit and dark picture of every ball
+  const balls = list.filter(e => e.r === 'ball');
+  balls.forEach((e, i) => { const o = e.o; ['on', 'off'].forEach(v => { o.material = v === 'on' ? o.userData.onM : o.userData.offM; only(list, x => x === e); plain(st, true); const b = bboxPx(st, [o], 4); img['ball' + i + v] = url(crop(grab(st), b)); if (v === 'on') man.balls.push(Object.assign({ img: 'ball' + i, index: o.userData.index, count: o.userData.count, slot: st.px(o.getWorldPosition(new THREE.Vector3()))[0] < HW / 2 ? 'cpu.temp' : 'gpu.temp' }, b)); }); });
   // filaments (Edison)
   const fils = list.filter(e => e.r === 'fil');
   if (fils.length) { [0, 1].forEach(k => { const mine = fils.filter(e => (st.px(e.o.getWorldPosition(new THREE.Vector3()))[0] < HW / 2) === (k === 0)); if (!mine.length) return; only(list, e => mine.includes(e)); mine.forEach(e => e.o.material.color.setRGB(1, .55, .18).multiplyScalar(4.8)); plain(st, false); const b = bboxPx(st, mine.map(e => e.o), 8); img['fil' + k] = url(crop(grab(st, '#000'), b)); man.filaments.push(Object.assign({ img: 'fil' + k, slot: k ? 'gpu.load' : 'cpu.load' }, b)); }); }

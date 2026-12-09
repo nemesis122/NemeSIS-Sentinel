@@ -2,12 +2,14 @@ import { THREE, makeStage, M, COL, hex, rnd, mesh, box, cyl, glow, pcb, cfg, she
 import { tubeH, reservoir, fan, plate, gpuCard, cpuBlock, tank, ramSticks, radiator, rack, tower, distro, pumpHead, tubeRack, turbine } from './comp.js';
 import { nixie, plasma, edison, helix, lava, flask } from './comp3.js';
 import { orb, jar, cookpot, measuring, organ, bulbChain } from './comp4.js';
+import * as C5 from './comp5.js';
 
 const T = (x, y, s, txt, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${s}" fill="${o.fill || '#eef3f8'}" font-family="${o.font || 'Space Grotesk'}" font-weight="${o.w || 700}" text-anchor="${o.a || 'middle'}" style="font-variant-numeric:tabular-nums;${o.halo ? 'paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:' + (o.halo === 1 ? 5 : o.halo) + 'px;stroke-linejoin:round' : ''}" ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${txt}</text>`;
 const L = (x, y, s, txt, o = {}) => T(x, y, s, txt, Object.assign({ font: 'Inter', w: 500, fill: '#9fb0c2' }, o));
 const svg = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${s}</svg>`;
 
 // ---------------------------------------------------------------- sidebars (380 x 1080)
+function heroView(hero, dpr) { const st = sidebar(hero, dpr, { heroOnly: true }); st.overlay = () => { const p = st.parts(); return `<svg xmlns="http://www.w3.org/2000/svg" width="356" height="300"><g transform="translate(-12 -52)">${p.s}</g>${p.d}</svg>`; }; st.w = 356; st.h = 300; return st; }
 export function sidebar(hero, dpr, o = {}) {
   cfg.ortho = 1; const W = 380, H = 1080, st = o.heroOnly ? makeStage(356, 300, dpr) : makeStage(W, H, dpr), sc = st.scene, p = 0.24, tp = Math.tan(p);
   const cam = new THREE.OrthographicCamera(-1.9, 1.9, 5.4 * Math.cos(p), -5.4 * Math.cos(p), 0.1, 60);
@@ -128,6 +130,47 @@ export function sidebar(hero, dpr, o = {}) {
     [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const c = bulbChain(st, 4, .26, d[1], d[2], k); c.position.set(X(d[0]), Y(328, .4), .4); c.scale.setScalar(.88); sc.add(c);
       s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0] + 38, 230, 26, d[4], { a: 'start', halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
   }
+  const PAIR = [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']];
+  const pairH = (fn, o = {}) => PAIR.forEach((d, k) => { const z = o.z ?? .5, obj = fn(d, k); obj.position.set(X(d[0]), o.center ? Y(o.center, z) : Y(o.base ?? 326, z), z); if (o.scale) obj.scale.setScalar(o.scale); sc.add(obj);
+    s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + (o.ny ? T(d[0] + (o.nx ?? 0), o.ny, o.ns ?? 28, d[4], { a: o.na ?? 'middle', halo: 1, fill: o.nfill }) : '') + (o.noName ? '' : L(d[0], 344, 11.5, d[5])); });
+  if (hero === 'crystal') pairH((d, k) => C5.crystal(st, d[1], d[2], k), { scale: 1.12, ny: 236 });
+  if (hero === 'hardline') {
+    const rows = [['CPU', '62°', .62, COL.cpu, 'cpu.temp'], ['GPU', '71°', .71, COL.gpu, 'gpu.temp'], ['Load', '47%', .47, COL.load, 'cpu.load'], ['RAM', '46%', .46, COL.ram, 'ram']];
+    const h = C5.hardline(st, rows.map(r => ({ pct: r[2], col: r[3], slot: r[4] })), 2.2); h.position.set(0, Y(118, .3), .3); sc.add(h);
+    rows.forEach((r, i) => { const y = 118 + i * 52 + 5; s += L(28, y, 13, r[0], { a: 'start', fill: hex(r[3]), w: 700 }) + T(352, y + 2, 20, r[1], { a: 'end' }); });
+    s += L(190, 344, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'edgelit') {
+    PAIR.forEach((d, k) => { const e = C5.edgelit(st, d[2]); e.position.set(X(d[0]), Y(322, .3), .3); e.scale.setScalar(1.05); sc.add(e); });
+    s += `<defs><filter id="eg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
+    PAIR.forEach(d => { const c = d[2] === COL.cpu ? '#ffb48a' : '#9fc4ff'; s += `<g filter="url(#eg)" opacity=".9">${T(d[0], 222, 46, d[4], { fill: c })}</g>` + T(d[0], 222, 46, d[4], { fill: c }) + L(d[0], 248, 11, d[3] + ' · Load ' + (d[3] === 'CPU' ? '47' : '88') + ' %', { fill: c }) + L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + L(d[0], 344, 11.5, d[5]); });
+  }
+  if (hero === 'flowmeter') pairH((d, k) => C5.flowmeter(st, .58, k ? .88 : .47, d[2], k), { center: 196, z: .3, ny: 300, ns: 24 });
+  if (hero === 'roundflask') pairH((d, k) => C5.roundflask(st, d[1], d[2], k), { scale: 1.12, ny: 262 });
+  if (hero === 'hexprism') pairH((d, k) => C5.hexprism(st, d[1], d[2], k), { scale: 1.1, ny: 214 });
+  if (hero === 'v8') {
+    const v = C5.v8(st, .62, .71, .6); v.position.set(0, Y(326, .5), .5); v.scale.setScalar(1.0); sc.add(v);
+    s += L(100, 78, 12.5, 'CPU bank', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(280, 78, 12.5, 'GPU bank', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(104, 312, 22, '62°', { halo: 1 }) + T(276, 312, 22, '71°', { halo: 1 }) + L(190, 344, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'leaf') pairH((d, k) => C5.leaf(st, d[1], d[2], k), { scale: 1.08, ny: 262 });
+  if (hero === 'lake') pairH((d, k) => C5.lake(st, d[1], d[2], k), { scale: 1.12, base: 300, ny: 324, ns: 22, noName: true });
+  if (hero === 'vase') pairH((d, k) => C5.vase(st, d[1], d[2], k ? 0x5aa0ff : 0xff7a3d, k), { scale: 1.08, ny: 296 });
+  if (hero === 'drop') pairH((d, k) => C5.drop(st, d[1], d[2], k), { scale: 1.1, ny: 270 });
+  if (hero === 'bottle') pairH((d, k) => C5.bottle(st, d[1], d[2], k), { scale: 1.02, ny: 276, ns: 22, nfill: '#2a2116' });
+  if (hero === 'capsulepro') pairH((d, k) => C5.capsulePro(st, d[1], d[2], k), { scale: 1.05, ny: 214 });
+  if (hero === 'utube') pairH((d, k) => C5.utube(st, d[1], d[2], k), { scale: .95, base: 336, ny: 318, ns: 22, noName: true });
+  if (hero === 'doublewall') {
+    const dw = C5.doublewall(st, .62, .71); dw.position.set(0, Y(326, .8), .8); dw.scale.setScalar(.98); sc.add(dw);
+    s += L(100, 78, 12.5, 'CPU · inside', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(280, 78, 12.5, 'GPU · outside', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(190, 232, 32, '62°', { halo: 1 }) + T(300, 150, 26, '71°', { halo: 1 }) + L(190, 344, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'helixpair') {
+    const hp = C5.helixPair(st, .62, .71, 2.3, .55); hp.position.set(0, Y(330, .6), .6); sc.add(hp);
+    s += L(80, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(300, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(80, 118, 28, '62°', { halo: 1 }) + T(300, 118, 28, '71°', { halo: 1 }) + L(190, 344, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'ampoule') pairH((d, k) => C5.ampoule(st, d[1], d[2], k), { scale: 1.0, ny: 252 });
+  if (hero === 'liquidlight') pairH((d, k) => C5.liquidLight(st, d[1], d[2], k), { scale: 1.0, ny: 218 });
+  if (hero === 'floating') pairH((d, k) => C5.floating(st, d[1], d[2], k), { scale: .98, ny: 220, nx: 44, na: 'start' });
+  if (hero === 'radiatorglass') pairH((d, k) => C5.radiatorGlass(st, d[1], d[2], k), { scale: 1.0, base: 336, ny: 112, ns: 22, noName: true });
   // ---- rows
   if (!o.heroOnly) {
   const row = (y, lab, val, unit, pct, col, sp = 1) => { const t = tubeH(st, 1.54, .066, pct, col, sp); t.position.set(X(108), Y(y, .17), .17); sc.add(t); s += L(28, y + 4.5, 12.5, lab, { a: 'start', fill: '#cfd8e2' }) + T(332, y + 6, 16, val, { a: 'end' }) + L(364, y + 6, 10.5, unit, { a: 'end' }); };
@@ -217,7 +260,7 @@ function tile(kind, dpr) {
 
 const q = new URLSearchParams(location.search), name = q.get('s') || 'sb-res', dpr = +(q.get('dpr') || 2);
 if (!q.get('bake')) {
-const st = name.startsWith('sb-') ? sidebar(name.slice(3), dpr) : tile(name, dpr);
+const st = name.startsWith('sb-') ? sidebar(name.slice(3), dpr) : name.startsWith('hb-') ? heroView(name.slice(3), dpr) : tile(name, dpr);
 document.body.style.width = st.w + 'px'; document.body.style.height = st.h + 'px';
 window.draw = t => { st.render(t); document.getElementById('ov').innerHTML = st.overlay(); return true; };
 document.fonts.ready.then(() => { window.draw(1.3); window.ready = true; });

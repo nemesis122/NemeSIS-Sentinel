@@ -1,0 +1,167 @@
+{
+ "hero": "hardline",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [
+  {
+   "img": "liq0",
+   "key": "cpu.temp",
+   "steps": 21,
+   "color": "#ff6a2a",
+   "x": 81,
+   "y": 52,
+   "w": 194,
+   "h": 28
+  },
+  {
+   "img": "liq1",
+   "key": "gpu.temp",
+   "steps": 21,
+   "color": "#2f7dff",
+   "x": 81,
+   "y": 104,
+   "w": 194,
+   "h": 28
+  },
+  {
+   "img": "liq2",
+   "key": "cpu.load",
+   "steps": 21,
+   "color": "#22e08f",
+   "x": 81,
+   "y": 156,
+   "w": 194,
+   "h": 28
+  },
+  {
+   "img": "liq3",
+   "key": "ram",
+   "steps": 21,
+   "color": "#22d0bc",
+   "x": 81,
+   "y": 208,
+   "w": 194,
+   "h": 28
+  }
+ ],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 16,
+   "y": 71,
+   "size": 13,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#ff6a2a",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 340,
+   "y": 73,
+   "size": 20,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "end",
+   "fill": "#eef3f8",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "GPU",
+   "x": 16,
+   "y": 123,
+   "size": 13,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#2f7dff",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 340,
+   "y": 125,
+   "size": 20,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "end",
+   "fill": "#eef3f8",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "Load",
+   "x": 16,
+   "y": 175,
+   "size": 13,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#22e08f",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "47%",
+   "x": 340,
+   "y": 177,
+   "size": 20,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "end",
+   "fill": "#eef3f8",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "RAM",
+   "x": 16,
+   "y": 227,
+   "size": 13,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#22d0bc",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "46%",
+   "x": 340,
+   "y": 229,
+   "size": 20,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "end",
+   "fill": "#eef3f8",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "Ryzen 9 7950X \u00b7 RTX 4080",
+   "x": 178,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  }
+ ],
+ "sliders": [],
+ "balls": []
+}

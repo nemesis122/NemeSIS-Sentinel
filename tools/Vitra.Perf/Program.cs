@@ -22,7 +22,7 @@ foreach (var d in Designs.All)
 }
 foreach (var (id, ms) in results.OrderByDescending(x => x.Item2).Take(12)) Console.WriteLine($"{id,-28} {ms,6:0.0} ms/frame");
 Console.WriteLine($"average {results.Average(x => x.Item2):0.0} ms, 3D average {results.Where(x => x.Item1.StartsWith("3d")).Average(x => x.Item2):0.0} ms");
-foreach (string id in new[] { "3d-plasma-globes", "3d-twin-turbines", "3d-nixie-tubes", "3d-lava-lamps", "3d-server-rack" })
+foreach (string id in new[] { "3d-glass-v8", "3d-floating-spheres", "3d-flow-meter", "3d-edge-lit-acrylic", "3d-helix-pair" })
 {
     var set = new VitraSettings { Design = id };
     var b = new ReadoutBuilder(); b.Build(Profiles.Get("amd-nvidia", 0), set); var r = b.Build(Profiles.Get("amd-nvidia", 1), set);

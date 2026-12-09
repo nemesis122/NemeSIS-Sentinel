@@ -23,6 +23,8 @@ public sealed class BakedManifest
     public List<BLava> lava { get; set; } = new();
     public List<BBox> zones { get; set; } = new();
     public List<BText> texts { get; set; } = new();
+    public List<BSlider> sliders { get; set; } = new();
+    public List<BBall> balls { get; set; } = new();
 }
 public class BBox { public string img { get; set; } = ""; public string slot { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float w { get; set; } public float h { get; set; } }
 public sealed class BSlot : BBox { public string key { get; set; } = ""; public int steps { get; set; } = 21; public string color { get; set; } = "#ffffff"; }
@@ -31,7 +33,9 @@ public sealed class BDigit : BBox { public string chars { get; set; } = "0123456
 public sealed class BBar : BBox { public int segments { get; set; } = 14; }
 public sealed class BPlasma { public float cx { get; set; } public float cy { get; set; } public float r { get; set; } public string slot { get; set; } = ""; public string color { get; set; } = "#ffffff"; }
 public sealed class BLava { public float cx { get; set; } public float y0 { get; set; } public float y1 { get; set; } public float r0 { get; set; } public float r1 { get; set; } public string wax { get; set; } = "#ffffff"; public string slot { get; set; } = ""; }
-public sealed class BText { public string text { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float size { get; set; } public string font { get; set; } = ""; public int weight { get; set; } public string anchor { get; set; } = "start"; public string fill { get; set; } = "#eef3f8"; public bool halo { get; set; } }
+public sealed class BSlider : BBox { public float dx { get; set; } public float dy { get; set; } public float phase { get; set; } }
+public sealed class BBall : BBox { public int index { get; set; } public int count { get; set; } = 4; }
+public sealed class BText { public string text { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float size { get; set; } public string font { get; set; } = ""; public int weight { get; set; } public string anchor { get; set; } = "start"; public string fill { get; set; } = "#eef3f8"; public bool halo { get; set; } public bool glow { get; set; } }
 
 public sealed class BakedParts
 {
@@ -100,7 +104,7 @@ public static class Baked
 
 internal sealed class TextItem
 {
-    public string Text = ""; public float X, Y, Size, MaxW; public SKTypeface Tf = Fonts.Label; public Align Al; public SKColor Col; public bool Halo;
+    public string Text = ""; public float X, Y, Size, MaxW; public SKTypeface Tf = Fonts.Label; public Align Al; public SKColor Col; public bool Halo, Glow;
     public float Width => Math.Min(Ink.Measure(Text, Tf, Size), MaxW > 0 ? MaxW : float.MaxValue);
     public float Left => Al == Align.Left ? X : Al == Align.Center ? X - Width / 2 : X - Width;
     public float Right => Left + Width;
@@ -141,6 +145,8 @@ internal sealed class Hero3D
             "88%" => pct(r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))),
             "59%" => r.GpuRows.FirstOrDefault(x => x.Tone == Tone.Vram) is Row v ? Math.Round(v.Fill * 100).ToString("0") + "%" : "—",
             "118W" => Row(r.CpuRows, "cpu.power") is Row p ? p.Value + "W" : "—",
+            "CPU · Load 47 %" => "CPU · Load " + (Row(r.CpuRows, "cpu.load")?.Value ?? "—") + " %",
+            "GPU · Load 88 %" => "GPU · Load " + (r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))?.Value ?? "—") + " %",
             "Load 47 %" => "Load " + (Row(r.CpuRows, "cpu.load")?.Value ?? "—") + " %",
             "Load 88 %" => "Load " + (r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))?.Value ?? "—") + " %",
             "1240 rpm" => r.Fans.Count > 0 ? Math.Round(r.Fans[0].Rpm).ToString("0") + " rpm" : "— rpm",
@@ -335,6 +341,23 @@ internal sealed class Hero3D
             c.DrawImage(im, new SKRect(0, k * fh, im.Width, (k + 1) * fh), R(d.x, d.y, d.w, d.h), p);
         }
 
+        // pistons: up and down along their cylinder, faster with load
+        foreach (var sd in m.sliders)
+        {
+            if (!img.TryGetValue(sd.img, out var im)) continue;
+            float u = .5f + .5f * MathF.Sin(time * (2 + (float)Fill(sd.slot) * 6) + sd.phase);
+            c.DrawImage(im, R(sd.x + sd.dx * u, sd.y + sd.dy * u, sd.w, sd.h), hq);
+        }
+
+        // floating balls: as many light up as the value says
+        foreach (var bl in m.balls)
+        {
+            int lit = (int)Math.Round(Fill(bl.slot) * bl.count);
+            if (!img.TryGetValue(bl.img + (bl.index < lit ? "on" : "off"), out var im)) continue;
+            float bx = MathF.Sin(time * .7f + bl.index) * 4, by = -MathF.Sin(time * 1.3f + bl.index * 1.7f) * 3;
+            c.DrawImage(im, R(bl.x + bx, bl.y + by, bl.w, bl.h), hq);
+        }
+
         // fan rotors
         foreach (var ro in m.rotors)
         {
@@ -356,7 +379,7 @@ internal sealed class Hero3D
             Align al = tx.anchor == "middle" ? Align.Center : tx.anchor == "end" ? Align.Right : Align.Left;
             float maxW = tx.size < 20 ? (tx.anchor == "middle" ? Math.Min(170, m.w * .48f) : 300) * s : 0;
             if (tx.text.Contains('·')) maxW = (m.w - 20) * s;
-            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Colour(tx.fill), Halo = tx.halo, MaxW = maxW };
+            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Colour(tx.fill), Halo = tx.halo, Glow = tx.glow, MaxW = maxW };
         }).ToList();
         for (int i = 0; i < items.Count; i++)
             for (int j = 0; j < items.Count; j++)
@@ -371,7 +394,7 @@ internal sealed class Hero3D
                     else { float w = Math.Max(10, a.Right - (o.Left - 3)); float nw = a.Width - w; a.MaxW = a.MaxW > 0 ? Math.Min(a.MaxW, nw) : nw; }
                 }
             }
-        foreach (var it in items.Where(i => i.MaxW <= 0 || i.MaxW >= Ink.Measure(i.Text.Length > 2 ? i.Text[..2] + "…" : i.Text, i.Tf, i.Size))) ink.Text(it.Text, it.X, it.Y, it.Tf, it.Size, it.Col, it.Al, halo: it.Halo, maxWidth: Math.Max(it.MaxW, 0));
+        foreach (var it in items.Where(i => i.MaxW <= 0 || i.MaxW >= Ink.Measure(i.Text.Length > 2 ? i.Text[..2] + "…" : i.Text, i.Tf, i.Size))) ink.Text(it.Text, it.X, it.Y, it.Tf, it.Size, it.Col, it.Al, halo: it.Halo, maxWidth: Math.Max(it.MaxW, 0), glow: it.Glow);
         return true;
     }
 }

@@ -1,0 +1,171 @@
+{
+ "hero": "floating",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 132,
+   "y": 168,
+   "size": 28,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "Ryzen 9 7950X",
+   "x": 88,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "GPU",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 312,
+   "y": 168,
+   "size": 28,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "start",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "RTX 4080",
+   "x": 268,
+   "y": 292,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  }
+ ],
+ "sliders": [],
+ "balls": [
+  {
+   "img": "ball0",
+   "index": 0,
+   "count": 4,
+   "slot": "cpu.temp",
+   "x": 71,
+   "y": 207,
+   "w": 42,
+   "h": 50
+  },
+  {
+   "img": "ball1",
+   "index": 1,
+   "count": 4,
+   "slot": "cpu.temp",
+   "x": 71,
+   "y": 174,
+   "w": 43,
+   "h": 50
+  },
+  {
+   "img": "ball2",
+   "index": 2,
+   "count": 4,
+   "slot": "cpu.temp",
+   "x": 68,
+   "y": 138,
+   "w": 42,
+   "h": 51
+  },
+  {
+   "img": "ball3",
+   "index": 3,
+   "count": 4,
+   "slot": "cpu.temp",
+   "x": 63,
+   "y": 96,
+   "w": 43,
+   "h": 50
+  },
+  {
+   "img": "ball4",
+   "index": 0,
+   "count": 4,
+   "slot": "gpu.temp",
+   "x": 251,
+   "y": 207,
+   "w": 42,
+   "h": 50
+  },
+  {
+   "img": "ball5",
+   "index": 1,
+   "count": 4,
+   "slot": "gpu.temp",
+   "x": 251,
+   "y": 174,
+   "w": 43,
+   "h": 50
+  },
+  {
+   "img": "ball6",
+   "index": 2,
+   "count": 4,
+   "slot": "gpu.temp",
+   "x": 248,
+   "y": 138,
+   "w": 42,
+   "h": 51
+  },
+  {
+   "img": "ball7",
+   "index": 3,
+   "count": 4,
+   "slot": "gpu.temp",
+   "x": 243,
+   "y": 96,
+   "w": 43,
+   "h": 50
+  }
+ ]
+}
