@@ -6,6 +6,9 @@ import * as C5 from './comp5.js';
 import * as C6 from './comp6.js';
 import * as C7 from './comp7.js';
 import * as C8 from './comp8.js';
+import * as C9 from './comp9.js';
+import * as C10 from './comp10.js';
+import * as C11 from './comp11.js';
 
 const T = (x, y, s, txt, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${s}" fill="${o.fill || '#eef3f8'}" font-family="${o.font || 'Space Grotesk'}" font-weight="${o.w || 700}" text-anchor="${o.a || 'middle'}" style="font-variant-numeric:tabular-nums;${o.halo ? 'paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:' + (o.halo === 1 ? 5 : o.halo) + 'px;stroke-linejoin:round' : ''}" ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${txt}</text>`;
 const L = (x, y, s, txt, o = {}) => T(x, y, s, txt, Object.assign({ font: 'Inter', w: 500, fill: '#9fb0c2' }, o));
@@ -209,6 +212,30 @@ export function sidebar(hero, dpr, o = {}) {
   if (hero === 'drip') pairH((d, k) => C8.dripTimer(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1 });
   if (hero === 'cutcrystal') pairH((d, k) => C8.cutCrystal(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: .95 });
   if (hero === 'ice') pairH((d, k) => C8.iceCylinder(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1 });
+  if (hero === 'centrifuge') pairH((d, k) => C9.centrifuge(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: .95 });
+  if (hero === 'heatpipe') pairH((d, k) => C9.heatpipe(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: .95 });
+  if (hero === 'still') pairH((d, k) => C9.still(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.05 });
+  if (hero === 'planet3d') pairH((d, k) => C9.planet3d(st, d[1], k ? .88 : .47, d[2], k), { base: 325, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'snowglobe') pairH((d, k) => C9.snowglobe(st, d[1], k ? .88 : .47, d[2], k), { base: 325, ny: 345, ns: 22, noName: 1, scale: 1.05 });
+  if (hero === 'funnel') pairH((d, k) => C9.funnel(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'waterwheel') pairH((d, k) => C9.waterwheel(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'coolingtower') pairH((d, k) => C9.coolingtower(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: .95 });
+  if (hero === 'siphon') pairH((d, k) => C10.siphon(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.05 });
+  if (hero === 'watertower') pairH((d, k) => C10.watertower(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 0.95 });
+  if (hero === 'gearpump') pairH((d, k) => C10.gearpump(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 0.95 });
+  if (hero === 'peristaltic') pairH((d, k) => C10.peristaltic(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 0.95 });
+  if (hero === 'rainbox') pairH((d, k) => C10.rainbox(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 0.95 });
+  if (hero === 'dewar') pairH((d, k) => C10.dewar(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'hydraulic') pairH((d, k) => C10.hydraulic(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 0.95 });
+  if (hero === 'fountain') pairH((d, k) => C10.fountain(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cycaged') pairH((d, k) => C11.caged(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cyhorizontal') pairH((d, k) => C11.horizontal(st, d[1], d[2], k), { base: 300, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cystacked') pairH((d, k) => C11.stacked(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cyfloatgauge') pairH((d, k) => C11.floatgauge(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: .95 });
+  if (hero === 'cydrum') pairH((d, k) => C11.drum(st, d[1], d[2], k), { base: 320, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cyetched') pairH((d, k) => C11.etched(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cynested') pairH((d, k) => C11.nested(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'cyfluted') pairH((d, k) => C11.fluted(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
   // ---- rows
   if (!o.heroOnly) {
   const row = (y, lab, val, unit, pct, col, sp = 1) => { const t = tubeH(st, 1.54, .066, pct, col, sp); t.position.set(X(108), Y(y, .17), .17); sc.add(t); s += L(28, y + 4.5, 12.5, lab, { a: 'start', fill: '#cfd8e2' }) + T(332, y + 6, 16, val, { a: 'end' }) + L(364, y + 6, 10.5, unit, { a: 'end' }); };

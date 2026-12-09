@@ -97,6 +97,17 @@ public static class Designs
         new Design("3d-drip-timer", "Drip Timer", "drip", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-cut-crystal", "Cut Crystal", "cutcrystal", LiquidEffect.Glitter, "Real 3D") { Lower = "3d" },
         new Design("3d-ice-cylinder", "Ice Cylinder", "ice", LiquidEffect.Fizz, "Real 3D") { Lower = "3d" },
+        new Design("3d-copper-still", "Copper Still", "still", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-ringed-planet", "Ringed Planet 3D", "planet3d", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-cooling-tower", "Cooling Tower", "coolingtower", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-caged-cylinder", "Caged Cylinder", "cycaged", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-horizontal-tank", "Horizontal Tank", "cyhorizontal", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-stacked-cells", "Stacked Cells", "cystacked", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-float-gauge", "Float Gauge", "cyfloatgauge", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-glass-drum", "Glass Drum", "cydrum", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-etched-cylinder", "Etched Cylinder", "cyetched", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-nested-cylinders", "Nested Cylinders", "cynested", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-fluted-cylinder", "Fluted Cylinder", "cyfluted", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
     };
 
     public static Design Get(string? id) => All.FirstOrDefault(d => d.Id == id) ?? All[0];

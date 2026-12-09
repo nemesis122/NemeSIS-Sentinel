@@ -42,7 +42,7 @@ public static class Fx
     public static void Liquid(SKCanvas c, SKRect rect, float surface, double? temp, double load, float t, VitraSettings s, int seed, bool frost = true)
     {
         if (!s.Animation) t = 1.3f;
-        if (frost && s.FxFrost && temp is double tc && tc < 35) Frost(c, rect, Math.Clamp((35 - tc) / 13, 0, 1), t, seed);
+        if (frost && s.FxFrost && temp is double tc && tc < 35) Frost(c, rect, Math.Clamp((35 - tc) / 13, 0, 1), t, seed, oval: rect.Width / Math.Max(1, rect.Height) is > .75f and < 1.33f);
         if (s.FxSteam && temp is double th && th > 72) Steam(c, rect, surface, Math.Clamp((th - 72) / 18, 0, 1), t, seed);
         if (s.FxSparks && load >= .88) Sparks(c, rect, surface, Math.Clamp((load - .88) / .12, 0, 1) * .8 + .2, t, seed);
     }
@@ -66,7 +66,7 @@ public static class Fx
 
     public static void Frost(SKCanvas c, SKRect r, double k, float t, int seed, bool oval = false)
     {
-        c.Save(); if (oval) { using var op = new SKPath(); op.AddOval(r); c.ClipPath(op, antialias: true); } else c.ClipRoundRect(new SKRoundRect(r, Math.Min(r.Width, r.Height) * .12f), antialias: true);
+        c.Save(); if (oval) { using var op = new SKPath(); op.AddOval(r); c.ClipPath(op, antialias: true); } else c.ClipRoundRect(new SKRoundRect(r, Math.Min(r.Width, r.Height) * .22f), antialias: true);
         float e = Math.Min(r.Width, r.Height) * .35f;
         using var edge = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Screen };
         foreach (var (a, b) in new[] { (new SKPoint(r.Left, 0), new SKPoint(r.Left + e, 0)), (new SKPoint(r.Right, 0), new SKPoint(r.Right - e, 0)), (new SKPoint(0, r.Top), new SKPoint(0, r.Top + e)), (new SKPoint(0, r.Bottom), new SKPoint(0, r.Bottom - e)) })
