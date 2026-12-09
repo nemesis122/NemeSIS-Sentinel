@@ -2,12 +2,6 @@
 
 **Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 108 designs – 64 of them in real 3D glass, water and light, 15 Lumen classics – live effects, warnings and an overheat alarm. One portable exe, no installation.
 
-![Lumen classics](docs/images/lumen-classics.png)
-
-![Live backgrounds](docs/images/live-backgrounds.png)
-
-![Background colours](docs/images/background-colours.png)
-
 ![NemeSIS Sentinel](docs/images/banner.png)
 
 **Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.0.0-First-Light.zip`
@@ -25,6 +19,12 @@
 - **Colours** – value and label colours, colourful or NemeSIS gold/blue, optional colour by temperature (cold blue → hot red).
 - **Sensors** – LibreHardwareMonitor + OpenHardwareMonitor merged, optional AIDA64 or HWiNFO. CPU, GPU (incl. second GPU and iGPU), fans, board, RAM, drives, network – every sensor switchable.
 - Hide in full screen, opacity, always on top, reserve space, start with Windows (as administrator, without a UAC prompt).
+
+![Lumen classics](docs/images/lumen-classics.png)
+
+![Live backgrounds](docs/images/live-backgrounds.png)
+
+![Background colours](docs/images/background-colours.png)
 
 ![All designs](docs/images/designs.png)
 
