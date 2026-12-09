@@ -108,8 +108,24 @@ public static class Designs
         new Design("3d-etched-cylinder", "Etched Cylinder", "cyetched", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-nested-cylinders", "Nested Cylinders", "cynested", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-fluted-cylinder", "Fluted Cylinder", "cyfluted", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("lumen-tube-equalizer", "Tube Equalizer", "l-eqtube", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-hex-crystal-tubes", "Hex Crystal Tubes", "l-hextube", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-liquid-glass", "Liquid Glass", "l-liquid", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-glass-tubes", "Glass Tubes", "l-glasstubes", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-hologram-pads", "Hologram Pads", "l-holopads", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-hologram-towers", "Hologram Towers", "l-holotowers", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-isometric-core-red", "Isometric Core Red", "l-isored", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-isometric-flow", "Isometric Flow", "l-isoflow", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-lava-lamp", "Lava Lamp", "l-lava", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-prism-gold", "Prism Gold", "l-prism", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-potion-bottles", "Potion Bottles", "l-potion", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-glass-spheres", "Glass Spheres", "l-spheres", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-coolant-loop", "Coolant Loop Classic", "l-loop", LiquidEffect.Bubbles, "Lumen classics"),
+        new Design("lumen-crystal-prisms", "Crystal Prisms", "l-crystal", LiquidEffect.Glitter, "Lumen classics"),
+        new Design("lumen-liquid-metal", "Liquid Metal", "l-metal", LiquidEffect.Bubbles, "Lumen classics"),
     };
 
     public static Design Get(string? id) => All.FirstOrDefault(d => d.Id == id) ?? All[0];
     public static bool Is3D(this Design d) => d.Family == "Real 3D";
+    public static bool IsLumen(this Design d) => d.Family == "Lumen classics";
 }

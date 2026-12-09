@@ -118,11 +118,13 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_93_designs_exist_with_unique_ids()
+    public void All_108_designs_exist_with_unique_ids()
     {
-        Assert.Equal(93, Designs.All.Count);
-        Assert.Equal(93, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(108, Designs.All.Count);
+        Assert.Equal(108, Designs.All.Select(d => d.Id).Distinct().Count());
         Assert.Equal(64, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
+        Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
     }
 
     [Fact]

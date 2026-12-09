@@ -52,6 +52,27 @@ public sealed class VitraSettings
     public bool FxFrost { get; set; } = true;
     public bool FxSparks { get; set; } = true;
     public bool TempGradient { get; set; } = true;
+    /// <summary>Background colour behind the panels: "dark" (Sentinel) or one of the Lumen colours, see <see cref="Backgrounds"/>.</summary>
+    public string Background { get; set; } = "dark";
+    /// <summary>Live background behind the panels: "off" or one of <see cref="LiveBackgrounds"/>.</summary>
+    public string LiveBackground { get; set; } = "off";
+
+    /// <summary>Background colours: key, name, surface (top) and card tint (bottom of the gradient).</summary>
+    public static readonly (string Key, string Name, string Surface, string Card)[] Backgrounds =
+    {
+        ("dark", "Dark", "#04060A", "#04060A"),
+        ("graphite", "Graphite", "#0B0E14", "#171C25"), ("black", "Black (OLED)", "#000000", "#0E0F12"), ("midnight", "Midnight blue", "#060E26", "#10203F"),
+        ("ocean", "Deep sea", "#031A22", "#0B2A35"), ("forest", "Forest", "#06180E", "#10261A"), ("aubergine", "Aubergine", "#170A24", "#251536"),
+        ("wine", "Burgundy", "#1C070D", "#2E111A"), ("mocha", "Mocha", "#1A120A", "#2A1F14"), ("slate", "Slate", "#151A21", "#202833"),
+        ("retro", "Retro LCD", "#0A0906", "#15110A"), ("neon", "Neon", "#05040A", "#0C0A16"), ("nord", "Nord", "#0C1420", "#172434"),
+        ("emerald", "Emerald", "#071B16", "#102B23"), ("copper", "Copper", "#1D130F", "#302019"), ("plum", "Plum", "#1B1223", "#2C1C39"),
+    };
+    /// <summary>Live backgrounds ("off" first).</summary>
+    public static readonly (string Key, string Name)[] LiveBackgrounds =
+    {
+        ("off", "Off"), ("ocean", "Ocean"), ("aurora", "Aurora"), ("stars", "Stars"), ("rain", "Rain"), ("lava", "Lava"),
+        ("particles", "Particles"), ("matrix", "Matrix"), ("clouds", "Clouds"), ("sunset", "Sunset"),
+    };
     [JsonConverter(typeof(JsonStringEnumConverter))] public SensorSource SensorSource { get; set; } = SensorSource.Auto;
     public int IntervalMs { get; set; } = 1000;
     /// <summary>Switches the user has set. A key not in here uses its default; defaults are written once, on the first start.</summary>
@@ -85,6 +106,8 @@ public sealed class VitraSettings
         BarHeight = Math.Clamp(BarHeight, MinBarHeight, MaxBarHeight);
         BarRows = Math.Clamp(BarRows, 1, 3);
         Opacity = Math.Clamp(Opacity, 0, 100);
+        if (!Backgrounds.Any(b => b.Key == Background)) Background = "dark";
+        if (!LiveBackgrounds.Any(b => b.Key == LiveBackground)) LiveBackground = "off";
         IntervalMs = Math.Clamp(IntervalMs, 250, 5000);
         Screen = Math.Max(0, Screen);
         if (Designs.All.All(d => d.Id != Design)) Design = Designs.All[0].Id;
@@ -93,7 +116,7 @@ public sealed class VitraSettings
     }
 
     public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; AlwaysAdmin = d.AlwaysAdmin; }
-    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
+    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; Background = d.Background; LiveBackground = d.LiveBackground; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };

@@ -94,4 +94,34 @@ public class FeatureTests
         var plain = new Scene(SKSurface.Create(new SKImageInfo(380, 1080)).Canvas, Hot(62, 71), new VitraSettings(), 1.3f, null); plain.Draw(380, 1080, "21:47");
         Assert.True(plain.AdminButton.IsEmpty);
     }
+
+    [Fact]
+    public void Backgrounds_default_dark_and_every_colour_and_live_background_draws()
+    {
+        var d = new VitraSettings();
+        Assert.Equal("dark", d.Background); Assert.Equal("off", d.LiveBackground);
+        Assert.Equal(16, VitraSettings.Backgrounds.Length); Assert.Equal(10, VitraSettings.LiveBackgrounds.Length);
+        var bad = new VitraSettings { Background = "nope", LiveBackground = "nope" }; bad.Clamp();
+        Assert.Equal("dark", bad.Background); Assert.Equal("off", bad.LiveBackground);
+        var r = Hot(70, 60);
+        using var surface = SKSurface.Create(new SKImageInfo(380, 600));
+        foreach (var bg in VitraSettings.Backgrounds)
+        {
+            var set = new VitraSettings { Background = bg.Key, Design = "lumen-glass-tubes" };
+            new Scene(surface.Canvas, r, set, 2f, null).Draw(380, 600, "12:00");
+        }
+        foreach (var lb in VitraSettings.LiveBackgrounds)
+            foreach (int op in new[] { 0, 50, 100 })
+                for (float t = 0; t < 3; t += .5f)
+                {
+                    var set = new VitraSettings { LiveBackground = lb.Key, Opacity = op };
+                    new Scene(surface.Canvas, r, set, t, null).Draw(380, 600, "12:00");
+                }
+        // fully see-through: nothing of the background is painted
+        using var clear = SKSurface.Create(new SKImageInfo(40, 40));
+        clear.Canvas.Clear(SKColors.Transparent);
+        Backdrop.Paint(clear.Canvas, new VitraSettings { LiveBackground = "lava", Opacity = 0 }, r, 40, 40, 1);
+        using var img = clear.Snapshot(); using var px = img.PeekPixels();
+        Assert.Equal(0, px.GetPixelColor(20, 20).Alpha);
+    }
 }

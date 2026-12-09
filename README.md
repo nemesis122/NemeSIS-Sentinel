@@ -1,6 +1,6 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 93 designs – 64 of them in real 3D glass, water and light – live effects, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 108 designs – 64 of them in real 3D glass, water and light, 15 Lumen classics – live effects, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
@@ -8,7 +8,9 @@
 
 ## Features
 
-- **93 designs, 64 in real 3D** – glass cylinders, reservoirs, flasks, tubes, crystals, cooling towers, server racks, waterblocks, nixie tubes and more. Search and favourites in the design grid.
+- **108 designs, 64 in real 3D** – glass cylinders, reservoirs, flasks, tubes, crystals, cooling towers, server racks, waterblocks, nixie tubes and more. Search and favourites in the design grid.
+- **Backgrounds** – 16 background colours and 9 live backgrounds (ocean, aurora, stars, rain, lava, particles, matrix, clouds, sunset) that react to load and temperature.
+- **15 Lumen classics** – the favourite designs from Lumen: Tube Equalizer, Hex Crystal Tubes, Liquid Glass, Glass Tubes, Hologram Pads and Towers, Isometric Core Red, Isometric Flow, Lava Lamp, Prism Gold, Potion Bottles, Glass Spheres, Coolant Loop Classic, Crystal Prisms and Liquid Metal.
 - **Live effects that fit the design** – liquids slosh when a value jumps, steam rises from about 72 °C, glass frosts over below 35 °C, sparks fly from 88 % load. Designs without liquid get their own: glowing fan blades, flickering nixies, red plasma, pulsing speakers, melting icebergs … Every effect can be switched off.
 - **Red warnings** – values, bars and liquids glide to red from 85 °C or 95 % load (adjustable).
 - **Overheat alarm** – CPU or GPU at 95 °C for 10 s: red frame, a notice in the corner of the monitor and the Windows warning sound (adjustable).

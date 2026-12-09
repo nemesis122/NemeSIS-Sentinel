@@ -17,6 +17,12 @@ public static class Fonts
     public static readonly SKTypeface Label = Load("Inter-Medium.otf");
     public static readonly SKTypeface LabelSemi = Load("Inter-SemiBold.otf");
     public static readonly SKTypeface LabelBold = Load("Inter-Bold.otf");
+    // Lumen classics
+    public static readonly SKTypeface Exo = Load("Exo2-700.ttf");
+    public static readonly SKTypeface ExoSemi = Load("Exo2-600.ttf");
+    public static readonly SKTypeface Orbitron = Load("Orbitron-Bold.ttf");
+    public static readonly SKTypeface Oxanium = Load("Oxanium-700.ttf");
+    public static readonly SKTypeface Chakra = Load("ChakraPetch-Bold.ttf");
 }
 
 public enum Align { Left, Center, Right }

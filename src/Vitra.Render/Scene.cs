@@ -24,6 +24,14 @@ public sealed class Scene
     private bool RgbLower => Lower == "rgb";
     private bool Lower3D => Lower == "3d";
     private bool Hero3DOn => design.Is3D() && Baked.Has(design.Hero);
+    private bool LumenOn => design.IsLumen() && LumenArt.Has(design.Hero);
+    /// <summary>A hero that draws its own large picture (real 3D or a Lumen classic).</summary>
+    private bool BigHero => Hero3DOn || LumenOn;
+    private float LumenPref(float iw) => Math.Clamp(iw * LumenArt.Height(design.Hero) / LumenArt.Width, 240, 440);
+    /// <summary>Draws the real-3D or Lumen hero; false for the classic shapes.</summary>
+    private bool DrawBigHero(SKRect b, float minText) => LumenOn
+        ? new LumenHero(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText)
+        : Hero3DOn && new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
     private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f) { Clear = pal.Opacity < .995f };
     private Parts3D? p3;
 
@@ -57,7 +65,7 @@ public sealed class Scene
     public void Draw(float width, float height, string clock)
     {
         C.TotalMatrix.TryInvert(out baseInv);
-        using (var bg = Glass.FillPaint(pal.Background)) C.DrawRect(0, 0, width, height, bg);
+        Backdrop.Paint(C, set, r, width, height, g.T);
         if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
         if (r.Alarm != null) AlarmFrame(width, height);
     }
@@ -69,7 +77,7 @@ public sealed class Scene
     {
         var list = new List<Block> { new("header", Header, Header, 0) };
         if (r.NeedsAdmin && !adminInHeader) list.Add(new("admin", 30, 46, 0));
-        if (r.Cpu != null || r.Gpu != null) list.Add(Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
+        if (r.Cpu != null || r.Gpu != null) list.Add(LumenOn ? new("hero", compact ? 170 : 220, LumenPref(iw), 1) : Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
         else if (r.Limited) list.Add(new("notice", 90, 120, 1));
         if (r.HasCpuPanel) list.Add(new("cpu", CpuPanelH(), CpuPanelH(), 0));
         if (r.HasGpuPanel) list.Add(new("gpu", RowsPanelH(r.GpuRows.Count), RowsPanelH(r.GpuRows.Count), 0));
@@ -178,12 +186,12 @@ public sealed class Scene
         float cw = (W - Pad * 2 - Gap) / 2;
         var (left, right) = WideColumns(cw);
         bool hasHero = r.Cpu != null || r.Gpu != null;
-        float heroMin = hasHero ? (Hero3DOn ? 240 : 190) : r.Limited ? 90 : 0;
+        float heroMin = hasHero ? (BigHero ? 240 : 190) : r.Limited ? 90 : 0;
         float adminH = r.NeedsAdmin ? 46 + Gap : 0;
         float need = Pad * 2 + Header + Gap + adminH + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
         if (need > H)
         {
-            compact = true; RowH = 21; heroMin = hasHero ? (Hero3DOn ? 180 : 150) : heroMin;
+            compact = true; RowH = 21; heroMin = hasHero ? (BigHero ? 180 : 150) : heroMin;
             (left, right) = WideColumns(cw);
             need = Pad * 2 + Header + Gap + adminH + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
         }
@@ -197,7 +205,7 @@ public sealed class Scene
         float colH = Math.Max(ColH(left, false), ColH(right, false));
         float heroH = heroMin > 0 ? H - Pad - y - Gap - colH : 0;
         if (heroMin > 0 && heroH < heroMin) { colH -= heroMin - heroH; heroH = heroMin; }
-        float heroMax = !hasHero ? 120 : Hero3DOn ? 440 : 420;
+        float heroMax = !hasHero ? 120 : BigHero ? 440 : 420;
         if (heroMin > 0 && heroH > heroMax) { colH += heroH - heroMax; heroH = heroMax; }
         if (heroMin > 0)
         {
@@ -238,8 +246,8 @@ public sealed class Scene
     {
         // Each block gets a natural width; the blocks are spread over 1–3 rows and stretched to the full width.
         var items = new List<(string Kind, float Width, float Grow)> { ("logo", 70, 0) };
-        bool h3 = Hero3DOn && (r.Cpu != null || r.Gpu != null);
-        if (h3) items.Add(("hero3d", 250, 0));
+        bool h3 = BigHero && (r.Cpu != null || r.Gpu != null);
+        if (h3) items.Add(("hero3d", LumenOn ? Math.Clamp(180 * LumenArt.Width / LumenArt.Height(design.Hero), 200, 300) : 250, 0));
         if (r.Cpu != null || r.HasCpuPanel) items.Add(("cpubar", h3 ? 344 : 470, 1));
         if (r.Gpu != null || r.HasGpuPanel) items.Add(("gpubar", h3 ? 344 : 470, 1));
         if (r.Gpu2Rows.Count > 0) items.Add(("gpu2", 300, 0.5f));
@@ -260,7 +268,7 @@ public sealed class Scene
         float rowWidth = W - Pad * 2;
         // A lower bar is drawn smaller as a whole; a crowded row first gives up its spare width.
         float scale = Math.Clamp(rowH / 196f, 0.75f, 1.4f);
-        float MinW(string k, float w) => k switch { "cpubar" or "gpubar" => Hero3DOn ? 260 : 380, "net" => 210, "hero3d" => 210, _ => w };
+        float MinW(string k, float w) => k switch { "cpubar" or "gpubar" => BigHero ? 260 : 380, "net" => 210, "hero3d" => Math.Min(w, 210), _ => w };
         foreach (var line in lines)
         {
             float natural = line.Sum(i => i.Width) + Gap * (line.Count - 1);
@@ -304,7 +312,7 @@ public sealed class Scene
             case "admin": AdminBlock(b); break;
             case "logo": LogoBlock(b, clock); break;
             case "hero": HeroBlock(b); break;
-            case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
+            case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); DrawBigHero(LumenOn ? new SKRect(b.Left + 6, b.Top + 6, b.Right - 6, b.Bottom - 6) : new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
             case "notice": NoticeBlock(b); break;
             case "cpu": CpuBlock(b, true); break;
             case "gpu": RowsBlock(b, "GPU", Tone.Gpu, r.GpuRows, null); break;
@@ -314,8 +322,8 @@ public sealed class Scene
             case "ram": RamBlock(b); break;
             case "drives": DrivesBlock(b, DrivesPerRow); break;
             case "net": NetBlock(b); break;
-            case "cpubar": ChipBar(b, Hero3DOn ? null : r.Cpu, Tone.Cpu, "CPU", r.CpuRows, r.Cores); break;
-            case "gpubar": ChipBar(b, Hero3DOn ? null : r.Gpu, Tone.Gpu, "GPU", r.GpuRows, Array.Empty<double>()); break;
+            case "cpubar": ChipBar(b, BigHero ? null : r.Cpu, Tone.Cpu, "CPU", r.CpuRows, r.Cores); break;
+            case "gpubar": ChipBar(b, BigHero ? null : r.Gpu, Tone.Gpu, "GPU", r.GpuRows, Array.Empty<double>()); break;
             case "storage": StorageBar(b); break;
         }
     }
@@ -409,7 +417,8 @@ public sealed class Scene
     private void HeroBlock(SKRect b)
     {
         PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity);
-        if (Hero3DOn && new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1), 10.5f)) return;
+        if (LumenOn && DrawBigHero(new SKRect(b.Left + 8, b.Top + 12, b.Right - 8, b.Bottom - 8), 10.5f)) return;
+        if (Hero3DOn && DrawBigHero(new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1), 10.5f)) return;
         var heroes = new[] { r.Cpu, r.Gpu }.Where(h => h != null).ToArray();
         float cw = b.Width / Math.Max(1, heroes.Length);
         for (int i = 0; i < heroes.Length; i++)
@@ -635,7 +644,7 @@ public sealed class Scene
             g.Dot(b.Left + 24 + hw, b.Top + 18, hero.Temp);
             HeroShape(new SKRect(b.Left + 8, b.Top + 28, b.Left + 132, b.Bottom - 6), hero);
         }
-        float x = hero != null || !Hero3DOn ? b.Left + 140 : b.Left + 14, w = b.Right - 14 - x;
+        float x = hero != null || !BigHero ? b.Left + 140 : b.Left + 14, w = b.Right - 14 - x;
         bool hasCores = cores.Count > 0;
         float rowsTop = b.Top + 22, rowsBottom = hasCores ? b.Bottom - 70 : b.Bottom - 6;
         float step = rows.Count == 0 ? RowH : Math.Min(28, (rowsBottom - rowsTop) / rows.Count);

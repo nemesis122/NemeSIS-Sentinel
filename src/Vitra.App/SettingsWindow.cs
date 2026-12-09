@@ -170,7 +170,7 @@ public sealed class SettingsWindow : Window
         void Fill()
         {
             grid.Children.Clear();
-            foreach (Design d in Designs.All.OrderBy(d => d.Is3D() ? 0 : 1).Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
+            foreach (Design d in Designs.All.OrderBy(d => d.Is3D() ? 0 : d.IsLumen() ? 1 : 2).Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
                 grid.Children.Add(DesignCard(d));
         }
         box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
@@ -354,6 +354,33 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Option("Labels", null, Swatches(s.LabelColour, c => { thumbs.Clear(); Change(v => v.LabelColour = c, true); })));
         p.Children.Add(Option("Colour by temperature", "Temperature liquids go from cold blue over green and orange to hot red", Toggle(s.TempGradient, v => { thumbs.Clear(); Change(x => x.TempGradient = v, true); })));
         p.Children.Add(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })));
+        // Background colour and live background (from Lumen); the opacity slider on Position & Layout sets how strong they show.
+        Control Wrap(string title, string hint, IEnumerable<Control> buttons)
+        {
+            var wrap = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            foreach (var b in buttons) { b.Margin = new Thickness(0, 0, 6, 6); wrap.Children.Add(b); }
+            var h = Text(hint, 12, Soft); h.TextWrapping = TextWrapping.Wrap;
+            return Box(new StackPanel { Spacing = 3, Children = { Text(title, 14, Ink), h, wrap } });
+        }
+        Button Pick(string label, bool on, IBrush? swatch, Action click)
+        {
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            if (swatch != null) content.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(5), Background = swatch, BorderBrush = Brush("#3A434F"), BorderThickness = new Thickness(1) });
+            content.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+            var b = new Button { Content = content, Padding = new Thickness(10, 6), CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, BorderThickness = new Thickness(1), BorderBrush = on ? GoldB : Brush("#2A323C"), Foreground = on ? GoldB : Ink };
+            b.Click += (_, _) => click();
+            return b;
+        }
+        IBrush Gradient(string top, string card) => new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.Parse(top), 0), new GradientStop(Color.Parse(card), 1) }
+        };
+        bool live = s.LiveBackground != "off";
+        p.Children.Add(Wrap("Background colour", live ? "Shown again when the live background is off" : "Behind the panels; the opacity on Position & Layout sets how strong",
+            VitraSettings.Backgrounds.Select(bg => (Control)Pick(bg.Name, bg.Key == s.Background, Gradient(bg.Surface, bg.Card), () => { thumbs.Clear(); Change(x => x.Background = bg.Key, true); }))));
+        p.Children.Add(Wrap("Live background", "Moves with your PC: waves, stars and rain run faster under load, water and lava follow the temperature. Darkened a little so values stay easy to read.",
+            VitraSettings.LiveBackgrounds.Select(lb => (Control)Pick(lb.Name, lb.Key == s.LiveBackground, null, () => { thumbs.Clear(); Change(x => x.LiveBackground = lb.Key, true); }))));
         return p;
     }
 
