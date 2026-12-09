@@ -205,6 +205,7 @@ void Intro(SKCanvas c, float t, float T)
     Slam(c, "NemeSIS", W / 2, H * .68f + 110, 96, gold, Fonts.Orbitron, Clamp01((t - 4.6f) / 1.2f) * (a > 0 ? 1 : 0), 6, 1.4f, 0);
     Black(c, 1 - Clamp01(t / 1.2f)); Black(c, implode * .7f);
 }
+float letterStep = .3f;
 void Title(SKCanvas c, float t, float T)
 {
     Rays(c, W / 2, H * .42f, T, .6f + .8f * Pulse(T));
@@ -219,7 +220,7 @@ void Title(SKCanvas c, float t, float T)
         float total = p.MeasureText(fl) + 16 * (fl.Length - 1), x = W / 2 - total / 2;
         for (int i = 0; i < fl.Length; i++)
         {
-            float u = t - t0 - i * .3f, cw = p.MeasureText(fl[i].ToString());
+            float u = t - t0 - i * letterStep, cw = p.MeasureText(fl[i].ToString());
             if (u > 0) { c.Save(); c.Translate(x + cw / 2, H * .40f + 300); c.Scale(1 + 1.2f * (1 - Back(Clamp01(u / .35f)))); Text(c, fl[i].ToString(), 0, 0, 64, gold, Fonts.Exo, Clamp01(u / .1f), 0, glow: true); c.Restore(); }
             x += cw + 16;
         }
@@ -379,20 +380,175 @@ void Outro(SKCanvas c, float t, float T)
     Black(c, Clamp01((t - (tEnd - tOutro - 1.2f)) / 1.15f));
 }
 
+
+// ---------------------------------------------------------------- TikTok cut (60 s): song 6.38–54.08 s, then the quiet ending 146.55–158.85 s
+bool tiktok = args.Contains("--tiktok");
+const float tkSongA = 6.38f, tkEnd = 60f;
+float tkSplit = 0, tkSongB = 0; // set after the beats are known: the outro starts on the bar after the effects
+float SongTime(float v) => !tiktok ? v : v < tkSplit ? tkSongA + v : tkSongB + (v - tkSplit);
+List<(string Title, List<Design> Items)> Pick(string title, params string[] ids) { var l = ids.Select(Designs.Get).ToList(); var r = new List<(string, List<Design>)>(); for (int i = 0; i < l.Count; i += 3) r.Add((title, l.Skip(i).Take(3).ToList())); return r; }
+var tkGroups = new List<(string Title, List<Design> Items)>();
+tkGroups.AddRange(Pick("15 LUMEN CLASSICS", lumenD.Select(d => d.Id).ToArray()));
+tkGroups.AddRange(Pick("64 REAL 3D", "3d-coolant-loop", "3d-nixie-tubes", "3d-plasma-globes", "3d-glass-helix", "3d-lava-lamps", "3d-crystal-cluster", "3d-vu-meter", "3d-ringed-planet", "3d-galileo", "3d-server-rack", "3d-edison-bulbs", "3d-cooling-tower"));
+int tkB0 = 8; // the designs start on beat 8 (bar 2)
+float BeatT(int i) => beats[Math.Clamp(i, 0, beats.Length - 1)];
+void TkIntro(SKCanvas c, float t, float T)
+{
+    float k = Clamp01(.35f + t / 3.3f), implode = Clamp01((t - 3.15f) / .45f);
+    c.Save(); float z = 1 + .15f * k; c.Scale(z, z, W / 2, H * .42f); c.RotateDegrees(8 * k, W / 2, H * .42f);
+    Stars(c, t + 5, 1);
+    Birth(c, W / 2, H * .42f, t * 2 + 4, MathF.Pow(k, 1.3f) * (1 - .6f * implode), 0);
+    c.Restore();
+    Text(c, "produced by", W / 2, H * .68f, 40, soft, Fonts.Label, Clamp01((t - .2f) / .4f) * (1 - implode), 10);
+    Slam(c, "NemeSIS", W / 2, H * .68f + 110, 96, gold, Fonts.Orbitron, (t - .5f) * (1 - implode > 0 ? 1 : 0), 6, 1.5f, 0);
+    Black(c, 1 - Clamp01(t / .3f)); Black(c, implode * .7f);
+}
+void TkGroups(SKCanvas c, float t, float T)
+{
+    int bi = BeatAt(T), g = Math.Clamp((bi - tkB0) / 4, 0, tkGroups.Count - 1);
+    float start = BeatT(tkB0 + g * 4), u = T - start;
+    var grp = tkGroups[g]; bool newChapter = g == 0 || tkGroups[g - 1].Title != grp.Title;
+    float sc = 334f / 380, top = 600, gap = 19, x0 = (W - 3 * 334 - 2 * gap) / 2;
+    int style = g % 6; float bt = Pulse(T);
+    void Draw(int gi, float p, bool leaving)
+    {
+        var items = tkGroups[gi].Items; float off = (3 - items.Count) * (334 + gap) / 2;
+        for (int k = 0; k < items.Count; k++)
+        {
+            var d = items[k]; float q = Clamp01((p - (leaving ? 0 : k * .1f)) / (leaving ? .6f : .55f));
+            float e = leaving ? Ease(q) : Back(q), cx = x0 + off + k * (334 + gap) + 167, cy = top + 1080 * sc / 2;
+            float dx = 0, dy = 0, s = 1, rot = 0, sx = 1, a = 1;
+            if (!leaving)
+                switch (style)
+                {
+                    case 0: dx = (1 - e) * W; rot = 10 * (1 - e); break;
+                    case 1: s = 1.6f - .6f * e; a = Clamp01(q * 2); break;
+                    case 2: sx = Math.Max(.02f, e); rot = -6 * (1 - e); break;
+                    case 3: dy = -(1 - e) * H; break;
+                    case 4: dy = (1 - e) * H * .8f; rot = (k - 1) * 18 * (1 - e); break;
+                    default: s = .2f + .8f * e; rot = 180 * (1 - e) * (k % 2 == 0 ? 1 : -1); a = Clamp01(q * 3); break;
+                }
+            else { dx = -e * W * (style % 2 == 0 ? 1 : -1); rot = -12 * e; a = 1 - e; s = 1 - .25f * e; }
+            float beatS = leaving ? 1 : 1 + .03f * bt + (k == ((bi % 3) + 3) % 3 ? .035f * bt : 0);
+            c.Save(); c.Translate(cx + dx, cy + dy); c.RotateDegrees(rot); c.Scale(sx * s * beatS, s * beatS);
+            Sidebar(c, new VitraSettings { Design = d.Id }, Live(T + k * 1.7f), T, -167, -1080 * sc / 2, sc, a);
+            if (!leaving && bt > .05f) using (var gl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 4, Color = gold.WithAlpha((byte)(200 * bt)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 8) }) c.DrawRoundRect(new SKRect(-167, -1080 * sc / 2, 167, 1080 * sc / 2), 16, 16, gl);
+            c.Restore();
+            if (!leaving) { int n = (int)Math.Ceiling(d.Name.Length * Clamp01((u - .2f) / .3f)); Text(c, d.Name[..Math.Min(n, d.Name.Length)], cx + dx, top + 1080 * sc + 66 + dy * .3f, 32, white, Fonts.LabelSemi, a); }
+        }
+    }
+    if (g > 0 && u < .4f) Draw(g - 1, u, true);
+    Draw(g, u, false);
+    Text(c, "108 DESIGNS", W / 2, 300, 34, soft, Fonts.Orbitron, 1, 10);
+    if (newChapter) Slam(c, grp.Title, W / 2, 420, 64, gold, Fonts.Orbitron, u, 5, 2.4f, -6);
+    else Text(c, grp.Title, W / 2, 420, 64 * (1 + .04f * bt), gold, Fonts.Orbitron, 1, 5, glow: true);
+}
+var tkKinds = new[] { "ocean", "aurora", "stars", "lava", "matrix", "sunset" }.Select(k => VitraSettings.LiveBackgrounds.First(x => x.Key == k)).ToArray();
+int tkLiveB = tkB0 + 36;
+void TkLive(SKCanvas c, float t, float T)
+{
+    int i = Math.Clamp((BeatAt(T) - tkLiveB) / 2, 0, tkKinds.Length - 1); float u = T - BeatT(tkLiveB + i * 2);
+    float e = Back(Clamp01(u / .3f)), z = 1.25f - .25f * e, rot = (i % 2 == 0 ? 6 : -6) * (1 - e);
+    c.Save(); c.Scale(z * (1 + .03f * Pulse(T)), z * (1 + .03f * Pulse(T)), W / 2, H / 2); c.RotateDegrees(rot, W / 2, H / 2);
+    Backdrop.Draw(c, tkKinds[i].Key, W, H, T, Math.Clamp(Energy(T) * 1.2, 0, 1), .5);
+    using (var dim = new SKPaint { Color = SKColors.Black.WithAlpha(110) }) c.DrawRect(-200, -200, W + 400, H + 400, dim);
+    c.Restore();
+    float sc = 1.2f; c.Save(); float bz = 1 + .025f * Pulse(T); c.Scale(bz, bz, W / 2, 1050);
+    Sidebar(c, new VitraSettings { Design = "lumen-glass-tubes", LiveBackground = tkKinds[i].Key }, Live(T), T, W / 2 - 380 * sc / 2, 470, sc);
+    c.Restore();
+    Text(c, "9 LIVE BACKGROUNDS", W / 2, 230, 56, gold, Fonts.Orbitron, 1, 5, glow: true);
+    Slam(c, tkKinds[i].Name.ToUpperInvariant(), W / 2, 360, 78, white, Fonts.Orbitron, u, 8, 2.0f, i % 2 == 0 ? -10 : 10);
+}
+int tkFxB = tkLiveB + 12;
+void TkEffects(SKCanvas c, float t, float T)
+{
+    float k = Clamp01((T - BeatT(tkFxB)) / (BeatT(tkFxB + 8) - BeatT(tkFxB) - .2f));
+    double temp = 22 + 78 * k, load = Math.Clamp((k - .5) / .4, 0, 1);
+    var r = With(temp, temp - 4, .3 + .7 * load, .3 + .7 * load);
+    if (temp >= 95) r.Alarm = $"CPU {Math.Round(temp)} °C";
+    Slam(c, "LIVE EFFECTS", W / 2, 300, 72, gold, Fonts.Orbitron, t, 8, 2.0f, 0);
+    float sc = 1.08f; c.Save(); float z = 1 + .03f * Pulse(T); c.Scale(z, z, W / 2, 1000);
+    Sidebar(c, new VitraSettings { Design = "glass-cylinders" }, r, T, W / 2 - 380 * sc / 2, 390, sc);
+    c.Restore();
+    string label = temp < 35 ? "FROST" : temp < 72 ? "SLOSH" : temp < 85 ? "STEAM" : temp < 95 ? "RED WARNING" : "OVERHEAT ALARM";
+    if (load > .85) label += " · SPARKS";
+    Text(c, label, W / 2, H - 200, 58, temp >= 85 ? new SKColor(0xFF, 0x4D, 0x4D) : temp < 35 ? new SKColor(0x8F, 0xD8, 0xFF) : white, Fonts.Exo, 1, 5, glow: true);
+    Text(c, Math.Round(temp) + " °C", W / 2, H - 130, 40, soft, Fonts.Exo, 1, 4);
+}
+int tkColB = tkFxB + 8;
+void TkColours(SKCanvas c, float t, float T)
+{
+    float z = 1 + .06f * Clamp01(t / 4.8f) + .02f * Pulse(T), sc = 196f / 380;
+    c.Save(); c.Scale(z, z, W / 2, H / 2); c.RotateDegrees(-2 + 4 * Clamp01(t / 4.8f), W / 2, H / 2);
+    for (int k = 0; k < 16; k++)
+    {
+        int col = k % 4, row = k / 4; float x = 60 + col * (196 + 32), y = 250 + row * (380 + 14);
+        float u = t - k * .15f; if (u <= 0) continue;
+        float e = Back(Clamp01(u / .35f));
+        var set = new VitraSettings { Design = Designs.All[(k * 7 + 3) % Designs.All.Count].Id, Background = cols[k].Key };
+        c.Save(); c.Translate(x + 98, y + 170); c.Scale(Math.Max(.02f, e), 1); c.RotateDegrees(8 * (1 - e));
+        c.Save(); c.ClipRect(new SKRect(-98, -170, 98, 170));
+        Sidebar(c, set, Live(T + k), T, -98, -170, sc, 1);
+        c.Restore(); c.Restore();
+        Text(c, cols[k].Name, x + 98, y + 370, 22, soft, Fonts.Label, Clamp01(u / .3f));
+    }
+    c.Restore();
+    Slam(c, "16 BACKGROUND COLOURS", W / 2, 170, 50, gold, Fonts.Orbitron, t, 5, 2.0f, 0);
+}
+void TkOutro(SKCanvas c, float t, float T)
+{
+    float L = tkEnd - tkSplit; // about 17 s
+    float fade = Clamp01((t - (L - 2.2f)) / 2);
+    c.Save(); c.RotateDegrees(4 * t / 17, W / 2, H * .42f);
+    Stars(c, t, 1 - fade);
+    Birth(c, W / 2, H * .42f, t * 1.4f + 30, (.45f + .55f * Ease(Clamp01(t / 4))) * (1 - fade), 1.3f);
+    Rays(c, W / 2, H * .42f, t, Window(t, 4.6f, 9.6f, 1f) * .8f);
+    c.Restore();
+    Shock(c, W / 2, H * .42f, t / 1.3f);
+    Shock(c, W / 2, H * .42f, (t - 4.6f) / 1.5f);
+    Text(c, "NemeSIS Sentinel", W / 2, H * .62f, 80, white, Fonts.Orbitron, Window(t, .3f, 4.4f, .7f), 4, glow: true);
+    Text(c, "has been born", W / 2, H * .62f + 100, 56, soft, Fonts.Label, Window(t, 1.1f, 4.4f, .7f), 8);
+    float a2 = Window(t, 4.6f, 9.4f, .7f);
+    Text(c, "→", W / 2, H * .62f - 40, 60, gold, Fonts.Label, a2);
+    Slam(c, "FIRST LIGHT", W / 2, H * .62f + 60, 104, gold, Fonts.Orbitron, (t - 4.6f) * (a2 > 0 ? 1 : 0), 10, 1.8f, 0);
+    Text(c, "Version 1.0.0", W / 2, H * .62f + 150, 40, soft, Fonts.Exo, Window(t, 5.3f, 9.4f, .7f), 6);
+    float a3 = Window(t, 9.6f, 13.6f, .7f);
+    Logo(c, W / 2, H * .40f, 230, a3);
+    Text(c, "produced by NemeSIS", W / 2, H * .40f + 210, 50, gold, Fonts.Orbitron, a3, 3, glow: true);
+    Text(c, "made with love ♥", W / 2, H * .40f + 290, 42, white, Fonts.LabelSemi, a3, 3);
+    Text(c, "Music: Katharsis · NemeSIS", W / 2, H * .40f + 360, 30, soft, Fonts.Label, a3);
+    float a4 = Window(t, 13.7f, L + 1, .6f);
+    Text(c, "Yes, Gregor –", W / 2, H * .45f, 76, gold, Fonts.Exo, a4, 3, glow: true);
+    Text(c, "it will be online soon.", W / 2, H * .45f + 100, 54, white, Fonts.LabelSemi, a4, 2);
+    Black(c, Clamp01((t - (L - .8f)) / .7f));
+}
+
 // ---------------------------------------------------------------- timeline, camera, beat flashes
-var scenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
+var filmScenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
 {
     ("1-intro", 0, tTitle, Intro, 0, violet), ("2-title", tTitle, tDesigns, Title, .8f, gold), ("3-designs", tDesigns, tBreak, DesignsScene, 1, gold),
     ("4-settings", tBreak, Bar(42), SettingsScene, .35f, blue), ("5-effects", Bar(42), tLive, EffectsScene, .35f, new SKColor(255, 90, 60)),
     ("6-live", tLive, tColours, LiveScene, 1, violet), ("7-colours", tColours, tOutro, ColoursScene, 1, gold), ("8-outro", tOutro, tEnd, Outro, 0, gold),
 };
+if (tiktok) letterStep = .17f;
+float V(float song) => song - tkSongA; // video time of a song time (first part)
+tkSplit = V(BeatT(tkColB)); tkSongB = 158.85f - (tkEnd - tkSplit);
+var tkScenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
+{
+    ("t1-intro", 0, V(beats[0]), TkIntro, 0, violet), ("t2-title", V(beats[0]), V(BeatT(tkB0)), Title, .8f, gold),
+    ("t3-designs", V(BeatT(tkB0)), V(BeatT(tkLiveB)), TkGroups, 1, gold), ("t4-live", V(BeatT(tkLiveB)), V(BeatT(tkFxB)), TkLive, 1, violet),
+    ("t5-effects", V(BeatT(tkFxB)), tkSplit, TkEffects, 1, new SKColor(255, 90, 60)),
+    ("t7-outro", tkSplit, tkEnd, TkOutro, 0, gold),
+};
+var scenes = tiktok ? tkScenes : filmScenes;
+float endTime = tiktok ? tkEnd : tEnd;
 using var surface = SKSurface.Create(new SKImageInfo(W, H, SKColorType.Rgba8888, SKAlphaType.Premul));
 var canvas = surface.Canvas;
-void Frame(int si, float T)
+void Frame(int si, float vT)
 {
-    var sc = scenes[si]; float t = T - sc.Start;
+    var sc = scenes[si]; float t = vT - sc.Start, T = SongTime(vT);
     canvas.Clear(SKColors.Black);
-    if (sc.Name != "1-intro" && sc.Name != "8-outro") Background(canvas, T, sc.Tint, .8f);
+    if (!sc.Name.EndsWith("intro") && !sc.Name.EndsWith("outro")) Background(canvas, T, sc.Tint, .8f);
     else using (var p = new SKPaint { Color = new SKColor(1, 1, 3) }) canvas.DrawRect(0, 0, W, H, p);
     float pl = Pulse(T), dn = Down(T); int bi = Math.Max(0, BeatAt(T));
     canvas.Save();
@@ -416,7 +572,7 @@ void Frame(int si, float T)
     }
     if (sc.Cam > 0)
         using (var fl = new SKPaint { Color = new SKColor(255, 245, 225, (byte)(255 * Clamp01(sc.Cam * (.16f * dn + .04f * pl)))), BlendMode = SKBlendMode.Plus }) canvas.DrawRect(0, 0, W, H, fl);
-    if (sc.Name == "2-title") using (var fl = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * Clamp01(1 - t / .5f))) }) canvas.DrawRect(0, 0, W, H, fl);
+    if (sc.Name.EndsWith("title")) using (var fl = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * Clamp01(1 - t / .5f))) }) canvas.DrawRect(0, 0, W, H, fl);
     Vignette(canvas); Bars(canvas);
 }
 if (stills != null)
@@ -433,7 +589,7 @@ var only = Environment.GetEnvironmentVariable("SCENES")?.Split(',');
 var buf = new byte[W * H * 4];
 var pin = System.Runtime.InteropServices.GCHandle.Alloc(buf, System.Runtime.InteropServices.GCHandleType.Pinned);
 var ptr = pin.AddrOfPinnedObject();
-int totalFrames = (int)Math.Round(tEnd * FPS);
+int totalFrames = (int)Math.Round(endTime * FPS);
 for (int si = 0; si < scenes.Length; si++)
 {
     var sc = scenes[si];
