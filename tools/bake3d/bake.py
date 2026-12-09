@@ -20,7 +20,7 @@ with sync_playwright() as pw:
             for k, v in r['img'].items(): save(d, k, v, 'add' if k.endswith('glass') or k.endswith('ring') else 'alpha')
         else:
             r = pg.evaluate(f'window.bakeHero("{n}")'); d = f'{OUT}/{n}'; os.makedirs(d, exist_ok=True)
-            for k, v in r['img'].items(): save(d, k, v, 'opaque' if k == 'base' else 'add' if k in ('glass',) or k.startswith('fil') or k.startswith('dig') or k.startswith('bar_') else 'alpha')
+            for k, v in r['img'].items(): save(d, k, v, 'opaque' if k == 'base' else 'add' if k in ('glass',) or k.startswith('fil') or k.startswith('pul') or k.startswith('dig') or k.startswith('bar_') else 'alpha')
         json.dump(r['man'], open(f'{d}/manifest.json', 'w'), indent=1)
         sz = sum(os.path.getsize(f'{d}/{f}') for f in os.listdir(d))
         print(n, '%.0fs' % (time.time() - t0), '%d KB' % (sz // 1024), errs[-3:], flush=True); errs.clear()

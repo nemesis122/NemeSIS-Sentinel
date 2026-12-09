@@ -7,6 +7,7 @@ import { THREE as T3 } from './kit.js';
 const HW = 356, HH = 300, DPR = 2, STEPS = 20;
 const roleOf = o => { for (let p = o; p; p = p.parent) { if (p.userData.fixed) return null; if (p.userData.role) return p.userData.role; } return o.material?.userData?.role || null; };
 const slotOf = o => { for (let p = o; p; p = p.parent) if (p.userData.slot) return p.userData.slot; return null; };
+const nobOf = o => { for (let p = o; p; p = p.parent) if (p.userData.nobub) return true; return !!o.material?.userData?.nobub; };
 function classify(scene) {
   scene.updateMatrixWorld(true);
   const list = [];
@@ -38,12 +39,12 @@ function texts(st) {
 const url = cv => cv.toDataURL('image/png');
 
 window.bakeHero = async function (hero) {
-  const img = {}, man = { hero, w: HW, h: HH, scale: DPR, slots: [], rotors: [], digits: [], filaments: [], bars: [], plasma: [], lava: [], zones: [], texts: [], sliders: [], balls: [] };
+  const img = {}, man = { hero, w: HW, h: HH, scale: DPR, slots: [], rotors: [], digits: [], filaments: [], bars: [], plasma: [], lava: [], zones: [], texts: [], sliders: [], balls: [], pulses: [] };
   cfg.fill = null;
   let st = sidebar(hero, DPR, { heroOnly: true }); st.ups.forEach(f => f(1.3));
   let list = classify(st.scene);
   // base: everything that does not move or change, with bloom
-  only(list, e => !['liq', 'bub', 'glass', 'rot', 'digit', 'fil', 'bolt', 'blob', 'bar', 'slider', 'ball'].includes(e.r) || (e.r === 'liq' && !e.s));
+  only(list, e => !['liq', 'bub', 'glass', 'rot', 'digit', 'fil', 'bolt', 'blob', 'bar', 'slider', 'ball', 'pulse'].includes(e.r) || (e.r === 'liq' && !e.s));
   st.composer.render(); img.base = url(grab(st, '#000'));
   // glass: additive highlights on black
   only(list, e => e.r === 'glass'); plain(st, false); img.glass = url(grab(st, '#000'));
@@ -64,7 +65,10 @@ window.bakeHero = async function (hero) {
     man.sliders.push(Object.assign({ img: 'sl' + i, dx: c[0] - a[0], dy: c[1] - a[1], phase: g.userData.phase, slot: g.userData.slot }, b)); g.position.y = y0; });
   // floating balls: lit and dark picture of every ball
   const balls = list.filter(e => e.r === 'ball');
-  balls.forEach((e, i) => { const o = e.o; ['on', 'off'].forEach(v => { o.material = v === 'on' ? o.userData.onM : o.userData.offM; only(list, x => x === e); plain(st, true); const b = bboxPx(st, [o], 4); img['ball' + i + v] = url(crop(grab(st), b)); if (v === 'on') man.balls.push(Object.assign({ img: 'ball' + i, index: o.userData.index, count: o.userData.count, slot: st.px(o.getWorldPosition(new THREE.Vector3()))[0] < HW / 2 ? 'cpu.temp' : 'gpu.temp' }, b)); }); });
+  balls.forEach((e, i) => { const o = e.o; ['on', 'off'].forEach(v => { o.material = v === 'on' ? o.userData.onM : o.userData.offM; only(list, x => x === e); plain(st, true); const b = bboxPx(st, [o], 4); img['ball' + i + v] = url(crop(grab(st), b)); if (v === 'on') man.balls.push(Object.assign({ img: 'ball' + i, index: o.userData.index, count: o.userData.count, still: !!o.userData.still, slot: st.px(o.getWorldPosition(new THREE.Vector3()))[0] < HW / 2 ? 'cpu.temp' : 'gpu.temp' }, b)); }); });
+  // pulsing LED rings (speaker): bloom picture per side, brightness pulses live with the load
+  const pul = list.filter(e => e.r === 'pulse');
+  [0, 1].forEach(k => { const mine = pul.filter(e => (st.px(e.o.getWorldPosition(new THREE.Vector3()))[0] < HW / 2) === (k === 0)); if (!mine.length) return; only(list, e => mine.includes(e)); st.composer.render(); const b = bboxPx(st, mine.map(e => e.o), 10); img['pul' + k] = url(crop(grab(st, '#000'), b)); man.pulses.push(Object.assign({ img: 'pul' + k, slot: k ? 'gpu.load' : 'cpu.load' }, b)); });
   // filaments (Edison)
   const fils = list.filter(e => e.r === 'fil');
   if (fils.length) { [0, 1].forEach(k => { const mine = fils.filter(e => (st.px(e.o.getWorldPosition(new THREE.Vector3()))[0] < HW / 2) === (k === 0)); if (!mine.length) return; only(list, e => mine.includes(e)); mine.forEach(e => e.o.material.color.setRGB(1, .55, .18).multiplyScalar(4.8)); plain(st, false); const b = bboxPx(st, mine.map(e => e.o), 8); img['fil' + k] = url(crop(grab(st, '#000'), b)); man.filaments.push(Object.assign({ img: 'fil' + k, slot: k ? 'gpu.load' : 'cpu.load' }, b)); }); }
@@ -92,6 +96,8 @@ window.bakeHero = async function (hero) {
   if (slots.length) {
     cfg.fill = 1; let full = sidebar(hero, DPR, { heroOnly: true }); full.ups.forEach(f => f(1.3)); const fl = classify(full.scene);
     const boxes = {}; slots.forEach(sl => boxes[sl] = bboxPx(full, fl.filter(e => e.r === 'liq' && e.s === sl).map(e => e.o), 6));
+    for (const f0 of [0, .5]) { cfg.fill = f0; const s0 = sidebar(hero, DPR, { heroOnly: true }); s0.ups.forEach(f => f(1.3)); const l0 = classify(s0.scene);
+      slots.forEach(sl => { const q = bboxPx(s0, l0.filter(e => e.r === 'liq' && e.s === sl).map(e => e.o), 6), p = boxes[sl], x0 = Math.min(p.x, q.x), y0 = Math.min(p.y, q.y); boxes[sl] = { x: x0, y: y0, w: Math.max(p.x + p.w, q.x + q.w) - x0, h: Math.max(p.y + p.h, q.y + q.h) - y0 }; }); }
     const strips = {}; slots.forEach(sl => strips[sl] = []);
     for (let k = 0; k <= STEPS; k++) {
       cfg.fill = k / STEPS; const s2 = sidebar(hero, DPR, { heroOnly: true }); s2.ups.forEach(f => f(1.3)); const l2 = classify(s2.scene);
@@ -100,7 +106,8 @@ window.bakeHero = async function (hero) {
     }
     slots.forEach((sl, i) => { const s = strips[sl], w = s[0].width, h = s[0].height, c = document.createElement('canvas'); c.width = w; c.height = h * s.length; s.forEach((p, k) => c.getContext('2d').drawImage(p, 0, k * h)); img['liq' + i] = url(c);
       const fl2 = fl.filter(e => e.r === 'liq' && e.s === sl)[0], col = fl2 ? '#' + fl2.o.material.color.getHexString() : '#ffffff';
-      man.slots.push(Object.assign({ img: 'liq' + i, key: sl, steps: STEPS + 1, color: col }, boxes[sl])); });
+      const nd = fl.filter(e => e.r === 'liq' && e.s === sl).map(e => { for (let p = e.o; p; p = p.parent) if (p.userData.sweep) return p; return null; }).find(Boolean); const piv = nd ? full.px(nd.getWorldPosition(new THREE.Vector3())) : null;
+      man.slots.push(Object.assign({ img: 'liq' + i, key: sl, steps: STEPS + 1, color: col, nobub: fl.some(e => e.r === 'liq' && e.s === sl && nobOf(e.o)), sweep: nd ? nd.userData.sweep : 0, px: piv ? piv[0] : 0, py: piv ? piv[1] : 0 }, boxes[sl])); });
     cfg.fill = null;
   }
   return { man, img };

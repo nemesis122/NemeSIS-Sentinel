@@ -3,6 +3,9 @@ import { tubeH, reservoir, fan, plate, gpuCard, cpuBlock, tank, ramSticks, radia
 import { nixie, plasma, edison, helix, lava, flask } from './comp3.js';
 import { orb, jar, cookpot, measuring, organ, bulbChain } from './comp4.js';
 import * as C5 from './comp5.js';
+import * as C6 from './comp6.js';
+import * as C7 from './comp7.js';
+import * as C8 from './comp8.js';
 
 const T = (x, y, s, txt, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${s}" fill="${o.fill || '#eef3f8'}" font-family="${o.font || 'Space Grotesk'}" font-weight="${o.w || 700}" text-anchor="${o.a || 'middle'}" style="font-variant-numeric:tabular-nums;${o.halo ? 'paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:' + (o.halo === 1 ? 5 : o.halo) + 'px;stroke-linejoin:round' : ''}" ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${txt}</text>`;
 const L = (x, y, s, txt, o = {}) => T(x, y, s, txt, Object.assign({ font: 'Inter', w: 500, fill: '#9fb0c2' }, o));
@@ -171,6 +174,41 @@ export function sidebar(hero, dpr, o = {}) {
   if (hero === 'liquidlight') pairH((d, k) => C5.liquidLight(st, d[1], d[2], k), { scale: 1.0, ny: 218 });
   if (hero === 'floating') pairH((d, k) => C5.floating(st, d[1], d[2], k), { scale: .98, ny: 220, nx: 44, na: 'start' });
   if (hero === 'radiatorglass') pairH((d, k) => C5.radiatorGlass(st, d[1], d[2], k), { scale: 1.0, base: 336, ny: 112, ns: 22, noName: true });
+  if (hero === 'vu') pairH((d, k) => C6.vuMeter(st, d[1], d[2], k), { base: 262, z: .3, scale: 1.12, ny: 306, ns: 28, noName: true });
+  if (hero === 'turntable') pairH((d, k) => C6.turntable(st, k ? .88 : .47, d[2], k), { scale: 1.08, base: 250, z: .9, ny: 314, ns: 26, noName: true });
+  if (hero === 'faders') { const rows = [['CPU', '62°', .62, COL.cpu, 'cpu.temp'], ['GPU', '71°', .71, COL.gpu, 'gpu.temp'], ['Load', '47%', .47, COL.load, 'cpu.load'], ['GPU%', '88%', .88, COL.load, 'gpu.load'], ['RAM', '46%', .46, COL.ram, 'ram'], ['VRAM', '59%', .59, COL.vram, 'vram'], ['Power', '118W', .5, COL.power, 'cpu.power']];
+    const f = C6.faders(st, rows.map(r => ({ pct: r[2], col: r[3], slot: r[4] }))); f.position.set(0, Y(330, .3), .3); sc.add(f);
+    rows.forEach((r, i) => { const x = 190 + (i - 3) * 45.7; s += L(x, 78, 10.5, r[0], { fill: hex(r[3]), w: 700 }) + T(x, 344, 13, r[1], {}); }); }
+  if (hero === 'speaker') pairH((d, k) => C6.speaker(st, k ? .88 : .47, d[2], k), { scale: 1.08, base: 326, z: .4, ny: 314, ns: 22, noName: true });
+  if (hero === 'reactor') pairH((d, k) => C6.reactor(st, d[1], d[2], k), { center: 196, z: .3, ny: 208, ns: 26 });
+  if (hero === 'battery') pairH((d, k) => C6.battery(st, d[1], d[2], k), { scale: 1.08, ny: 160 });
+  if (hero === 'city') { const c = C6.city(st, [42, 61, 35, 78, 50, 22, 66, 40, 31, 57, 48, 70, 25, 44, 59, 38]); c.position.set(0, Y(318, .7), .7); sc.add(c);
+    s += `<defs><filter id="ng" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>` + [['CPU 62°', 100, '#ff3d8a'], ['GPU 71°', 280, '#2fe3ff']].map(([t, x, c]) => `<g filter="url(#ng)">${T(x, 112, 30, t, { fill: c })}</g>` + T(x, 112, 30, t, { fill: c })).join('') + L(190, 344, 11.5, 'Ryzen 9 7950X · 16 cores · RTX 4080'); }
+  if (hero === 'rocket') pairH((d, k) => C6.rocket(st, d[1], k ? .88 : .47, d[2], k), { scale: 1.1, base: 310, ny: 208, nx: 40, na: 'start' });
+  if (hero === 'dial') pairH((d, k) => C6.dial(st, d[1], d[2], k), { center: 196, z: .3, ny: 250, ns: 30 });
+  if (hero === 'hourglass') pairH((d, k) => C6.hourglass(st, d[1], d[2], k), { scale: 1.08, ny: 156 });
+  if (hero === 'aquarium') pairH((d, k) => C6.aquarium(st, d[1], k ? .88 : .47, d[2], k), { scale: 1.08, base: 300, ny: 326, ns: 22, noName: true });
+  if (hero === 'crystals') pairH((d, k) => C6.crystals(st, d[1], d[2], k), { scale: 1.2, base: 300, ny: 320, ns: 24, noName: true });
+  const one = (o, y = 326, z = .3, sc0 = 1) => { o.position.set(0, Y(y, z), z); o.scale.setScalar(sc0); sc.add(o); return o; };
+  const names = L(190, 344, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  if (hero === 'cockpit') { one(C7.cockpit(st, .62, .71), 330, .3, .98); s += L(105, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(275, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(105, 268, 18, '62°', { fill: '#ffb070' }) + T(275, 268, 18, '71°', { fill: '#9fc4ff' }) + names; }
+  if (hero === 'glasscard') { pairH((d, k) => C6 && C7.glassCard(st, d[1], d[2], k), { base: 316, z: .3, scale: 1.0, ny: 226, ns: 32 }); }
+  if (hero === 'planet') { one(C7.planetHud(st, .62, .71), 316, .9, 1.0); s += L(70, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(310, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(70, 106, 26, '62°', { halo: 1 }) + T(310, 106, 26, '71°', { halo: 1 }) + names; }
+  if (hero === 'synthwave') { const rows = [['CPU', '62°', .62, 0xff2dd4], ['GPU', '71°', .71, 0x2fe3ff], ['Load', '47%', .47, 0xffe14d], ['RAM', '46%', .46, 0xff6a3d], ['Power', '118W', .5, 0xa46bff]];
+    one(C7.synthwave(st, rows.map(r => ({ pct: r[2], col: r[3] }))), 300, .6, 1.0); s += `<defs><filter id="sw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>` + rows.map((r, i) => { const x = 190 + (i - 2) * 66; return `<g filter="url(#sw)">${T(x, 336, 17, r[1], { fill: hex(r[3]) })}</g>` + T(x, 336, 17, r[1], { fill: hex(r[3]) }) + L(x, 78, 11, r[0], { fill: hex(r[3]), w: 700 }); }).join(''); }
+  if (hero === 'wood') { one(C7.woodDials(st, .62, .71), 318, .3, .98); s += L(105, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(275, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(105, 250, 20, '62°', { fill: '#2a1c0c' }) + T(275, 250, 20, '71°', { fill: '#2a1c0c' }) + names; }
+  if (hero === 'circuit') { one(C7.circuit(st, .62, .71, .6), 318, .2, 1.0); s += L(152, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(228, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(152, 227, 22, '62°', { halo: 1 }) + T(228, 227, 22, '71°', { halo: 1 }) + names; }
+  if (hero === 'military') { one(C7.military(st, .62, .71), 326, .3, 1.0); s += L(120, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(260, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(120, 112, 24, '62°', { fill: '#e6dcb4', font: 'Space Grotesk' }) + T(260, 112, 24, '71°', { fill: '#e6dcb4' }) + names; }
+  if (hero === 'sunmoon') { one(C7.sunMoon(st, .62, .71), 322, .6, 1.0); s += L(80, 300, 12.5, 'CPU · Sonne', { fill: hex(COL.cpu), w: 700 }) + L(300, 300, 12.5, 'GPU · Mond', { fill: '#9fc4ff', w: 700 }) + T(80, 324, 22, '62°', { halo: 1 }) + T(300, 324, 22, '71°', { halo: 1 }); }
+  if (hero === 'galileo') pairH((d, k) => C8.galileo(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: 1.0 });
+  if (hero === 'bubblecol') pairH((d, k) => C8.bubbleColumn(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1 });
+  if (hero === 'level') { const rows = [['CPU', '62°', .62, COL.cpu, 'cpu.temp'], ['GPU', '71°', .71, COL.gpu, 'gpu.temp'], ['Load', '47%', .47, COL.load, 'cpu.load']]; one(C8.spiritLevel(st, rows.map(r => ({ pct: r[2], col: r[3], slot: r[4] }))), 296, .3, 1.0);
+    rows.forEach((r, i) => { const y = 117 + i * 60; s += L(58, y, 11.5, r[0], { a: 'start', fill: hex(r[3]), w: 700 }) + T(322, y + 1, 14, r[1], { a: 'end' }); }); s += names; }
+  if (hero === 'vortex') pairH((d, k) => C8.vortex(st, d[1], k ? .88 : .47, d[2], k), { base: 330, ny: 200, ns: 22, noName: 1, scale: .95 });
+  if (hero === 'condenser') pairH((d, k) => C8.condenser(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1 });
+  if (hero === 'drip') pairH((d, k) => C8.dripTimer(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1 });
+  if (hero === 'cutcrystal') pairH((d, k) => C8.cutCrystal(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1, scale: .95 });
+  if (hero === 'ice') pairH((d, k) => C8.iceCylinder(st, d[1], d[2], k), { base: 330, ny: 345, ns: 22, noName: 1 });
   // ---- rows
   if (!o.heroOnly) {
   const row = (y, lab, val, unit, pct, col, sp = 1) => { const t = tubeH(st, 1.54, .066, pct, col, sp); t.position.set(X(108), Y(y, .17), .17); sc.add(t); s += L(28, y + 4.5, 12.5, lab, { a: 'start', fill: '#cfd8e2' }) + T(332, y + 6, 16, val, { a: 'end' }) + L(364, y + 6, 10.5, unit, { a: 'end' }); };

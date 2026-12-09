@@ -25,16 +25,17 @@ public sealed class BakedManifest
     public List<BText> texts { get; set; } = new();
     public List<BSlider> sliders { get; set; } = new();
     public List<BBall> balls { get; set; } = new();
+    public List<BBox> pulses { get; set; } = new();
 }
 public class BBox { public string img { get; set; } = ""; public string slot { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float w { get; set; } public float h { get; set; } }
-public sealed class BSlot : BBox { public string key { get; set; } = ""; public int steps { get; set; } = 21; public string color { get; set; } = "#ffffff"; }
+public sealed class BSlot : BBox { public string key { get; set; } = ""; public int steps { get; set; } = 21; public string color { get; set; } = "#ffffff"; public bool nobub { get; set; } public float sweep { get; set; } public float px { get; set; } public float py { get; set; } }
 public sealed class BRotor : BBox { public float cx { get; set; } public float cy { get; set; } }
 public sealed class BDigit : BBox { public string chars { get; set; } = "0123456789-"; public string place { get; set; } = "ones"; }
 public sealed class BBar : BBox { public int segments { get; set; } = 14; }
 public sealed class BPlasma { public float cx { get; set; } public float cy { get; set; } public float r { get; set; } public string slot { get; set; } = ""; public string color { get; set; } = "#ffffff"; }
 public sealed class BLava { public float cx { get; set; } public float y0 { get; set; } public float y1 { get; set; } public float r0 { get; set; } public float r1 { get; set; } public string wax { get; set; } = "#ffffff"; public string slot { get; set; } = ""; }
 public sealed class BSlider : BBox { public float dx { get; set; } public float dy { get; set; } public float phase { get; set; } }
-public sealed class BBall : BBox { public int index { get; set; } public int count { get; set; } = 4; }
+public sealed class BBall : BBox { public int index { get; set; } public int count { get; set; } = 4; public bool still { get; set; } }
 public sealed class BText { public string text { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float size { get; set; } public string font { get; set; } = ""; public int weight { get; set; } public string anchor { get; set; } = "start"; public string fill { get; set; } = "#eef3f8"; public bool halo { get; set; } public bool glow { get; set; } }
 
 public sealed class BakedParts
@@ -258,11 +259,17 @@ internal sealed class Hero3D
             using var lp = new SKPaint { FilterQuality = SKFilterQuality.High, ColorFilter = tint };
             using var glow = new SKPaint { FilterQuality = SKFilterQuality.Low, BlendMode = SKBlendMode.Plus, ColorFilter = tint, ImageFilter = SKImageFilter.CreateBlur(7 * s, 7 * s), Color = new SKColor(255, 255, 255, 90) };
             void Frame(int k, byte alpha, SKPaint p) { var src = new SKRect(0, k * fh, strip.Width, (k + 1) * fh); p.Color = p.Color.WithAlpha(alpha); c.DrawImage(strip, src, dst, p); }
+            if (sl.sweep > 0)
+            {
+                // needles: the nearest baked angle, turned the rest of the way live around the pivot
+                c.Save(); c.RotateDegrees(frac * sl.sweep / (sl.steps - 1), ox + sl.px * s, oy + sl.py * s); Frame(k0, 255, lp); c.Restore();
+                continue;
+            }
             Frame(k1 == k0 || frac < .5f ? k0 : k1, 90, glow);
             if (frac < .02f || k1 == k0) Frame(k0, 255, lp);
             else { Frame(k0, (byte)(255 * (1 - frac)), lp); Frame(k1, (byte)(255 * frac), lp); }
             // bubbles inside the liquid
-            if (f > .02)
+            if (f > .02 && !sl.nobub)
             {
                 var srcK = new SKRect(0, (frac < .5f ? k0 : k1) * fh, strip.Width, ((frac < .5f ? k0 : k1) + 1) * fh);
                 c.SaveLayer(dst, null);
@@ -354,7 +361,7 @@ internal sealed class Hero3D
         {
             int lit = (int)Math.Round(Fill(bl.slot) * bl.count);
             if (!img.TryGetValue(bl.img + (bl.index < lit ? "on" : "off"), out var im)) continue;
-            float bx = MathF.Sin(time * .7f + bl.index) * 4, by = -MathF.Sin(time * 1.3f + bl.index * 1.7f) * 3;
+            float bx = bl.still ? 0 : MathF.Sin(time * .7f + bl.index) * 4, by = bl.still ? 0 : -MathF.Sin(time * 1.3f + bl.index * 1.7f) * 3;
             c.DrawImage(im, R(bl.x + bx, bl.y + by, bl.w, bl.h), hq);
         }
 
@@ -365,6 +372,15 @@ internal sealed class Hero3D
             float speed = 1.2f + (float)Fill(ro.slot) * 7f;
             c.Save(); c.Translate(ox + ro.cx * s, oy + ro.cy * s); c.RotateDegrees(time * speed * 57.3f); c.Translate(-(ox + ro.cx * s), -(oy + ro.cy * s));
             c.DrawImage(im, R(ro.x, ro.y, ro.w, ro.h), hq); c.Restore();
+        }
+
+        // pulsing LED rings: beat gets faster and stronger with the load
+        foreach (var pu in m.pulses)
+        {
+            if (!img.TryGetValue(pu.img, out var im)) continue;
+            float load = (float)Fill(pu.slot), beat = MathF.Pow(Math.Max(0, MathF.Sin(time * (4 + load * 6) + pu.x * .1f)), 6);
+            using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.4f + .6f * beat), 0, 255)) };
+            c.DrawImage(im, R(pu.x, pu.y, pu.w, pu.h), p);
         }
 
         // glass highlights on top

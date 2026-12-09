@@ -85,6 +85,18 @@ public static class Designs
         new Design("3d-liquid-light", "Liquid Light", "liquidlight", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-floating-spheres", "Floating Spheres", "floating", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-glass-radiator", "Glass Radiator", "radiatorglass", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-vu-meter", "VU Meter", "vu", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-speaker-pulse", "Speaker Pulse", "speaker", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-battery-cells", "Battery Cells", "battery", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-crystal-cluster", "Crystal Cluster", "crystals", LiquidEffect.Glitter, "Real 3D") { Lower = "3d" },
+        new Design("3d-galileo", "Galileo Thermometer", "galileo", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-bubble-column", "Bubble Column", "bubblecol", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-spirit-level", "Spirit Level", "level", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-vortex", "Vortex", "vortex", LiquidEffect.Vortex, "Real 3D") { Lower = "3d" },
+        new Design("3d-coil-condenser", "Coil Condenser", "condenser", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-drip-timer", "Drip Timer", "drip", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-cut-crystal", "Cut Crystal", "cutcrystal", LiquidEffect.Glitter, "Real 3D") { Lower = "3d" },
+        new Design("3d-ice-cylinder", "Ice Cylinder", "ice", LiquidEffect.Fizz, "Real 3D") { Lower = "3d" },
     };
 
     public static Design Get(string? id) => All.FirstOrDefault(d => d.Id == id) ?? All[0];
