@@ -1,0 +1,50 @@
+NemeSIS Sentinel – Version 1.0.0 "First Light"
+==============================================
+
+Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
+Die Einstellungen werden als sentinel-settings.json neben der Exe gespeichert.
+
+Einstellungen öffnen: auf das Logo oben in der Sidebar klicken,
+mit der rechten Maustaste auf die Sidebar klicken oder das NemeSIS-Symbol
+im Infobereich (Tray) anklicken.
+
+Administrator: Beim ersten Start fragt Windows einmal nach, danach startet
+Sentinel ohne Abfrage als Administrator ("Always as administrator", über die
+Aufgabenplanung). Fehlen Werte, oben in der Sidebar auf
+"Start as administrator" klicken. Für alle Temperaturen den PawnIO-Treiber
+installieren (pawnio.eu).
+"Start with Windows" startet Sentinel beim Anmelden als Administrator,
+ohne UAC-Abfrage (Aufgabenplanung).
+
+Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
+
+Was drin ist
+------------
+- 108 Designs, davon 64 in echtem 3D (Glas, Wasser, Blasen, Kristall, Zylinder,
+  PC- und Server-Hardware); die 3D-Designs stehen in den Einstellungen vorne.
+  Suche und Favoriten im Design-Raster.
+- 15 Lumen-Klassiker: Tube Equalizer, Hex Crystal Tubes, Liquid Glass, Glass Tubes,
+  Hologram Pads/Towers, Isometric Core Red, Isometric Flow, Lava Lamp, Prism Gold,
+  Potion Bottles, Glass Spheres, Coolant Loop Classic, Crystal Prisms, Liquid Metal.
+- Unterteil (Lower part): Auto, Glass, RGB, 3D oder Standard.
+- Position rechts, links, oben oder unten; Leiste oben/unten mit 1-3 Reihen;
+  Breite wählbar; breite Sidebar mit 2 Spalten (CPU links, GPU rechts).
+- Sensoren: LibreHardwareMonitor + OpenHardwareMonitor (zusammengeführt),
+  optional AIDA64 oder HWiNFO; jeder Sensor einzeln schaltbar
+  (iGPU, Spannung und Mainboard anfangs aus).
+- Farben für Werte und Texte, bunt oder NemeSIS (Gold/Blau),
+  Farbe nach Temperatur (kalt blau -> heiß rot, standardmäßig an).
+- Hintergrund: 16 Farben (Standard Dark) und 9 Live-Hintergründe (Ocean, Aurora,
+  Stars, Rain, Lava, Particles, Matrix, Clouds, Sunset), die auf Last und
+  Temperatur reagieren; unter Einstellungen > Colours.
+- Rot-Warnung ab 85 °C bzw. 95 % Last (Grenzen einstellbar).
+- Überhitzungs-Alarm: CPU oder GPU 10 s lang ab 95 °C -> roter Rahmen,
+  Hinweis unten rechts und Warnton.
+- Effekte, passend zum Design (Einstellungen > Animation, einzeln oder alle
+  abschaltbar): Schwappen, Dampf/Hitze ab ca. 72 °C, Frost/Kälte unter 35 °C,
+  Funken/Volllast ab 88 % Last.
+- Ausblenden im Vollbild, Deckkraft 0-100 % (Schieberegler), immer im Vordergrund, Platz reservieren,
+  Start mit Windows. Zahnrad oben in der Sidebar öffnet die Einstellungen. Jede Einstellungsseite hat "Reset this page".
+
+Hinweis: Wer VITRA mit "Start with Windows" benutzt hat, kann die alte
+Aufgabe "VITRA by NemeSIS" in der Aufgabenplanung löschen.
