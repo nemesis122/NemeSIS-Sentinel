@@ -25,7 +25,7 @@ public sealed class GlassView : Control
     {
         try
         {
-            using Stream s = AssetLoader.Open(new Uri("avares://VITRA/Assets/nemesis-256.png"));
+            using Stream s = AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"));
             using var ms = new MemoryStream(); s.CopyTo(ms);
             return SKImage.FromEncodedData(ms.ToArray());
         }

@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace Vitra.Core;
 
-/// <summary>Everything the user can set. Saved as vitra-settings.json next to the exe (portable) or,
-/// when that folder is not writable, in %AppData%\VITRA.</summary>
+/// <summary>Everything the user can set. Saved as sentinel-settings.json next to the exe (portable) or,
+/// when that folder is not writable, in %AppData%\NemeSIS Sentinel.</summary>
 public sealed class VitraSettings
 {
     public const int MinSidebarWidth = 300, MaxSidebarWidth = 560, MinBarHeight = 160, MaxBarHeight = 300;
@@ -89,13 +89,13 @@ public sealed class VitraSettings
 
     public static string DefaultPath(string exeFolder)
     {
-        string portable = Path.Combine(exeFolder, "vitra-settings.json");
+        string portable = Path.Combine(exeFolder, "sentinel-settings.json");
         try
         {
             string probe = Path.Combine(exeFolder, ".vitra-write-test");
             File.WriteAllText(probe, ""); File.Delete(probe);
             return portable;
         }
-        catch { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VITRA", "vitra-settings.json"); }
+        catch { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NemeSIS Sentinel", "sentinel-settings.json"); }
     }
 }

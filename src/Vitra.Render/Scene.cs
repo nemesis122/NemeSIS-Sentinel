@@ -220,7 +220,7 @@ public sealed class Scene
     private void HeaderBlock(SKRect b, string clock)
     {
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
-        ink.Text("VITRA", b.Left + 40, b.Top + 25, Fonts.NumberBold, 18, Palette.Gold);
+        ink.Text("NemeSIS Sentinel", b.Left + 40, b.Top + 25, Fonts.NumberBold, 17, Palette.Gold, maxWidth: b.Width - 100);
         ink.Text(clock, b.Right, b.Top + 25, Fonts.NumberMedium, 15, pal.Label, Align.Right);
     }
 
@@ -228,7 +228,7 @@ public sealed class Scene
     {
         float cx = b.MidX;
         if (logo != null) C.DrawImage(logo, new SKRect(cx - 22, b.MidY - 44, cx + 22, b.MidY), HiQ);
-        ink.Text("VITRA", cx, b.MidY + 22, Fonts.NumberBold, 13, Palette.Gold, Align.Center);
+        ink.Text("Sentinel", cx, b.MidY + 22, Fonts.NumberBold, 13, Palette.Gold, Align.Center);
         ink.Text(clock, cx, b.MidY + 42, Fonts.NumberMedium, 13, pal.Label, Align.Center);
     }
 
@@ -252,7 +252,7 @@ public sealed class Scene
     {
         PanelAt(b.Left, b.Top, b.Width, b.Height, Palette.Gold, pal.Opacity);
         ink.Text("Temperatures are missing", b.Left + 16, b.MidY - 8, Fonts.LabelBold, 14, Palette.Gold);
-        ink.Text("Start VITRA as administrator and install PawnIO.", b.Left + 16, b.MidY + 14, Fonts.Label, 12, pal.Label, maxWidth: b.Width - 32);
+        ink.Text("Start Sentinel as administrator and install PawnIO.", b.Left + 16, b.MidY + 14, Fonts.Label, 12, pal.Label, maxWidth: b.Width - 32);
     }
 
     private void HeroShape(SKRect box, Hero h)

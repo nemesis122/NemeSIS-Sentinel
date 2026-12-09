@@ -131,12 +131,12 @@ public sealed class Controller
     {
         var menu = new NativeMenu();
         var open = new NativeMenuItem("Settings"); open.Click += (_, _) => OpenSettings();
-        var show = new NativeMenuItem("Show / hide VITRA"); show.Click += (_, _) => { if (window == null) return; if (window.IsVisible) window.Hide(); else window.Show(); };
+        var show = new NativeMenuItem("Show / hide Sentinel"); show.Click += (_, _) => { if (window == null) return; if (window.IsVisible) window.Hide(); else window.Show(); };
         var admin = new NativeMenuItem("Restart as administrator") { IsEnabled = !Platform.IsAdministrator && !demo }; admin.Click += (_, _) => { window?.Release(); Platform.RestartElevated(); };
         var exit = new NativeMenuItem("Exit"); exit.Click += (_, _) => Exit();
         menu.Items.Add(open); menu.Items.Add(show); menu.Items.Add(admin); menu.Items.Add(new NativeMenuItemSeparator()); menu.Items.Add(exit);
-        tray = new TrayIcon { ToolTipText = "VITRA by NemeSIS", Menu = menu };
-        try { tray.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://VITRA/Assets/vitra.ico"))); } catch { }
+        tray = new TrayIcon { ToolTipText = "NemeSIS Sentinel", Menu = menu };
+        try { tray.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
         tray.Clicked += (_, _) => OpenSettings();
         TrayIcon.SetIcons(Application.Current!, new TrayIcons { tray });
     }

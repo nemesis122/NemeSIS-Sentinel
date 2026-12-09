@@ -660,7 +660,7 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 		StringBuilder stringBuilder = b;
 		StringBuilder stringBuilder2 = stringBuilder;
 		StringBuilder.AppendInterpolatedStringHandler handler = new StringBuilder.AppendInterpolatedStringHandler(9, 2, stringBuilder);
-		handler.AppendLiteral("VITRA ");
+		handler.AppendLiteral("NemeSIS Sentinel ");
 		handler.AppendFormatted(typeof(WindowsSource).Assembly.GetName().Version?.ToString(3));
 		handler.AppendLiteral(" · ");
 		handler.AppendFormatted(DateTime.Now, "yyyy-MM-dd HH:mm:ss");

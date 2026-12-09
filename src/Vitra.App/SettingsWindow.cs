@@ -34,15 +34,15 @@ public sealed class SettingsWindow : Window
     {
         this.controller = controller;
         s = controller.Settings.Copy();
-        Title = "VITRA Settings";
+        Title = "NemeSIS Sentinel Settings";
         Width = 1180; Height = 800; MinWidth = 900; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Bg;
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://VITRA/Assets/vitra.ico"))); } catch { }
+        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
 
-        var logo = new Image { Width = 26, Height = 26, Source = new Bitmap(AssetLoader.Open(new Uri("avares://VITRA/Assets/nemesis-256.png"))) };
+        var logo = new Image { Width = 26, Height = 26, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
         var top = new DockPanel { Height = 50, Margin = new Thickness(18, 0) };
-        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { logo, Text("VITRA Settings", 15, Ink, FontWeight.Bold) } };
+        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { logo, Text("NemeSIS Sentinel Settings", 15, Ink, FontWeight.Bold) } };
         var version = Text($"{(controller.Demo ? "Demo · " : "")}{typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)} · {controller.SourceText}", 12, Soft);
         version.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(version, Dock.Right);
@@ -252,14 +252,14 @@ public sealed class SettingsWindow : Window
         if (screens.Length == 0) screens = new[] { ("1", 0) };
         var g = new UniformGrid { Columns = 2 };
         void Add(Control c) { c.Margin = new Thickness(0, 0, g.Children.Count % 2 == 0 ? 6 : 0, 12); if (g.Children.Count % 2 == 1) c.Margin = new Thickness(6, 0, 0, 12); g.Children.Add(c); }
-        Add(Option("Monitor", "Where VITRA is shown", Choice(screens, Math.Min(s.Screen, screens.Length - 1), v => Change(x => x.Screen = v, true))));
+        Add(Option("Monitor", "Where Sentinel is shown", Choice(screens, Math.Min(s.Screen, screens.Length - 1), v => Change(x => x.Screen = v, true))));
         if (s.Horizontal)
         {
             Add(Option("Bar height", $"{s.BarHeight} px per row", Choice(new[] { ("180", 180), ("220", 220), ("260", 260) }, s.BarHeight, v => Change(x => x.BarHeight = v, true))));
             Add(Option("Bar rows", "1–3 rows on top of each other", Choice(new[] { ("1", 1), ("2", 2), ("3", 3) }, s.BarRows, v => Change(x => x.BarRows = v, true))));
         }
         else Add(Option("Width", $"{s.SidebarWidth} px", Choice(new[] { ("320", 320), ("380", 380), ("440", 440), ("500", 500) }, s.SidebarWidth, v => Change(x => x.SidebarWidth = v, true))));
-        Add(Option("Reserve space", "Windows keep clear of VITRA. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
+        Add(Option("Reserve space", "Windows keep clear of Sentinel. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
         Add(Option("Hide in full screen", "Games and videos on this monitor", Toggle(s.HideInFullscreen, v => Change(x => x.HideInFullscreen = v))));
         Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
         Add(Option("Start with Windows", "As administrator, without a UAC prompt at login", Toggle(Platform.AutostartEnabled, v => { if (!Platform.SetAutostart(v)) Show(current); })));
@@ -281,7 +281,7 @@ public sealed class SettingsWindow : Window
         if (r == null) { p.Children.Add(Text("Reading sensors…", 14, Soft)); return p; }
         if (r.Limited)
         {
-            var warn = Text(Platform.IsAdministrator ? "Some temperatures are missing. Install the PawnIO driver (pawnio.eu) and restart VITRA." : "Temperatures need administrator rights and the PawnIO driver.", 13, GoldB);
+            var warn = Text(Platform.IsAdministrator ? "Some temperatures are missing. Install the PawnIO driver (pawnio.eu) and restart Sentinel." : "Temperatures need administrator rights and the PawnIO driver.", 13, GoldB);
             warn.TextWrapping = TextWrapping.Wrap;
             var row = new StackPanel { Spacing = 10, Children = { warn } };
             if (!Platform.IsAdministrator && !controller.Demo) { var b = new Button { Content = "Restart as administrator" }; b.Click += (_, _) => Platform.RestartElevated(); row.Children.Add(b); }
@@ -355,13 +355,13 @@ public sealed class SettingsWindow : Window
     private Control AboutPage()
     {
         var p = new StackPanel { Spacing = 14 };
-        var logo = new Image { Width = 120, Height = 120, Source = new Bitmap(AssetLoader.Open(new Uri("avares://VITRA/Assets/nemesis-256.png"))) };
-        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("VITRA", 40, GoldB, FontWeight.Bold), Text("Your hardware, in glass.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3), 13, Soft) } } } });
-        p.Children.Add(Option("Administrator", Platform.IsAdministrator ? "VITRA runs as administrator: all sensors can be read." : "Without administrator rights some temperatures are missing.",
+        var logo = new Image { Width = 120, Height = 120, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
+        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3), 13, Soft) } } } });
+        p.Children.Add(Option("Administrator", Platform.IsAdministrator ? "Sentinel runs as administrator: all sensors can be read." : "Without administrator rights some temperatures are missing.",
             Platform.IsAdministrator || controller.Demo ? Text(Platform.IsAdministrator ? "Yes" : "Demo", 14, GoldB) : Button("Restart as administrator", Platform.RestartElevated)));
         p.Children.Add(Option("Sensors", controller.SourceText + ". CPU and board temperatures need the PawnIO driver (pawnio.eu).", Text("", 1, Soft)));
         p.Children.Add(Option("Program file", Platform.ExePath, Text("", 1, Soft)));
-        p.Children.Add(Option("Exit VITRA", null, Button("Exit", controller.Exit)));
+        p.Children.Add(Option("Exit Sentinel", null, Button("Exit", controller.Exit)));
         var credits = Text("Sensor libraries: LibreHardwareMonitor (MPL-2.0), Open Hardware Monitor driverless subset (MPL-2.0). Fonts: Inter and Space Grotesk (SIL OFL 1.1).", 11, Soft);
         credits.TextWrapping = TextWrapping.Wrap;
         p.Children.Add(credits);

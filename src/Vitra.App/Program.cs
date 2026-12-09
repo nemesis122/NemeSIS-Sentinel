@@ -12,7 +12,7 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        using var mutex = new Mutex(true, "Local\\VITRA.Sidebar", out bool first);
+        using var mutex = new Mutex(true, "Local\\NemeSIS.Sentinel", out bool first);
         if (!first && args.Contains("--elevated"))
         {
             // The non-elevated copy is closing right now; wait for it.
@@ -32,8 +32,8 @@ public sealed class VitraApp : Application
     public override void Initialize()
     {
         Styles.Add(new FluentTheme());
-        RequestedThemeVariant = ThemeVariant.Dark; // VITRA is dark only.
-        Name = "VITRA";
+        RequestedThemeVariant = ThemeVariant.Dark; // Sentinel is dark only.
+        Name = "NemeSIS Sentinel";
         UseGold(this);
     }
 

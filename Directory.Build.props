@@ -10,7 +10,7 @@
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Product>VITRA</Product>
+    <Product>NemeSIS Sentinel</Product>
     <Company>NemeSIS</Company>
     <Copyright>NemeSIS</Copyright>
     <NuGetAudit>false</NuGetAudit>

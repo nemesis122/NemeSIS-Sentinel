@@ -7,9 +7,9 @@ namespace Vitra.App;
 /// <summary>Windows things: administrator rights, autostart without a UAC prompt at login, crash log.</summary>
 public static class Platform
 {
-    private const string TaskName = "VITRA by NemeSIS";
+    private const string TaskName = "NemeSIS Sentinel";
 
-    public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "VITRA.exe");
+    public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "NemeSIS Sentinel.exe");
     public static string ExeFolder => Path.GetDirectoryName(ExePath) ?? AppContext.BaseDirectory;
 
     public static bool IsAdministrator
@@ -33,7 +33,7 @@ public static class Platform
         catch (Win32Exception) { }
     }
 
-    /// <summary>Autostart as a scheduled task with highest rights: VITRA starts as administrator at
+    /// <summary>Autostart as a scheduled task with highest rights: Sentinel starts as administrator at
     /// login (so all sensors work) without a UAC prompt each time.</summary>
     public static bool AutostartEnabled => OperatingSystem.IsWindows() && Schtasks($"/Query /TN \"{TaskName}\"", false) == 0;
 
@@ -65,11 +65,11 @@ public static class Platform
         if (e == null) return;
         try
         {
-            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VITRA");
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NemeSIS Sentinel");
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, "vitra-crash.log");
             if (File.Exists(path) && new FileInfo(path).Length > 512 * 1024) File.Move(path, path + ".old", true);
-            File.AppendAllText(path, $"=== {DateTimeOffset.Now:O} · VITRA {typeof(Platform).Assembly.GetName().Version?.ToString(3)} · {kind}\n{e}\n\n");
+            File.AppendAllText(path, $"=== {DateTimeOffset.Now:O} · NemeSIS Sentinel {typeof(Platform).Assembly.GetName().Version?.ToString(3)} · {kind}\n{e}\n\n");
         }
         catch { }
     }

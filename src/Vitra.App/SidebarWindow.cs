@@ -19,14 +19,14 @@ public sealed class SidebarWindow : Window
     public SidebarWindow(VitraSettings s)
     {
         settings = s;
-        Title = "VITRA";
+        Title = "NemeSIS Sentinel";
         SystemDecorations = SystemDecorations.None;
         CanResize = false;
         ShowInTaskbar = false;
         ShowActivated = false;
         Background = Brushes.Transparent;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://VITRA/Assets/vitra.ico"))); } catch { }
+        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
         View = new GlassView(s);
         Content = View;
         ScalingChanged += (_, _) => Place();

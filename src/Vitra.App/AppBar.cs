@@ -65,7 +65,7 @@ public static class AppBar
 		};
 		if (registered.Add(hwnd))
 		{
-			d.uCallbackMessage = RegisterWindowMessage("VitraAppBar");
+			d.uCallbackMessage = RegisterWindowMessage("NemeSISSentinelAppBar");
 			SHAppBarMessage(0u, ref d);
 		}
 		d.rc = new Rect

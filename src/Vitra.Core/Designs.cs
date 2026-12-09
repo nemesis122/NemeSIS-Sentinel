@@ -3,7 +3,7 @@ namespace Vitra.Core;
 /// <summary>The effect that moves inside the liquid of a design.</summary>
 public enum LiquidEffect { Bubbles, Vortex, Jelly, Glitter, Snow, Fizz }
 
-/// <summary>One VITRA design. Every design shares the glass lower part; only the hero shape at the top
+/// <summary>One Sentinel design. Every design shares the glass lower part; only the hero shape at the top
 /// (CPU and GPU temperature) and the effect in the liquid differ.</summary>
 public sealed record Design(string Id, string Name, string Hero, LiquidEffect Effect, string Family)
 {
