@@ -1,0 +1,52 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Vitra.App;
+using Vitra.Core;
+
+// Screenshots of the real app windows (settings pages and the sidebar control), rendered headless.
+string output = Path.GetFullPath(args.FirstOrDefault() ?? "ui");
+Directory.CreateDirectory(output);
+AppBuilder.Configure<ShotApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+
+var controller = new Controller(null!, demo: true) { ReadOnlySettings = true };
+controller.ReadOnce();
+
+void Shot(Window w, string name)
+{
+    w.Show();
+    for (int i = 0; i < 6; i++) { Dispatcher.UIThread.RunJobs(); w.CaptureRenderedFrame(); }
+    using var frame = w.CaptureRenderedFrame() ?? throw new InvalidOperationException(name);
+    frame.Save(Path.Combine(output, name + ".png"));
+}
+
+var settings = new SettingsWindow(controller);
+foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Animation", "About" })
+{
+    var nav = settings.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == page));
+    nav?.Command?.Execute(null);
+    nav?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    Shot(settings, "settings-" + page.Split(' ')[0].ToLowerInvariant());
+}
+settings.Close();
+
+foreach (Edge edge in new[] { Edge.Right, Edge.Top })
+{
+    var s = controller.Settings.Copy(); s.Edge = edge; s.Animation = false;
+    var view = new GlassView(s);
+    view.Apply(s);
+    view.Update(controller.LastReadout!);
+    var win = new Window { Content = view, Width = edge == Edge.Top ? 1920 : 380, Height = edge == Edge.Top ? 220 : 1080, Background = Avalonia.Media.Brushes.Black };
+    Shot(win, "sidebar-" + edge.ToString().ToLowerInvariant());
+    win.Close();
+}
+Console.WriteLine("ok");
+
+public sealed class ShotApp : Application
+{
+    public override void Initialize() { Styles.Add(new FluentTheme()); RequestedThemeVariant = ThemeVariant.Dark; VitraApp.UseGold(this); }
+}

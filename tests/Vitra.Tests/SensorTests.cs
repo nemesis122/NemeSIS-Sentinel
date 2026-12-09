@@ -1,0 +1,124 @@
+using Vitra.Core;
+using Vitra.Render;
+using Xunit;
+
+public class SensorTests
+{
+    private static Readout Build(VitraSettings s, string profile = "amd-nvidia") => new ReadoutBuilder().Build(Profiles.Get(profile), s);
+
+    [Fact]
+    public void Defaults_are_written_only_on_the_first_start()
+    {
+        var s = new VitraSettings();
+        var r = Build(s);
+        s.SeedDefaults(r.Found.Select(f => f.Key));
+        Assert.True(s.FirstRunDone);
+        s.Sensors["cpu.load"] = false;
+        s.SeedDefaults(r.Found.Select(f => f.Key)); // a later start must not overwrite the user's choice
+        Assert.False(s.IsOn("cpu.load"));
+    }
+
+    [Fact]
+    public void Choice_stays_when_the_design_changes()
+    {
+        var s = new VitraSettings { Sensors = { ["gpu.hotspot"] = false } };
+        foreach (var d in Designs.All)
+        {
+            s.Design = d.Id;
+            Assert.DoesNotContain(Build(s).GpuRows, x => x.Key == "gpu.hotspot");
+        }
+    }
+
+    [Fact]
+    public void A_switch_only_affects_its_own_area()
+    {
+        var on = Build(new VitraSettings());
+        var s = new VitraSettings { Sensors = { ["gpu.load"] = false, ["cpu.cores"] = false } };
+        var off = Build(s);
+        Assert.Equal(on.CpuRows.Count, off.CpuRows.Count);
+        Assert.Equal(on.GpuRows.Count - 1, off.GpuRows.Count);
+        Assert.Empty(off.Cores);
+        Assert.NotNull(off.Net);
+        Assert.Equal(on.Fans.Count, off.Fans.Count);
+        Assert.Equal(on.Drives.Count, off.Drives.Count);
+    }
+
+    [Fact]
+    public void Every_switch_is_in_its_own_section()
+    {
+        var r = Build(new VitraSettings { Sensors = { ["gpu2"] = true } }, "two-gpus");
+        foreach (var f in r.Found)
+        {
+            string expected = f.Key.Split('.')[0] switch
+            {
+                "cpu" => "CPU", "gpu" => "GPU", "igpu" => "iGPU", "gpu2" => "Second GPU", "fan" => "Fans", "ram" => "Memory",
+                "drive" => "Drives", "net" => "Network", "board" => "Board", _ => "?"
+            };
+            Assert.True(expected == f.Section, $"{f.Key} is in {f.Section}");
+        }
+    }
+
+    [Fact]
+    public void Fans_at_zero_rpm_are_shown_and_second_gpu_is_off_by_default()
+    {
+        var r = Build(new VitraSettings(), "two-gpus");
+        Assert.Contains(r.Fans, f => f.Rpm == 0);
+        Assert.Empty(r.Gpu2Rows);
+        Assert.Contains(r.Found, f => f.Key == "gpu2");
+        Assert.NotEmpty(r.IgpuRows);
+        var withSecond = Build(new VitraSettings { Sensors = { ["gpu2"] = true } }, "two-gpus");
+        Assert.NotEmpty(withSecond.Gpu2Rows);
+    }
+
+    [Fact]
+    public void No_value_is_shown_twice()
+    {
+        foreach (string p in Profiles.Names)
+        {
+            var r = Build(new VitraSettings { Sensors = { ["gpu2"] = true, ["cpu.voltage"] = true } }, p);
+            var keys = r.CpuRows.Concat(r.GpuRows).Concat(r.Gpu2Rows).Concat(r.IgpuRows).Concat(r.Board).Select(x => x.Key).ToList();
+            Assert.Equal(keys.Count, keys.Distinct().Count());
+            Assert.Equal(r.Found.Count, r.Found.Select(f => f.Key).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void Board_temperatures_and_voltage_are_off_by_default()
+    {
+        var r = Build(new VitraSettings(), "many-sensors");
+        Assert.Empty(r.Board);
+        Assert.DoesNotContain(r.CpuRows, x => x.Key == "cpu.voltage");
+    }
+
+    [Fact]
+    public void Missing_temperatures_show_no_hero_and_a_notice()
+    {
+        var r = Build(new VitraSettings(), "limited");
+        Assert.Null(r.Cpu);
+        Assert.True(r.Limited);
+    }
+
+    [Fact]
+    public void Settings_survive_save_and_load()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "vitra-test-" + Guid.NewGuid() + ".json");
+        var s = new VitraSettings { Design = "geode", Edge = Edge.Bottom, BarRows = 2, Sensors = { ["net.up"] = false } };
+        s.Save(path);
+        var l = VitraSettings.Load(path);
+        Assert.Equal("geode", l.Design); Assert.Equal(Edge.Bottom, l.Edge); Assert.Equal(2, l.BarRows); Assert.False(l.IsOn("net.up"));
+        File.Delete(path);
+    }
+
+    [Fact]
+    public void Values_have_fixed_width_digits()
+    {
+        Assert.Equal(Ink.Measure("1111", Fonts.NumberBold, 18), Ink.Measure("8888", Fonts.NumberBold, 18), 3);
+    }
+
+    [Fact]
+    public void All_21_designs_exist_with_unique_ids()
+    {
+        Assert.Equal(21, Designs.All.Count);
+        Assert.Equal(21, Designs.All.Select(d => d.Id).Distinct().Count());
+    }
+}

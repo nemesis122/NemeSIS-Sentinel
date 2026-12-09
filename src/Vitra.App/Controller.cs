@@ -1,0 +1,161 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using Vitra.Core;
+using Vitra.Render;
+
+namespace Vitra.App;
+
+/// <summary>Reads the sensors once per interval on a background thread, builds the readout and hands it
+/// to the sidebar; owns the tray icon, the settings and the settings window.</summary>
+public sealed class Controller
+{
+    private readonly IClassicDesktopStyleApplicationLifetime desktop;
+    private readonly string settingsPath;
+    private readonly ISnapshotSource source;
+    private readonly SensorHold hold = new();
+    private readonly ReadoutBuilder builder = new();
+    private readonly DispatcherTimer timer = new();
+    private readonly bool demo;
+    private VitraSettings settings;
+    private SidebarWindow? window;
+    private SettingsWindow? settingsWindow;
+    private TrayIcon? tray;
+    private bool reading;
+
+    public Snapshot? Last { get; private set; }
+    public Readout? LastReadout { get; private set; }
+    public string SettingsPath => settingsPath;
+    public bool Demo => demo;
+    public string SourceText => source is WindowsSource ws && ws.Paused ? "AIDA64 / HWiNFO (LHM and OHM paused)" : "LibreHardwareMonitor + OpenHardwareMonitor";
+
+    public Controller(IClassicDesktopStyleApplicationLifetime desktop, bool demo)
+    {
+        this.desktop = desktop;
+        this.demo = demo || !OperatingSystem.IsWindows();
+        settingsPath = VitraSettings.DefaultPath(Platform.ExeFolder);
+        settings = VitraSettings.Load(settingsPath);
+        source = this.demo ? new DemoProfileSource() : new WindowsSource(Platform.IsAdministrator, () => settings.SensorSource);
+    }
+
+    public void Start()
+    {
+        CreateTray();
+        window = new SidebarWindow(settings);
+        window.View.SettingsRequested += OpenSettings;
+        window.Apply(settings);
+        window.Show();
+        timer.Tick += (_, _) => Tick();
+        timer.Interval = TimeSpan.FromMilliseconds(settings.IntervalMs);
+        timer.Start();
+        Tick();
+        if (!settings.FirstRunDone) DispatcherTimer.RunOnce(OpenSettings, TimeSpan.FromSeconds(2));
+    }
+
+    private async void Tick()
+    {
+        if (reading) return;
+        reading = true;
+        try
+        {
+            window?.CheckFullscreen();
+            bool shown = window?.IsVisible == true && window.View.Resting == false;
+            var interval = TimeSpan.FromMilliseconds(shown ? settings.IntervalMs : Math.Max(settings.IntervalMs, 5000));
+            if (timer.Interval != interval) timer.Interval = interval;
+            Snapshot snap = await Task.Run(source.Read);
+            snap = hold.Apply(snap);
+            Last = snap;
+            int knownBefore = settings.KnownFans.Count;
+            bool firstRun = !settings.FirstRunDone;
+            Readout r = builder.Build(snap, settings);
+            if (firstRun)
+            {
+                // Defaults are written once, on the very first start; later the user's choice always stays.
+                settings.SeedDefaults(r.Found.Select(f => f.Key));
+                r = builder.Build(snap, settings);
+                Save();
+            }
+            else if (settings.KnownFans.Count != knownBefore) Save();
+            LastReadout = r;
+            window?.View.Update(r);
+            settingsWindow?.Refresh(r);
+        }
+        catch (Exception e) { Platform.Log(e, "tick"); }
+        finally { reading = false; }
+    }
+
+    public VitraSettings Settings => settings;
+
+    /// <summary>One reading without windows or tray (for the screenshot tool).</summary>
+    public void ReadOnce()
+    {
+        Snapshot snap = hold.Apply(source.Read());
+        Last = snap;
+        LastReadout = builder.Build(snap, settings);
+        settings.SeedDefaults(LastReadout.Found.Select(f => f.Key));
+        LastReadout = builder.Build(snap, settings);
+    }
+
+    /// <summary>Settings changes made by the screenshot tool are not written to disk.</summary>
+    public bool ReadOnlySettings { get; set; }
+
+    /// <summary>Called by the settings window after every change.</summary>
+    public void Apply(VitraSettings s)
+    {
+        s.Clamp();
+        settings = s;
+        Save();
+        window?.Apply(s);
+        if (Last != null) { LastReadout = builder.Build(Last, s); window?.View.Update(LastReadout); }
+        timer.Interval = TimeSpan.FromMilliseconds(s.IntervalMs);
+    }
+
+    public void Save()
+    {
+        if (ReadOnlySettings) return;
+        try { settings.Save(settingsPath); } catch (Exception e) { Platform.Log(e, "save settings"); }
+    }
+
+    public void OpenSettings()
+    {
+        if (settingsWindow != null) { settingsWindow.Activate(); return; }
+        settingsWindow = new SettingsWindow(this);
+        settingsWindow.Closed += (_, _) => settingsWindow = null;
+        settingsWindow.Show();
+        if (LastReadout != null) settingsWindow.Refresh(LastReadout);
+    }
+
+    private void CreateTray()
+    {
+        var menu = new NativeMenu();
+        var open = new NativeMenuItem("Settings"); open.Click += (_, _) => OpenSettings();
+        var show = new NativeMenuItem("Show / hide VITRA"); show.Click += (_, _) => { if (window == null) return; if (window.IsVisible) window.Hide(); else window.Show(); };
+        var admin = new NativeMenuItem("Restart as administrator") { IsEnabled = !Platform.IsAdministrator && !demo }; admin.Click += (_, _) => { window?.Release(); Platform.RestartElevated(); };
+        var exit = new NativeMenuItem("Exit"); exit.Click += (_, _) => Exit();
+        menu.Items.Add(open); menu.Items.Add(show); menu.Items.Add(admin); menu.Items.Add(new NativeMenuItemSeparator()); menu.Items.Add(exit);
+        tray = new TrayIcon { ToolTipText = "VITRA by NemeSIS", Menu = menu };
+        try { tray.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://VITRA/Assets/vitra.ico"))); } catch { }
+        tray.Clicked += (_, _) => OpenSettings();
+        TrayIcon.SetIcons(Application.Current!, new TrayIcons { tray });
+    }
+
+    public void Exit()
+    {
+        timer.Stop();
+        Save();
+        window?.Release();
+        tray?.Dispose();
+        source.Dispose();
+        desktop.Shutdown();
+    }
+
+    /// <summary>The demo PC (for --demo and for running on systems other than Windows).</summary>
+    private sealed class DemoProfileSource : ISnapshotSource
+    {
+        private int tick;
+        public Snapshot Read() => Profiles.Get("amd-nvidia", tick++) with { Time = DateTime.Now };
+        public void Dispose() { }
+    }
+}

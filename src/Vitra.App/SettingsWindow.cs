@@ -1,0 +1,372 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using SkiaSharp;
+using Vitra.Core;
+using Vitra.Render;
+using Design = Vitra.Core.Design;
+using TextBox = Avalonia.Controls.TextBox;
+
+namespace Vitra.App;
+
+/// <summary>The settings window: its own window (not in the taskbar list of open programs of the
+/// sidebar), a menu on the left, one page at a time, and a reset button on every page.</summary>
+public sealed class SettingsWindow : Window
+{
+    private static readonly IBrush Bg = Brush("#080B0F"), Card = Brush("#0D1217"), Edge = Brush("#1C232B"), Soft = Brush("#9AA6B2"),
+        Ink = Brush("#E8EDF2"), GoldB = Brush("#E8B44A"), NavOn = Brush("#151C24");
+
+    private readonly Controller controller;
+    private VitraSettings s;
+    private readonly ContentControl page = new();
+    private readonly StackPanel nav = new() { Spacing = 4 };
+    private string current = "Designs";
+    private readonly Dictionary<string, TextBlock> live = new();
+    private string search = "";
+    private bool favouritesOnly;
+    private static readonly Dictionary<string, Bitmap> thumbs = new();
+
+    public SettingsWindow(Controller controller)
+    {
+        this.controller = controller;
+        s = controller.Settings.Copy();
+        Title = "VITRA Settings";
+        Width = 1180; Height = 800; MinWidth = 900; MinHeight = 600;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Background = Bg;
+        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://VITRA/Assets/vitra.ico"))); } catch { }
+
+        var logo = new Image { Width = 26, Height = 26, Source = new Bitmap(AssetLoader.Open(new Uri("avares://VITRA/Assets/nemesis-256.png"))) };
+        var top = new DockPanel { Height = 50, Margin = new Thickness(18, 0) };
+        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { logo, Text("VITRA Settings", 15, Ink, FontWeight.Bold) } };
+        var version = Text($"{(controller.Demo ? "Demo · " : "")}{typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)} · {controller.SourceText}", 12, Soft);
+        version.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(version, Dock.Right);
+        top.Children.Add(version); top.Children.Add(title);
+
+        var side = new DockPanel { Width = 220 };
+        var footer = Text($"Settings file\n{controller.SettingsPath}", 11, Soft); footer.TextWrapping = TextWrapping.Wrap; footer.Margin = new Thickness(14, 10);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        side.Children.Add(footer);
+        side.Children.Add(new Border { Padding = new Thickness(12, 16), Child = nav });
+
+        var body = new DockPanel();
+        DockPanel.SetDock(side, Dock.Left);
+        body.Children.Add(new Border { BorderBrush = Edge, BorderThickness = new Thickness(0, 0, 1, 0), Child = side, [DockPanel.DockProperty] = Dock.Left });
+        body.Children.Add(new ScrollViewer { Content = new Border { Padding = new Thickness(26, 22), Child = page }, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+
+        var root = new DockPanel();
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(new Border { BorderBrush = Edge, BorderThickness = new Thickness(0, 0, 0, 1), Child = top, [DockPanel.DockProperty] = Dock.Top });
+        root.Children.Add(body);
+        Content = root;
+        Show("Designs");
+    }
+
+    // ---------------------------------------------------------------- helpers
+    private static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex));
+    private static TextBlock Text(string t, double size, IBrush fg, FontWeight w = FontWeight.Normal) => new() { Text = t, FontSize = size, Foreground = fg, FontWeight = w };
+
+    private void Change(Action<VitraSettings> edit, bool rebuild = false)
+    {
+        edit(s);
+        controller.Apply(s.Copy());
+        if (rebuild) Show(current);
+    }
+
+    private Border Box(Control child, double pad = 14) => new() { Background = Card, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(pad), Child = child };
+
+    private Control Option(string title, string? hint, Control right)
+    {
+        var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { Text(title, 14, Ink) } };
+        if (hint != null) { var h = Text(hint, 12, Soft); h.TextWrapping = TextWrapping.Wrap; text.Children.Add(h); }
+        right.VerticalAlignment = VerticalAlignment.Center;
+        var d = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(right, Dock.Right); d.Children.Add(right); d.Children.Add(text);
+        return Box(d);
+    }
+
+    private ToggleSwitch Toggle(bool on, Action<bool> set)
+    {
+        var t = new ToggleSwitch { IsChecked = on, OnContent = "", OffContent = "", MinWidth = 0 };
+        t.IsCheckedChanged += (_, _) => set(t.IsChecked == true);
+        return t;
+    }
+
+    private StackPanel Choice<T>(IEnumerable<(string Label, T Value)> items, T selected, Action<T> pick)
+    {
+        var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (var (label, value) in items)
+        {
+            bool on = EqualityComparer<T>.Default.Equals(value, selected);
+            var b = new Button { Content = label, Padding = new Thickness(12, 7), CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, BorderThickness = new Thickness(1), BorderBrush = on ? GoldB : Brush("#2A323C"), Foreground = on ? GoldB : Ink };
+            b.Click += (_, _) => pick(value);
+            p.Children.Add(b);
+        }
+        return p;
+    }
+
+    private Control Heading(string title, string? sub, Action? reset)
+    {
+        var left = new StackPanel { Spacing = 4, Children = { Text(title, 22, Ink, FontWeight.SemiBold) } };
+        if (sub != null) { var t = Text(sub, 13, Soft); t.TextWrapping = TextWrapping.Wrap; left.Children.Add(t); }
+        var d = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        if (reset != null)
+        {
+            var b = new Button { Content = "Reset this page", Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10), VerticalAlignment = VerticalAlignment.Top };
+            b.Click += (_, _) => reset();
+            DockPanel.SetDock(b, Dock.Right); d.Children.Add(b);
+        }
+        d.Children.Add(left);
+        return d;
+    }
+
+    private void Show(string name)
+    {
+        current = name;
+        nav.Children.Clear();
+        foreach (string n in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Animation", "About" })
+        {
+            bool on = n == name;
+            var dotc = new Border { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center, CornerRadius = new CornerRadius(4), Background = on ? GoldB : Brush("#2A323C") };
+            var b = new Button
+            {
+                Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { dotc, Text(n, 14, on ? Ink : Soft) } },
+                VerticalContentAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Height = 42, Padding = new Thickness(14, 0),
+                Background = on ? NavOn : Brushes.Transparent, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0)
+            };
+            b.Click += (_, _) => Show(n);
+            nav.Children.Add(b);
+        }
+        live.Clear();
+        page.Content = name switch
+        {
+            "Designs" => DesignsPage(),
+            "Position & Layout" => PositionPage(),
+            "Sensors" => SensorsPage(),
+            "Colours" => ColoursPage(),
+            "Animation" => AnimationPage(),
+            _ => AboutPage(),
+        };
+    }
+
+    // ---------------------------------------------------------------- Designs
+    private Control DesignsPage()
+    {
+        var panel = new StackPanel { Spacing = 16 };
+        var box = new TextBox { Text = search, Watermark = "Search designs…", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
+        var fav = new ToggleButton { Content = "★ Favourites", IsChecked = favouritesOnly, Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) };
+        var reset = new Button { Content = "Reset this page", Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) };
+        var bar = new DockPanel { LastChildFill = true };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 0, 0, 0), Children = { fav, reset } };
+        DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right); bar.Children.Add(box);
+        var grid = new WrapPanel { Orientation = Orientation.Horizontal };
+        void Fill()
+        {
+            grid.Children.Clear();
+            foreach (Design d in Designs.All.Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
+                grid.Children.Add(DesignCard(d));
+        }
+        box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
+        fav.IsCheckedChanged += (_, _) => { favouritesOnly = fav.IsChecked == true; Fill(); };
+        reset.Click += (_, _) => Change(v => { v.Design = Designs.All[0].Id; v.GlassLowerPart = true; v.Colourful = true; }, true);
+        Fill();
+        panel.Children.Add(bar);
+        panel.Children.Add(grid);
+        var opts = new UniformGrid { Columns = 2 };
+        opts.Children.Add(Pad(Option("Lower part", "Glass panels for details, cores, fans, RAM, drives and network", Choice(new[] { ("Glass", true), ("Standard", false) }, s.GlassLowerPart, v => Change(x => x.GlassLowerPart = v, true))), 0, 6));
+        opts.Children.Add(Pad(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })), 6, 0));
+        panel.Children.Add(opts);
+        return panel;
+    }
+
+    private static Control Pad(Control c, double right, double left) { c.Margin = new Thickness(left, 0, right, 0); return c; }
+
+    private Control DesignCard(Design d)
+    {
+        bool selected = s.Design == d.Id, star = s.Favourites.Contains(d.Id);
+        var img = new Image { Width = 172, Height = 290, Stretch = Stretch.UniformToFill, Source = Thumb(d) };
+        var starBtn = new Button { Content = "★", Foreground = star ? Brush("#FFC940") : Brush("#3A434E"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 0), FontSize = 16 };
+        starBtn.Click += (_, e) => { e.Handled = true; Change(v => { if (!v.Favourites.Remove(d.Id)) v.Favourites.Add(d.Id); }, true); };
+        var name = new DockPanel { Margin = new Thickness(10, 8, 6, 8) };
+        DockPanel.SetDock(starBtn, Dock.Right); name.Children.Add(starBtn); name.Children.Add(Text(d.Name, 13, Ink));
+        var content = new StackPanel { Children = { new Border { ClipToBounds = true, CornerRadius = new CornerRadius(12, 12, 0, 0), Child = img }, name } };
+        var card = new Button
+        {
+            Content = content, Padding = new Thickness(0), Margin = new Thickness(0, 0, 12, 12), Background = Card, CornerRadius = new CornerRadius(12),
+            BorderBrush = selected ? GoldB : Edge, BorderThickness = new Thickness(selected ? 2 : 1)
+        };
+        ToolTip.SetTip(card, d.Family);
+        card.Click += (_, _) => Change(v => v.Design = d.Id, true);
+        return card;
+    }
+
+    private Bitmap Thumb(Design d)
+    {
+        string key = d.Id + (s.Colourful ? "c" : "n") + (s.GlassLowerPart ? "g" : "s");
+        if (thumbs.TryGetValue(key, out var b)) return b;
+        var set = s.Copy(); set.Design = d.Id; set.Edge = Vitra.Core.Edge.Right; set.Animation = false;
+        var rb = new ReadoutBuilder();
+        Readout r = rb.Build(Profiles.Get("amd-nvidia"), set);
+        using var surface = SKSurface.Create(new SKImageInfo(344, 580));
+        surface.Canvas.Scale(344f / 380f);
+        new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, 1080, "21:47");
+        using var img = surface.Snapshot();
+        using var data = img.Encode(SKEncodedImageFormat.Png, 90);
+        var bmp = new Bitmap(new MemoryStream(data.ToArray()));
+        thumbs[key] = bmp;
+        return bmp;
+    }
+
+    // ---------------------------------------------------------------- Position
+    private Control PositionPage()
+    {
+        var p = new StackPanel { Spacing = 12 };
+        p.Children.Add(Heading("Position & Layout", "Every design works in all four positions. Top and bottom show a bar with 1–3 rows.", () => Change(v => v.ResetPosition(), true)));
+        var edges = new UniformGrid { Columns = 4 };
+        foreach (var (label, e) in new[] { ("Right", Vitra.Core.Edge.Right), ("Left", Vitra.Core.Edge.Left), ("Top", Vitra.Core.Edge.Top), ("Bottom", Vitra.Core.Edge.Bottom) })
+        {
+            bool on = s.Edge == e;
+            var screen = new Border { Height = 96, CornerRadius = new CornerRadius(8), Background = Brush("#121822"), BorderBrush = Brush("#222A33"), BorderThickness = new Thickness(1) };
+            var mark = new Border { Background = GoldB, CornerRadius = new CornerRadius(3), Opacity = 0.85 };
+            switch (e)
+            {
+                case Vitra.Core.Edge.Right: mark.Width = 34; mark.HorizontalAlignment = HorizontalAlignment.Right; break;
+                case Vitra.Core.Edge.Left: mark.Width = 34; mark.HorizontalAlignment = HorizontalAlignment.Left; break;
+                case Vitra.Core.Edge.Top: mark.Height = 20; mark.VerticalAlignment = VerticalAlignment.Top; break;
+                default: mark.Height = 20; mark.VerticalAlignment = VerticalAlignment.Bottom; break;
+            }
+            screen.Child = mark;
+            var b = new Button { Content = new StackPanel { Spacing = 8, Children = { screen, Text(label, 14, Ink) } }, Padding = new Thickness(12), Margin = new Thickness(0, 0, 12, 0),
+                HorizontalAlignment = HorizontalAlignment.Stretch, Background = Card, CornerRadius = new CornerRadius(12), BorderBrush = on ? GoldB : Edge, BorderThickness = new Thickness(on ? 2 : 1) };
+            b.Click += (_, _) => Change(v => v.Edge = e, true);
+            edges.Children.Add(b);
+        }
+        p.Children.Add(edges);
+        var screens = Screens.All.Select((sc, i) => ($"{i + 1} · {sc.Bounds.Width}×{sc.Bounds.Height}", i)).ToArray();
+        if (screens.Length == 0) screens = new[] { ("1", 0) };
+        var g = new UniformGrid { Columns = 2 };
+        void Add(Control c) { c.Margin = new Thickness(0, 0, g.Children.Count % 2 == 0 ? 6 : 0, 12); if (g.Children.Count % 2 == 1) c.Margin = new Thickness(6, 0, 0, 12); g.Children.Add(c); }
+        Add(Option("Monitor", "Where VITRA is shown", Choice(screens, Math.Min(s.Screen, screens.Length - 1), v => Change(x => x.Screen = v, true))));
+        if (s.Horizontal)
+        {
+            Add(Option("Bar height", $"{s.BarHeight} px per row", Choice(new[] { ("180", 180), ("220", 220), ("260", 260) }, s.BarHeight, v => Change(x => x.BarHeight = v, true))));
+            Add(Option("Bar rows", "1–3 rows on top of each other", Choice(new[] { ("1", 1), ("2", 2), ("3", 3) }, s.BarRows, v => Change(x => x.BarRows = v, true))));
+        }
+        else Add(Option("Width", $"{s.SidebarWidth} px", Choice(new[] { ("320", 320), ("380", 380), ("440", 440), ("500", 500) }, s.SidebarWidth, v => Change(x => x.SidebarWidth = v, true))));
+        Add(Option("Reserve space", "Windows keep clear of VITRA. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
+        Add(Option("Hide in full screen", "Games and videos on this monitor", Toggle(s.HideInFullscreen, v => Change(x => x.HideInFullscreen = v))));
+        Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
+        Add(Option("Start with Windows", "As administrator, without a UAC prompt at login", Toggle(Platform.AutostartEnabled, v => { if (!Platform.SetAutostart(v)) Show(current); })));
+        Add(Option("Opacity", "Background of the sidebar", Choice(new[] { ("70%", 70), ("85%", 85), ("100%", 100) }, s.Opacity, v => Change(x => x.Opacity = v, true))));
+        p.Children.Add(g);
+        return p;
+    }
+
+    // ---------------------------------------------------------------- Sensors
+    private Control SensorsPage()
+    {
+        var p = new StackPanel { Spacing = 12 };
+        p.Children.Add(Heading("Sensors · " + Designs.Get(s.Design).Name,
+            "All sensors found on this PC, sorted by area. Each switch only affects its own area. Your choice stays when you change the design.",
+            () => Change(v => { v.ResetSensors(); if (controller.LastReadout != null) v.SeedDefaults(controller.LastReadout.Found.Select(f => f.Key)); }, true)));
+        p.Children.Add(Option("Sensor source", "Auto uses AIDA64 or HWiNFO when they run (LHM and OHM then pause), otherwise the built-in LibreHardwareMonitor + OpenHardwareMonitor.",
+            Choice(new[] { ("Auto", SensorSource.Auto), ("Built-in", SensorSource.Builtin), ("AIDA64", SensorSource.Aida64), ("HWiNFO", SensorSource.HwInfo) }, s.SensorSource, v => Change(x => x.SensorSource = v, true))));
+        Readout? r = controller.LastReadout;
+        if (r == null) { p.Children.Add(Text("Reading sensors…", 14, Soft)); return p; }
+        if (r.Limited)
+        {
+            var warn = Text(Platform.IsAdministrator ? "Some temperatures are missing. Install the PawnIO driver (pawnio.eu) and restart VITRA." : "Temperatures need administrator rights and the PawnIO driver.", 13, GoldB);
+            warn.TextWrapping = TextWrapping.Wrap;
+            var row = new StackPanel { Spacing = 10, Children = { warn } };
+            if (!Platform.IsAdministrator && !controller.Demo) { var b = new Button { Content = "Restart as administrator" }; b.Click += (_, _) => Platform.RestartElevated(); row.Children.Add(b); }
+            p.Children.Add(Box(row));
+        }
+        var cols = new UniformGrid { Columns = 3 };
+        foreach (string section in SensorCatalog.Sections)
+        {
+            var items = r.Found.Where(f => f.Section == section).ToList();
+            if (items.Count == 0) continue;
+            var list = new StackPanel { Spacing = 2, Children = { Text(section == "iGPU" ? "iGPU" : section.ToUpperInvariant(), 12, GoldB, FontWeight.Bold) } };
+            foreach (SensorSwitch f in items)
+            {
+                var value = Text(f.Live, 13, Ink); value.MinWidth = 70; value.TextAlignment = TextAlignment.Right; live[f.Key] = value;
+                var name = Text(f.Label, 13, s.IsOn(f.Key) ? Ink : Soft); name.TextTrimming = TextTrimming.CharacterEllipsis; name.VerticalAlignment = VerticalAlignment.Center;
+                var t = Toggle(s.IsOn(f.Key), v => Change(x => x.Sensors[f.Key] = v));
+                var row = new DockPanel { Height = 30 };
+                DockPanel.SetDock(t, Dock.Left); DockPanel.SetDock(value, Dock.Right); value.VerticalAlignment = VerticalAlignment.Center;
+                row.Children.Add(t); row.Children.Add(value); row.Children.Add(name);
+                list.Children.Add(row);
+            }
+            cols.Children.Add(new Border { Margin = new Thickness(0, 0, 12, 12), Child = Box(list) });
+        }
+        p.Children.Add(cols);
+        return p;
+    }
+
+    public void Refresh(Readout r)
+    {
+        if (current != "Sensors") return;
+        foreach (SensorSwitch f in r.Found) if (live.TryGetValue(f.Key, out var t)) t.Text = f.Live;
+    }
+
+    // ---------------------------------------------------------------- Colours
+    private Control ColoursPage()
+    {
+        var p = new StackPanel { Spacing = 12 };
+        p.Children.Add(Heading("Colours", "Colours for values and labels apply in every design, also to drives, network and fans. No ranking: everything is equally important.", () => { thumbs.Clear(); Change(v => v.ResetColours(), true); }));
+        string[] presets = { "#EEF3F8", "#FFFFFF", "#E8B44A", "#5FD4FF", "#2FE39B", "#FF7A3D", "#C26BFF", "#9FB0C2" };
+        Control Swatches(string selected, Action<string> pick)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            foreach (string c in presets)
+            {
+                var b = new Button { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = Brush(c), BorderBrush = string.Equals(c, selected, StringComparison.OrdinalIgnoreCase) ? Ink : Brushes.Transparent, BorderThickness = new Thickness(2) };
+                b.Click += (_, _) => pick(c);
+                row.Children.Add(b);
+            }
+            var hex = new TextBox { Text = selected, Width = 100 };
+            hex.LostFocus += (_, _) => { if (Color.TryParse(hex.Text, out _)) pick(hex.Text!); };
+            row.Children.Add(hex);
+            return row;
+        }
+        p.Children.Add(Option("Values", null, Swatches(s.ValueColour, c => { thumbs.Clear(); Change(v => v.ValueColour = c, true); })));
+        p.Children.Add(Option("Labels", null, Swatches(s.LabelColour, c => { thumbs.Clear(); Change(v => v.LabelColour = c, true); })));
+        p.Children.Add(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })));
+        return p;
+    }
+
+    // ---------------------------------------------------------------- Animation
+    private Control AnimationPage()
+    {
+        var p = new StackPanel { Spacing = 12 };
+        p.Children.Add(Heading("Animation", "Bubbles, waves, glitter and flowing network pipes. The animation rests while a game or video fills the monitor.", () => Change(v => { v.Animation = true; v.IntervalMs = 1000; }, true)));
+        p.Children.Add(Option("Animation", null, Toggle(s.Animation, v => Change(x => x.Animation = v))));
+        p.Children.Add(Option("Sensor update", "How often the values are read", Choice(new[] { ("0.5 s", 500), ("1 s", 1000), ("2 s", 2000) }, s.IntervalMs, v => Change(x => x.IntervalMs = v, true))));
+        return p;
+    }
+
+    // ---------------------------------------------------------------- About
+    private Control AboutPage()
+    {
+        var p = new StackPanel { Spacing = 14 };
+        var logo = new Image { Width = 120, Height = 120, Source = new Bitmap(AssetLoader.Open(new Uri("avares://VITRA/Assets/nemesis-256.png"))) };
+        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("VITRA", 40, GoldB, FontWeight.Bold), Text("Your hardware, in glass.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3), 13, Soft) } } } });
+        p.Children.Add(Option("Administrator", Platform.IsAdministrator ? "VITRA runs as administrator: all sensors can be read." : "Without administrator rights some temperatures are missing.",
+            Platform.IsAdministrator || controller.Demo ? Text(Platform.IsAdministrator ? "Yes" : "Demo", 14, GoldB) : Button("Restart as administrator", Platform.RestartElevated)));
+        p.Children.Add(Option("Sensors", controller.SourceText + ". CPU and board temperatures need the PawnIO driver (pawnio.eu).", Text("", 1, Soft)));
+        p.Children.Add(Option("Program file", Platform.ExePath, Text("", 1, Soft)));
+        p.Children.Add(Option("Exit VITRA", null, Button("Exit", controller.Exit)));
+        var credits = Text("Sensor libraries: LibreHardwareMonitor (MPL-2.0), Open Hardware Monitor driverless subset (MPL-2.0). Fonts: Inter and Space Grotesk (SIL OFL 1.1).", 11, Soft);
+        credits.TextWrapping = TextWrapping.Wrap;
+        p.Children.Add(credits);
+        return p;
+    }
+
+    private static Button Button(string label, Action click) { var b = new Button { Content = label, Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) }; b.Click += (_, _) => click(); return b; }
+}
