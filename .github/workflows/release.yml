@@ -1,0 +1,70 @@
+name: Build and publish release
+
+# Push a tag v<Version> (Version from Directory.Build.props) and GitHub tests, builds and publishes
+# NemeSIS Sentinel on its own: exe + zip, title and notes from the release folder.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sentinel-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Read version and release name
+        id: v
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "Tag $env:GITHUB_REF_NAME does not match version $v" }
+          $name = (Get-Content release/name.txt -Raw).Trim()
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "name=$name" >> $env:GITHUB_OUTPUT
+          "zip=NemeSIS-Sentinel-$v-$($name -replace ' ', '-').zip" >> $env:GITHUB_OUTPUT
+
+      - name: Unit tests
+        run: dotnet test tests/Vitra.Tests -c Release
+
+      - name: Layout check (all designs)
+        run: dotnet run --project tools/Vitra.Shots -c Release -- shots
+
+      - name: Build exe
+        run: dotnet publish src/Vitra.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $dir = "out/NemeSIS Sentinel"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item publish/Sentinel.exe "$dir/NemeSIS Sentinel.exe"
+          Copy-Item "release/LIES MICH.txt" $dir
+          Copy-Item -Recurse licenses "$dir/licenses"
+          Compress-Archive -Path $dir -DestinationPath "out/${{ steps.v.outputs.zip }}" -CompressionLevel Optimal
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ steps.v.outputs.version }}"
+          $zip = "out/${{ steps.v.outputs.zip }}"
+          $title = "NemeSIS Sentinel Sidebar ${{ steps.v.outputs.version }} – ${{ steps.v.outputs.name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --title $title --notes-file release/notes.md --target $env:GITHUB_SHA
+          }
