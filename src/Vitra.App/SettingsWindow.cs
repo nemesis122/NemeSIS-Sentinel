@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using SkiaSharp;
 using Vitra.Core;
 using Vitra.Render;
@@ -170,7 +171,7 @@ public sealed class SettingsWindow : Window
         void Fill()
         {
             grid.Children.Clear();
-            foreach (Design d in Designs.All.OrderBy(d => d.Is3D() ? 0 : d.IsLumen() ? 1 : 2).Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
+            foreach (Design d in Designs.All.OrderBy(d => d.Is3D() ? 0 : d.IsOriginal() ? 1 : d.IsLumen() ? 2 : 3).Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
                 grid.Children.Add(DesignCard(d));
         }
         box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
@@ -294,9 +295,10 @@ public sealed class SettingsWindow : Window
             Choice(new[] { ("Auto", SensorSource.Auto), ("Built-in", SensorSource.Builtin), ("AIDA64", SensorSource.Aida64), ("HWiNFO", SensorSource.HwInfo) }, s.SensorSource, v => Change(x => x.SensorSource = v, true))));
         Readout? r = controller.LastReadout;
         if (r == null) { p.Children.Add(Text("Reading sensors…", 14, Soft)); return p; }
+        if (!controller.Demo && !PawnIo.Installed) p.Children.Add(PawnIoOption());
         if (r.Limited)
         {
-            var warn = Text(Platform.IsAdministrator ? "Some temperatures are missing. Install the PawnIO driver (pawnio.eu) and restart Sentinel." : "Temperatures need administrator rights and the PawnIO driver.", 13, GoldB);
+            var warn = Text(Platform.IsAdministrator ? "Some temperatures are missing. Install the PawnIO driver above – Sentinel restarts by itself." : "Temperatures need administrator rights and the PawnIO driver.", 13, GoldB);
             warn.TextWrapping = TextWrapping.Wrap;
             var row = new StackPanel { Spacing = 10, Children = { warn } };
             if (!Platform.IsAdministrator && !controller.Demo) { var b = new Button { Content = "Restart as administrator" }; b.Click += (_, _) => Platform.RestartElevated(); row.Children.Add(b); }
@@ -410,14 +412,29 @@ public sealed class SettingsWindow : Window
     private Control AnimationPage()
     {
         var p = new StackPanel { Spacing = 12 };
-        p.Children.Add(Heading("Animation", "Bubbles, waves, glitter and flowing network pipes. The animation rests while a game or video fills the monitor.", () => Change(v => { var d = new VitraSettings(); v.Animation = true; v.IntervalMs = 1000; v.FxSlosh = d.FxSlosh; v.FxSteam = d.FxSteam; v.FxFrost = d.FxFrost; v.FxSparks = d.FxSparks; }, true)));
+        p.Children.Add(Heading("Animation", "Bubbles, waves, glitter and flowing network pipes. The animation rests while a game or video fills the monitor.", () => Change(v => { var d = new VitraSettings(); v.Animation = true; v.IntervalMs = 1000; v.FxSlosh = d.FxSlosh; v.FxSteam = d.FxSteam; v.FxFrost = d.FxFrost; v.FxSparks = d.FxSparks; v.FxHeroMotion = d.FxHeroMotion; v.SmartEffects = d.SmartEffects; v.SmartPhysics = d.SmartPhysics; v.SmartPulse = d.SmartPulse; v.SmartInk = d.SmartInk; v.SmartFreeze = d.SmartFreeze; v.SmartBoilOver = d.SmartBoilOver; v.SmartBootFill = d.SmartBootFill; v.SmartDownload = d.SmartDownload; v.SmartShimmer = d.SmartShimmer; v.SmartCaustics = d.SmartCaustics; v.SmartBubbles = d.SmartBubbles; }, true)));
         p.Children.Add(Option("Animation", null, Toggle(s.Animation, v => Change(x => x.Animation = v))));
-        bool all = s.FxSlosh && s.FxSteam && s.FxFrost && s.FxSparks, none = !s.FxSlosh && !s.FxSteam && !s.FxFrost && !s.FxSparks;
-        p.Children.Add(Option("Effects", all ? "All effects on" : none ? "All effects off" : "Some effects on – set each one below", Toggle(!none, v => Change(x => { x.FxSlosh = v; x.FxSteam = v; x.FxFrost = v; x.FxSparks = v; }, true))));
+        bool all = s.FxSlosh && s.FxSteam && s.FxFrost && s.FxSparks && s.FxHeroMotion, none = !s.FxSlosh && !s.FxSteam && !s.FxFrost && !s.FxSparks && !s.FxHeroMotion;
+        p.Children.Add(Option("Effects", all ? "All effects on" : none ? "All effects off" : "Some effects on – set each one below", Toggle(!none, v => Change(x => { x.FxSlosh = v; x.FxSteam = v; x.FxFrost = v; x.FxSparks = v; x.FxHeroMotion = v; }, true))));
         p.Children.Add(Option("Slosh", "The liquid swings when a value jumps", Toggle(s.FxSlosh, v => Change(x => x.FxSlosh = v, true))));
         p.Children.Add(Option("Steam", "Steam over liquids, heat glow on the other designs, from about 72 °C", Toggle(s.FxSteam, v => Change(x => x.FxSteam = v, true))));
         p.Children.Add(Option("Frost", "Glasses mist up and freeze, other designs get ice glints, when the PC is cool (below 35 °C)", Toggle(s.FxFrost, v => Change(x => x.FxFrost = v, true))));
+        p.Children.Add(Option("Hero motion", "The big graphic moves its own way: waves, boiling, vortex, flowing coolant, spilling fog", Toggle(s.FxHeroMotion, v => Change(x => x.FxHeroMotion = v, true))));
         p.Children.Add(Option("Sparks", "Sparks, flicker and sparkle at full load (from 88 %)", Toggle(s.FxSparks, v => Change(x => x.FxSparks = v, true))));
+        p.Children.Add(Option("Smart effects", s.SmartEffects ? "Short effects when something happens, and quiet ones that follow the values – set each one below" : "Off", Toggle(s.SmartEffects, v => Change(x => x.SmartEffects = v, true))));
+        if (s.SmartEffects)
+        {
+            p.Children.Add(Option("   Liquid physics", "A value jumps: the liquid sloshes and splashes", Toggle(s.SmartPhysics, v => Change(x => x.SmartPhysics = v, true))));
+            p.Children.Add(Option("   Energy pulse", "A load spike: a ring of light runs up the liquid", Toggle(s.SmartPulse, v => Change(x => x.SmartPulse = v, true))));
+            p.Children.Add(Option("   Ink drop", "The temperature changes by 5 °C or more: the new colour spreads like ink", Toggle(s.SmartInk, v => Change(x => x.SmartInk = v, true))));
+            p.Children.Add(Option("   Freeze", "Below 32 °C the liquid slowly freezes over (instead of the light frost)", Toggle(s.SmartFreeze, v => Change(x => x.SmartFreeze = v, true))));
+            p.Children.Add(Option("   Boil-over", "At the alarm limit the liquid foams up and spills over (instead of the steam)", Toggle(s.SmartBoilOver, v => Change(x => x.SmartBoilOver = v, true))));
+            p.Children.Add(Option("   Boot fill", "At start the glasses are poured full", Toggle(s.SmartBootFill, v => Change(x => x.SmartBootFill = v, true))));
+            p.Children.Add(Option("   Download drops", "While downloading, drops fall into the first drive's glass", Toggle(s.SmartDownload, v => Change(x => x.SmartDownload = v, true))));
+            p.Children.Add(Option("   Heat shimmer", "From about 80 °C the air above the glasses shimmers", Toggle(s.SmartShimmer, v => Change(x => x.SmartShimmer = v, true))));
+            p.Children.Add(Option("   Caustic light", "Light through the liquid dances under the glass", Toggle(s.SmartCaustics, v => Change(x => x.SmartCaustics = v, true))));
+            p.Children.Add(Option("   Bubbles by load", "More and faster bubbles under load", Toggle(s.SmartBubbles, v => Change(x => x.SmartBubbles = v, true))));
+        }
         p.Children.Add(Option("Sensor update", "How often the values are read", Choice(new[] { ("0.5 s", 500), ("1 s", 1000), ("2 s", 2000) }, s.IntervalMs, v => Change(x => x.IntervalMs = v, true))));
         return p;
     }
@@ -427,16 +444,31 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel { Spacing = 14 };
         var logo = new Image { Width = 120, Height = 120, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
-        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) + " · First Light", 13, Soft) } } } });
+        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) + " · Living Glass", 13, Soft) } } } });
         p.Children.Add(Option("Administrator", Platform.IsAdministrator ? "Sentinel runs as administrator: all sensors can be read." : "Without administrator rights some temperatures are missing.",
             Platform.IsAdministrator || controller.Demo ? Text(Platform.IsAdministrator ? "Yes" : "Demo", 14, GoldB) : Button("Restart as administrator", Platform.RestartElevated)));
-        p.Children.Add(Option("Sensors", controller.SourceText + ". CPU and board temperatures need the PawnIO driver (pawnio.eu).", Text("", 1, Soft)));
+        p.Children.Add(Option("Sensors", controller.SourceText + ".", Text("", 1, Soft)));
+        p.Children.Add(PawnIoOption());
+        p.Children.Add(Option("PawnIO button in the sidebar", "Shown while the driver is missing", Toggle(s.PawnIoHint, v => Change(x => x.PawnIoHint = v, true))));
         p.Children.Add(Option("Program file", Platform.ExePath, Text("", 1, Soft)));
         p.Children.Add(Option("Exit Sentinel", null, Button("Exit", controller.Exit)));
         var credits = Text("Sensor libraries: LibreHardwareMonitor (MPL-2.0), Open Hardware Monitor driverless subset (MPL-2.0). Fonts: Inter and Space Grotesk (SIL OFL 1.1).", 11, Soft);
         credits.TextWrapping = TextWrapping.Wrap;
         p.Children.Add(credits);
         return p;
+    }
+
+    /// <summary>PawnIO: installed version, or a button that downloads the official installer and opens it.</summary>
+    private Control PawnIoOption()
+    {
+        string? v = PawnIo.Version;
+        string text = v != null ? $"Driver for CPU, board, fan and voltage sensors · installed ({v})"
+            : "Driver for CPU, board, fan and voltage sensors · not installed. The button downloads the official signed installer from GitHub (pawnio.eu) and opens it; Windows asks for administrator rights. Note: some anti-cheat systems have flagged PawnIO before.";
+        Control right = controller.Demo ? Text("Demo", 14, GoldB)
+            : v != null ? Text("Installed", 14, GoldB)
+            : PawnIo.Busy ? Text("Installer open…", 14, Soft)
+            : Button("Install PawnIO", () => { controller.InstallPawnIo(); DispatcherTimer.RunOnce(() => Show(current), TimeSpan.FromMilliseconds(300)); });
+        return Option("PawnIO driver", text, right);
     }
 
     private static Button Button(string label, Action click) { var b = new Button { Content = label, Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) }; b.Click += (_, _) => click(); return b; }

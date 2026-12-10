@@ -41,6 +41,7 @@ public sealed class GlassView : Control
     public event Action? SettingsRequested;
     /// <summary>The "start as administrator" button in the sidebar was clicked.</summary>
     public event Action? ElevateRequested;
+    public event Action? DriverRequested;
     private static SKRect adminRect; // written on the render thread, read on the UI thread
     private static readonly object adminGate = new();
 
@@ -72,7 +73,7 @@ public sealed class GlassView : Control
         // A click on the logo or the clock opens the settings; a right click anywhere too.
         var p = e.GetPosition(this);
         SKRect ar; lock (adminGate) ar = adminRect;
-        if (e.InitialPressMouseButton == MouseButton.Left && !ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) { ElevateRequested?.Invoke(); return; }
+        if (e.InitialPressMouseButton == MouseButton.Left && !ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) { if (readout?.NeedsAdmin == false && readout.NeedsDriver) DriverRequested?.Invoke(); else ElevateRequested?.Invoke(); return; }
         if (e.InitialPressMouseButton == MouseButton.Right || (settings.Horizontal ? p.X < 80 : p.Y < 52)) SettingsRequested?.Invoke();
     }
 

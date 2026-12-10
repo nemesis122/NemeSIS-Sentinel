@@ -10,6 +10,12 @@ public sealed class Glass
     private readonly SKCanvas c;
     public float T;
     public bool Animate = true;
+    /// <summary>Hero motion: waves on the cylinder surface.</summary>
+    public bool Motion;
+    /// <summary>Smart effects for the next glass drawn: its state key, temperature, load and the settings. Null: none.</summary>
+    public (string Key, double? Temp, double Load, Vitra.Core.VitraSettings S)? Smart;
+    /// <summary>The smart effect the last glass showed (so the caller can leave out steam or frost meanwhile).</summary>
+    public SmartFx.Kind SmartKind;
     public Glass(SKCanvas canvas, float t) { c = canvas; T = t; }
 
     public static float Rnd(int i) { double x = Math.Sin(i * 127.1 + 311.7) * 43758.5453; return (float)(x - Math.Floor(x)); }
@@ -138,6 +144,12 @@ public sealed class Glass
     public void Cylinder(float cx, float top, float w, float h, float pct, SKColor col, LiquidEffect fx)
     {
         float t = Animate ? T : 1.3f;
+        SmartState? st = null; SmartKind = SmartFx.Kind.None;
+        if (Smart is { } sc && Animate && sc.S.SmartEffects)
+        {
+            st = SmartFx.Track(sc.Key, t, pct, sc.Temp, sc.Load, sc.S); SmartKind = SmartFx.Active(st, t, sc.S);
+            pct *= SmartFx.BootFactor(sc.S, sc.Key.Length);
+        }
         float rx = w / 2, ry = w * 0.13f, bot = top + h, lvl = bot - (h - ry) * pct, x = cx - rx, wob = MathF.Sin(t * 2.2f) * 1.2f;
         using (var glow = Fill(col.WithAlpha(40))) c.DrawOval(cx, bot + 6, rx * 1.05f, ry * 0.9f, glow);
         using var body = new SKPath();
@@ -150,9 +162,36 @@ public sealed class Glass
         c.Save(); c.ClipPath(liquid, antialias: true); Effect(fx, x, lvl, w, bot - lvl, col, cx); c.Restore();
         using (var sf = Fill(Shade(col, 0.45f))) c.DrawOval(cx, lvl, rx - 2, Math.Max(1, ry - 1 + wob), sf);
         using (var sl = Line(Shade(col, 0.7f), 1)) c.DrawOval(cx, lvl, rx - 2, Math.Max(1, ry - 1 + wob), sl);
+        if (Motion && Animate && pct > 0.03f) SurfaceWave(cx, x + 3, x + w - 3, lvl, Math.Max(1.5f, w * 0.03f), ry, col, t);
+        if (st != null && Smart is { } sm && pct > 0.02f)
+        {
+            var geo = new SmartFx.Glass(new SKRect(x + 2, top + ry, x + w - 2, bot), lvl, new[] { (x + 3, x + w - 3) }, Math.Max(1, w / 50f), col);
+            int seed = sm.Key.Length * 13;
+            if (sm.S.SmartCaustics) SmartFx.Caustics(c, geo, t, seed);
+            if (SmartKind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(liquid, antialias: true); SmartFx.Inside(c, geo, st, SmartKind, t, sm.Load, sm.Temp, sm.S, seed); c.Restore(); }
+            SmartFx.Outside(c, geo, st, SmartKind, t, sm.S, seed);
+            if (SmartFx.Booting(sm.S)) SmartFx.Pour(c, geo, t, sm.S, seed);
+        }
         using (var tf = Fill(new SKColor(255, 255, 255, 12))) c.DrawOval(cx, top, rx, ry, tf);
         using (var tr = Line(new SKColor(255, 255, 255, 102), 1.2f)) c.DrawOval(cx, top, rx, ry, tr);
         Highlight(x + w * 0.12f, top + ry + 6, w * 0.06f, h - ry * 2 - 10);
+    }
+
+    /// <summary>Hero motion: a sloshing wave crest on a liquid surface.</summary>
+    private void SurfaceWave(float cx, float x0, float x1, float lvl, float amp, float depth, SKColor col, float t)
+    {
+        float slosh = MathF.Sin(t * 1.9f), w = x1 - x0; amp *= 0.7f + 0.5f * MathF.Abs(slosh);
+        using var path = new SKPath(); using var top = new SKPath();
+        for (float xx = x0; xx <= x1 + 0.01f; xx += 1.5f)
+        {
+            float u = (xx - x0) / w * 30;
+            float yy = lvl - amp * 0.4f + amp * (0.7f * MathF.Sin(u * 0.55f + t * 3.4f) + 0.3f * MathF.Sin(u * 1.3f - t * 4.5f)) + (xx - cx) / w * amp * 2.2f * slosh;
+            if (xx == x0) { path.MoveTo(xx, yy); top.MoveTo(xx, yy); } else { path.LineTo(xx, yy); top.LineTo(xx, yy); }
+        }
+        path.LineTo(x1, lvl + depth * 0.5f); path.LineTo(x0, lvl + depth * 0.5f); path.Close();
+        using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, lvl - amp * 1.5f), new SKPoint(0, lvl + depth * 0.5f), new[] { Shade(col, 0.45f), Shade(col, 0.45f).WithAlpha(0) }, new[] { 0.55f, 1f }, SKShaderTileMode.Clamp))
+        using (var fp = new SKPaint { IsAntialias = true, Shader = sh }) c.DrawPath(path, fp);
+        using var hl = Line(new SKColor(255, 255, 255, 170), 1); c.DrawPath(top, hl);
     }
 
     public void Capsule(float x, float y, float w, float h, float pct, SKColor col, LiquidEffect fx, int seed = 5)

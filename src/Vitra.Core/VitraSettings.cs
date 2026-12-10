@@ -51,6 +51,23 @@ public sealed class VitraSettings
     public bool FxSteam { get; set; } = true;
     public bool FxFrost { get; set; } = true;
     public bool FxSparks { get; set; } = true;
+    /// <summary>Each big hero moves its own way: waves, boiling, vortex, flowing coolant, spilling fog, frost.</summary>
+    public bool FxHeroMotion { get; set; } = true;
+    /// <summary>Smart effects: short effects on events (a jump, a load spike, a big temperature change, cold,
+    /// overheating, start-up, downloads) and quiet ones that follow the values. Master switch plus one per effect.</summary>
+    public bool SmartEffects { get; set; } = true;
+    public bool SmartPhysics { get; set; } = true;
+    public bool SmartPulse { get; set; } = true;
+    public bool SmartInk { get; set; } = true;
+    public bool SmartFreeze { get; set; } = true;
+    public bool SmartBoilOver { get; set; } = true;
+    public bool SmartBootFill { get; set; } = true;
+    public bool SmartDownload { get; set; } = true;
+    public bool SmartShimmer { get; set; } = true;
+    public bool SmartCaustics { get; set; } = true;
+    public bool SmartBubbles { get; set; } = true;
+    /// <summary>Show the "install PawnIO" button in the sidebar while the driver is missing.</summary>
+    public bool PawnIoHint { get; set; } = true;
     public bool TempGradient { get; set; } = true;
     /// <summary>Background colour behind the panels: "dark" (Sentinel) or one of the Lumen colours, see <see cref="Backgrounds"/>.</summary>
     public string Background { get; set; } = "dark";

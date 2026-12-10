@@ -1,45 +1,40 @@
-**Your hardware, in glass and light.** The first release of NemeSIS Sentinel – the successor of Lumen, rebuilt from scratch.
+**Living Glass** – the glasses come alive. NemeSIS Sentinel 1.1.0 brings 39 new designs, its own motion for 48 designs, 10 smart effects and a one-click PawnIO install.
 
 ![NemeSIS Sentinel](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/banner.png)
 
-## Trailer
+## What's new
 
-https://github.com/user-attachments/assets/0cb1f762-e3e1-4ec6-bf02-e4b3e54a6905
+- **147 designs, 89 in real 3D** – 25 new real-3D hardware designs: mainboard, glass backplate GPU, liquid RAM, heat pipe tower, pump impeller, radiator loop, Peltier plate, LN2 pot, CPU die, liquid fans, vapor chamber, capacitor bank, GPU core + HBM, water chiller, power phases, hologram fan, dekatron tubes, dry ice box, cryo dewar, phase-change cooler, LN2 pour, cryo chamber, twin LN2 pots, ice bath and cryo tanks.
+- **14 NemeSIS originals** – thermometers, oscilloscope, energy blades, car dashboard, aurora ribbons, firefly jars, rain window, Jacob's ladder, waterfall, spectrum ring, spiral galaxy, storm cloud, liquid orb and ocean.
+- **Hero motion** – 48 designs move their own way: waves in the glasses, boiling flasks, a vortex in the pump, coolant pulsing through tubes, LN2 fog spilling over the rim, frost creeping up the dewar, rain rings on the mountain lake, steam from the cooling towers … all live: waves follow the real level, boiling and steam grow with the temperature, flow gets faster with the load.
+- **10 smart effects** – short effects when something happens, one per glass at a time:
+  - *Liquid physics* – a value jumps: the liquid sloshes and splashes.
+  - *Energy pulse* – a load spike: a ring of light runs up the liquid.
+  - *Ink drop* – the temperature changes by 5 °C or more: the new colour spreads like ink.
+  - *Freeze* – below 32 °C the liquid slowly freezes over.
+  - *Boil-over* – at the alarm limit the liquid foams up and spills over.
+  - *Boot fill* – at start the glasses are poured full.
+  - *Download drops* – while downloading, drops fall into the drive glass.
+  - *Heat shimmer*, *caustic light* and *bubbles by load* follow the values quietly.
+- **PawnIO with one click** – when the driver is missing, a button in the sidebar and in the settings downloads the official signed installer from GitHub, checks its signature and opens it; Sentinel restarts by itself afterwards. The button can be hidden. WinRing0 is not used anywhere.
+- **Settings** – new switches under *Animation*: *Hero motion* and *Smart effects* with one switch per effect. All earlier effects stay as they were.
 
-## What's inside
+![Hero motion](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/hero-motion.png)
 
-- **108 designs, 64 in real 3D** – glass cylinders, reservoirs, flasks, tubes, crystals, cooling towers, server racks, waterblocks, nixie tubes and more, with search and favourites.
-- **15 Lumen classics** – the favourites from Lumen: Tube Equalizer, Hex Crystal Tubes, Liquid Glass, Glass Tubes, Hologram Pads and Towers, Isometric Core Red, Isometric Flow, Lava Lamp, Prism Gold, Potion Bottles, Glass Spheres, Coolant Loop Classic, Crystal Prisms and Liquid Metal.
-- **Backgrounds** – 16 background colours and 9 live backgrounds (ocean, aurora, stars, rain, lava, particles, matrix, clouds, sunset) that react to load and temperature; opacity from 0 to 100 %.
-- **Live effects that fit each design** – slosh when a value jumps, steam from about 72 °C, frost below 35 °C, sparks from 88 % load; designs without liquid get their own (glowing fan blades, flickering nixies, red plasma, shock rings, melting iceberg …). Main switch plus one switch per effect.
-- **Red warnings** from 85 °C / 95 % load and an **overheat alarm** (CPU or GPU at 95 °C for 10 s → red frame, notice in the corner, warning sound). All limits adjustable.
-- **Wide sidebar with two columns** (CPU left, GPU right), or right / left / top / bottom with 1–3 rows.
-- **Lower part** Auto, Glass, RGB, real 3D or Standard; colourful or NemeSIS gold/blue; optional colour by temperature.
-- **Sensors**: LibreHardwareMonitor + OpenHardwareMonitor merged, optional AIDA64 or HWiNFO; every sensor switchable.
-
-![Lumen classics](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/lumen-classics.png)
-
-![Live backgrounds](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/live-backgrounds.png)
-
-![Background colours](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/background-colours.png)
+![Smart effects](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/smart-effects.png)
 
 ![All designs](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/designs.png)
 
-![Effects](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/effects.png)
-
-![Warnings, alarm and wide sidebar](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/warnings-wide.png)
-
 ## Start
 
-1. Download **NemeSIS-Sentinel-1.0.0-First-Light.zip**, unzip, double-click **NemeSIS Sentinel.exe** (portable, no installation).
-2. On the first start Windows asks once to run Sentinel as administrator; after that it starts as administrator without a prompt. If values are missing, click *Start as administrator* in the sidebar. For all temperatures install the PawnIO driver (pawnio.eu).
+1. Download **NemeSIS-Sentinel-1.1.0-Living-Glass.zip**, unzip, double-click **NemeSIS Sentinel.exe** (portable, no installation). Settings from 1.0.0 are kept.
+2. On the first start Windows asks once to run Sentinel as administrator; after that it starts as administrator without a prompt. If values are missing, click *Start as administrator* in the sidebar. For all temperatures click *Install the PawnIO driver*.
 3. To look around without sensors: `"NemeSIS Sentinel.exe" --demo`
 
 Windows 10/11 x64.
 
 ## Tested
 
-20 unit tests · layout check of all 108 designs on 5 demo PCs, sidebar and bar, one and two columns, every lower part, with and without the administrator button – 0 problems · extreme values (0–100 °C, missing sensors, both colour modes, alarm) – 0 errors.
+20 unit tests · layout check of all 147 designs on 5 demo PCs, sidebar and bar, one and two columns, every lower part, with and without the administrator and PawnIO buttons – 0 problems · hero motion and smart effects cost about 1–2 ms a frame (heat shimmer 4–8 ms, only above 80 °C).
 
 *a NemeSIS production*
-

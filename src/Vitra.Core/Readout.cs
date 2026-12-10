@@ -20,6 +20,8 @@ public sealed class Readout
     public string? Alarm { get; set; }
     /// <summary>Set when Sentinel runs without administrator rights: the sidebar shows a button to restart as administrator.</summary>
     public bool NeedsAdmin { get; set; }
+    /// <summary>The PawnIO driver is missing (CPU, board, fan and voltage sensors need it): the sidebar offers to install it.</summary>
+    public bool NeedsDriver { get; set; }
     public Hero? Cpu { get; init; }
     public Hero? Gpu { get; init; }
     public string CpuName { get; init; } = "";

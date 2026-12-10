@@ -1,0 +1,90 @@
+{
+ "hero": "cascade",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [
+  {
+   "img": "liq0",
+   "key": "cpu.temp",
+   "steps": 21,
+   "color": "#7cc8ff",
+   "nobub": false,
+   "sweep": 0,
+   "px": 0,
+   "py": 0,
+   "x": 228,
+   "y": 66,
+   "w": 98,
+   "h": 25
+  }
+ ],
+ "rotors": [
+  {
+   "img": "rot0",
+   "cx": 274,
+   "cy": 203.74640173029454,
+   "x": 218.25359826970546,
+   "y": 148,
+   "w": 111.49280346058907,
+   "h": 111.49280346058907,
+   "slot": "gpu.load"
+  }
+ ],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU \u00b7 Load 47 %",
+   "x": 178,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 98,
+   "y": 248,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "Ryzen 9 7950X",
+   "x": 178,
+   "y": 294,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  }
+ ],
+ "sliders": [],
+ "balls": [],
+ "pulses": [
+  {
+   "img": "pul0",
+   "slot": "cpu.load",
+   "x": 3,
+   "y": 60,
+   "w": 192,
+   "h": 191
+  }
+ ]
+}

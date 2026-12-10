@@ -1,0 +1,75 @@
+{
+ "hero": "hptower",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [],
+ "rotors": [
+  {
+   "img": "rot0",
+   "cx": 173.99999999999997,
+   "cy": 153.80401880696758,
+   "x": 84.80401880696755,
+   "y": 64.60803761393515,
+   "w": 178.39196238606485,
+   "h": 178.39196238606485,
+   "slot": "cpu.load"
+  }
+ ],
+ "digits": [],
+ "filaments": [],
+ "bars": [],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "CPU \u00b7 Load 47 %",
+   "x": 178,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "Ryzen 9 7950X",
+   "x": 178,
+   "y": 294,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "62\u00b0",
+   "x": 174,
+   "y": 168.7,
+   "size": 28,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  }
+ ],
+ "sliders": [],
+ "balls": [],
+ "pulses": [
+  {
+   "img": "pul0",
+   "slot": "cpu.load",
+   "x": 71,
+   "y": 202,
+   "w": 206,
+   "h": 98
+  }
+ ]
+}

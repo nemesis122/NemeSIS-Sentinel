@@ -22,6 +22,13 @@ public static class Platform
         }
     }
 
+    /// <summary>Starts a fresh copy with the same rights and closes this one.</summary>
+    public static void Restart()
+    {
+        try { Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = false, Arguments = "--elevated" }); } catch { }
+        Environment.Exit(0);
+    }
+
     public static void RestartElevated()
     {
         if (!OperatingSystem.IsWindows()) return;

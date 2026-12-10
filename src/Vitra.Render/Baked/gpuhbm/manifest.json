@@ -1,0 +1,104 @@
+{
+ "hero": "gpuhbm",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "slots": [
+  {
+   "img": "liq0",
+   "key": "vram",
+   "steps": 21,
+   "color": "#c05cff",
+   "nobub": false,
+   "sweep": 0,
+   "px": 0,
+   "py": 0,
+   "x": 26,
+   "y": 72,
+   "w": 304,
+   "h": 173
+  }
+ ],
+ "rotors": [],
+ "digits": [],
+ "filaments": [],
+ "bars": [
+  {
+   "img": "bar_gpu.load",
+   "slot": "gpu.load",
+   "segments": 48,
+   "x": 98,
+   "y": 80,
+   "w": 161,
+   "h": 152
+  }
+ ],
+ "plasma": [],
+ "lava": [],
+ "zones": [],
+ "texts": [
+  {
+   "text": "GPU \u00b7 Load 88 %",
+   "x": 178,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "71\u00b0",
+   "x": 178,
+   "y": 60,
+   "size": 24,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "VRAM",
+   "x": 48,
+   "y": 248,
+   "size": 11,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#c05cff",
+   "halo": false,
+   "glow": false
+  },
+  {
+   "text": "59%",
+   "x": 308,
+   "y": 249,
+   "size": 13,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true,
+   "glow": false
+  },
+  {
+   "text": "RTX 4080",
+   "x": 178,
+   "y": 294,
+   "size": 11.5,
+   "font": "Inter",
+   "weight": 500,
+   "anchor": "middle",
+   "fill": "#9fb0c2",
+   "halo": false,
+   "glow": false
+  }
+ ],
+ "sliders": [],
+ "balls": [],
+ "pulses": []
+}

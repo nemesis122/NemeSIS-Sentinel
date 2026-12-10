@@ -1,14 +1,18 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 108 designs – 64 of them in real 3D glass, water and light, 15 Lumen classics – live effects, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 147 designs – 89 of them in real 3D glass, water and light, 15 Lumen classics, 14 NemeSIS originals – hero motion, smart effects, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.0.0-First-Light.zip`
+**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.1.0-Living-Glass.zip`
 
 ## Features
 
-- **108 designs, 64 in real 3D** – glass cylinders, reservoirs, flasks, tubes, crystals, cooling towers, server racks, waterblocks, nixie tubes and more. Search and favourites in the design grid.
+- **147 designs, 89 in real 3D** – glass cylinders, reservoirs, flasks, tubes, crystals, cooling towers, server racks, waterblocks, nixie tubes, mainboard, LN2 pots, cryo hardware and more. Search and favourites in the design grid.
+- **Hero motion** – 48 designs move their own way: waves in the glasses, boiling flasks, a vortex in the pump, coolant flowing through tubes, LN2 fog spilling over the rim, frost creeping up the dewar … live with the real values.
+- **Smart effects** – short effects when something happens: the liquid sloshes when a value jumps, a ring of light runs up on a load spike, a big temperature change spreads like ink, cold glasses freeze over, the liquid boils over at the alarm limit, the glasses are poured full at start, downloads drop into the drive glass; plus heat shimmer, caustic light and bubbles by load. One effect per glass at a time, each one switchable.
+- **14 NemeSIS originals** – thermometers, oscilloscope, energy blades, car dashboard, aurora, fireflies, rain window, Jacob's ladder, waterfall, spectrum ring, galaxy, storm, liquid orb and ocean.
+- **PawnIO driver** – when it is missing, a button in the sidebar downloads the official signed installer and opens it; Sentinel restarts by itself afterwards.
 - **Backgrounds** – 16 background colours and 9 live backgrounds (ocean, aurora, stars, rain, lava, particles, matrix, clouds, sunset) that react to load and temperature.
 - **15 Lumen classics** – the favourite designs from Lumen: Tube Equalizer, Hex Crystal Tubes, Liquid Glass, Glass Tubes, Hologram Pads and Towers, Isometric Core Red, Isometric Flow, Lava Lamp, Prism Gold, Potion Bottles, Glass Spheres, Coolant Loop Classic, Crystal Prisms and Liquid Metal.
 - **Live effects that fit the design** – liquids slosh when a value jumps, steam rises from about 72 °C, glass frosts over below 35 °C, sparks fly from 88 % load. Designs without liquid get their own: glowing fan blades, flickering nixies, red plasma, pulsing speakers, melting icebergs … Every effect can be switched off.
@@ -28,6 +32,10 @@
 
 ![All designs](docs/images/designs.png)
 
+![Hero motion](docs/images/hero-motion.png)
+
+![Smart effects](docs/images/smart-effects.png)
+
 ![Effects](docs/images/effects.png)
 
 ![Warnings, alarm and wide sidebar](docs/images/warnings-wide.png)
@@ -45,7 +53,7 @@ Open the settings by clicking the logo at the top of the sidebar, by right-click
 ## Start
 
 1. Unzip and double-click **`NemeSIS Sentinel.exe`** (portable; settings are saved as `sentinel-settings.json` next to the exe).
-2. On the first start Windows asks once to run Sentinel as administrator; after that it starts as administrator without a prompt (*Always as administrator*, a Windows scheduled task). If values are missing, click *Start as administrator* in the sidebar. For all temperatures install the PawnIO driver ([pawnio.eu](https://pawnio.eu)).
+2. On the first start Windows asks once to run Sentinel as administrator; after that it starts as administrator without a prompt (*Always as administrator*, a Windows scheduled task). If values are missing, click *Start as administrator* in the sidebar. For all temperatures install the PawnIO driver: click *Install the PawnIO driver* in the sidebar or in the settings ([pawnio.eu](https://pawnio.eu)).
 3. Without sensors, or just to look around: `"NemeSIS Sentinel.exe" --demo`
 
 Windows 10/11, x64.

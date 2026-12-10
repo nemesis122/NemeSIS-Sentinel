@@ -44,10 +44,13 @@ public sealed class Controller
 
     public void Start()
     {
+        // smart boot fill: the glasses pour full in the first seconds after start
+        var boot = System.Diagnostics.Stopwatch.StartNew(); Vitra.Render.SmartFx.BootClock = () => (float)boot.Elapsed.TotalSeconds;
         CreateTray();
         window = new SidebarWindow(settings);
         window.View.SettingsRequested += OpenSettings;
         window.View.ElevateRequested += () => { if (Platform.TryStartElevated()) { window?.Release(); Environment.Exit(0); } };
+        window.View.DriverRequested += InstallPawnIo;
         window.Apply(settings);
         window.Show();
         if (!demo && settings.AlwaysAdmin && Platform.IsAdministrator) Task.Run(Platform.EnsureAdminTask);
@@ -83,7 +86,7 @@ public sealed class Controller
             }
             else if (settings.KnownFans.Count != knownBefore) Save();
             Alert(r);
-            r.NeedsAdmin = NeedsAdmin;
+            r.NeedsAdmin = NeedsAdmin; r.NeedsDriver = NeedsDriver;
             LastReadout = r;
             window?.View.Update(r);
             settingsWindow?.Refresh(r);
@@ -94,6 +97,17 @@ public sealed class Controller
 
     public VitraSettings Settings => settings;
     private bool NeedsAdmin => !demo && OperatingSystem.IsWindows() && !Platform.IsAdministrator;
+    private bool NeedsDriver => !demo && OperatingSystem.IsWindows() && settings.PawnIoHint && !PawnIo.Installed;
+
+    /// <summary>"Install PawnIO" in the sidebar or the settings: downloads the official signed installer and
+    /// opens it. When the driver is in, Sentinel restarts so the sensor library loads it.</summary>
+    public async void InstallPawnIo()
+    {
+        if (demo || PawnIo.Busy) return;
+        string? err = await PawnIo.InstallAsync();
+        if (err == null) { window?.Release(); Platform.Restart(); return; }
+        if (err != "Cancelled") PawnIo.OpenWebsite();
+    }
 
     /// <summary>Overheat alarm: marks the readout (red frame and notice in the sidebar) and, at most every
     /// five minutes, shows a notice in the corner of the monitor with the Windows warning sound.</summary>
@@ -138,7 +152,7 @@ public sealed class Controller
         settings = s;
         Save();
         window?.Apply(s);
-        if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; LastReadout.NeedsAdmin = NeedsAdmin; window?.View.Update(LastReadout); }
+        if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; LastReadout.NeedsAdmin = NeedsAdmin; LastReadout.NeedsDriver = NeedsDriver; window?.View.Update(LastReadout); }
         timer.Interval = TimeSpan.FromMilliseconds(s.IntervalMs);
     }
 

@@ -9,6 +9,9 @@ import * as C8 from './comp8.js';
 import * as C9 from './comp9.js';
 import * as C10 from './comp10.js';
 import * as C11 from './comp11.js';
+import * as C12 from './comp12.js';
+import * as C13 from './comp13.js';
+import * as C14 from './comp14.js';
 
 const T = (x, y, s, txt, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${s}" fill="${o.fill || '#eef3f8'}" font-family="${o.font || 'Space Grotesk'}" font-weight="${o.w || 700}" text-anchor="${o.a || 'middle'}" style="font-variant-numeric:tabular-nums;${o.halo ? 'paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:' + (o.halo === 1 ? 5 : o.halo) + 'px;stroke-linejoin:round' : ''}" ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${txt}</text>`;
 const L = (x, y, s, txt, o = {}) => T(x, y, s, txt, Object.assign({ font: 'Inter', w: 500, fill: '#9fb0c2' }, o));
@@ -136,6 +139,99 @@ export function sidebar(hero, dpr, o = {}) {
     [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']].forEach((d, k) => { const c = bulbChain(st, 4, .26, d[1], d[2], k); c.position.set(X(d[0]), Y(328, .4), .4); c.scale.setScalar(.88); sc.add(c);
       s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + T(d[0] + 38, 230, 26, d[4], { a: 'start', halo: 1 }) + L(d[0], 344, 11.5, d[5]); });
   }
+
+  if (hero === 'mobo') {
+    const mb = C12.mainboard(st, .62, .46); mb.position.set(0, Y(208, .02), .06); sc.add(mb);
+    sc.add(glow(COL.cpu, 2.4, 2.4, X(160), Y(170), .065, .16));
+    dyn.push(() => { const q = st.px(new THREE.Vector3(-.3, mb.position.y + .26, .5)); return T(q[0], q[1] + 11, 30, '62°', { halo: 1 }); });
+    dyn.push(() => { const q = st.px(new THREE.Vector3(.76, mb.position.y + 1.18, .6)); return L(q[0] - 22, q[1] - 4, 12, 'RAM', { halo: 1, fill: hex(COL.ram), w: 700 }) + T(q[0] + 16, q[1] - 4, 15, '46%', { halo: 1 }); });
+    dyn.push(() => { const q = st.px(new THREE.Vector3(-.32, mb.position.y - .5, .2)); return L(q[0] - 18, q[1] + 5, 12, 'GPU', { halo: 1, fill: hex(COL.gpu), w: 700 }) + T(q[0] + 16, q[1] + 5, 14, '71°', { halo: 1 }); });
+    s += L(60, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X · RTX 4080');
+  }
+  if (hero === 'gpuglass') {
+    const gc = C12.glassGpu(st, .88, COL.gpu); gc.position.set(0, Y(205, .1), .1); sc.add(gc);
+    sc.add(glow(COL.gpu, 3.6, 2, 0, Y(205), .065, .22));
+    dyn.push(() => { const q = st.px(new THREE.Vector3(0, gc.position.y + .02, .4)); return T(q[0], q[1] + 13, 40, '71°', { halo: 1 }); });
+    s += L(190, 78, 12.5, 'GPU · Load 88 %', { fill: hex(COL.gpu), w: 700, ls: 1 }) + L(190, 346, 11.5, 'RTX 4080');
+  }
+  if (hero === 'ramliquid') {
+    const rm = C12.liquidRam(st, [.46, .52, .41, .46], COL.ram); rm.position.set(0, Y(214, .1), .1); sc.add(rm);
+    sc.add(glow(COL.ram, 3.2, 1.6, 0, Y(150), .065, .2));
+    s += L(170, 78, 12.5, 'RAM', { fill: hex(COL.ram), w: 700, ls: 1 }) + T(208, 79, 15, '46%');
+  }
+  if (hero === 'hptower') {
+    const tw = C12.heatpipeTower(st, .55, 4, COL.cpu); tw.position.set(X(186), Y(200, .3), .02); tw.scale.setScalar(.84); sc.add(tw);
+    dyn.push(() => { const q = st.px(new THREE.Vector3(tw.position.x, tw.position.y + .04, .9)); return T(q[0], q[1] + 10, 28, '62°', { halo: 1 }); });
+    s += L(190, 78, 12.5, 'CPU · Load 47 %', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+
+  const head = (txt, col) => L(190, 78, 12.5, txt, { fill: hex(col), w: 700, ls: 1 });
+  const at = (v, txt, size, o = {}) => () => { const q = st.px(v()); return T(q[0] + (o.dx || 0), q[1] + (o.dy || 0), size, txt, Object.assign({ halo: 1 }, o)); };
+  if (hero === 'impeller') {
+    const p = C13.pumpImpeller(st, .62, COL.cpu); p.position.set(X(186), Y(202, .2), .06); p.scale.setScalar(1.05); sc.add(p);
+    dyn.push(at(() => new THREE.Vector3(p.position.x, p.position.y, .8), '62°', 30, { dy: 11 }));
+    s += head('CPU · Load 47 %', COL.cpu) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'glassrad') {
+    const r = C13.glassRadiator(st, .62, .71); r.position.set(0, Y(212, .2), .06); sc.add(r);
+    s += L(100, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(280, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(100, 104, 22, '62°', { halo: 1 }) + T(280, 104, 22, '71°', { halo: 1 });
+    s += L(100, 340, 11.5, '1240 rpm') + L(280, 340, 11.5, '1680 rpm');
+  }
+  if (hero === 'peltier') {
+    const p = C13.peltier(st, .62, COL.cpu); p.position.set(X(178), Y(214, .3), .06); sc.add(p);
+    s += head('CPU · Load 47 %', COL.cpu) + T(226, 176, 24, '62°', { halo: 1, fill: '#3a1a0a' }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'ln2') {
+    const p = C13.ln2Pot(st, .62, 0x7cc8ff); p.position.set(X(200), Y(214, .5), .06); p.scale.setScalar(1.05); sc.add(p);
+    s += head('CPU · Load 47 %', COL.cpu) + T(276, 128, 26, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'cpudie') {
+    const d = C13.cpuDie(st); d.position.set(0, Y(208, .1), .06); sc.add(d);
+    sc.add(glow(COL.cpu, 3.4, 2.4, 0, Y(208), .065, .18));
+    s += head('CPU', COL.cpu) + T(190, 112, 26, '62°', { halo: 1 }) + L(190, 300, 12, 'Load 47 %') + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'liqfans') {
+    const f = C13.liquidFans(st, .62, .71); f.position.set(0, Y(205, .3), .06); sc.add(f);
+    s += L(104, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(276, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(104, 316, 22, '62°', { halo: 1 }) + T(276, 316, 22, '71°', { halo: 1 }) + L(104, 340, 11.5, '1240 rpm') + L(276, 340, 11.5, '1680 rpm');
+  }
+  if (hero === 'vapor') {
+    const v = C13.vaporChamber(st, .62, COL.cpu); v.position.set(0, Y(200, .3), .06); sc.add(v);
+    s += head('CPU · Load 47 %', COL.cpu) + T(190, 196, 30, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'caps') {
+    const c = C13.capacitors(st, .5, COL.power); c.position.set(0, Y(214, .3), .06); sc.add(c);
+    s += head('CPU POWER', COL.power) + T(190, 104, 24, '118W', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'gpuhbm') {
+    const h = C13.gpuHbm(st, .59, COL.gpu); h.position.set(0, Y(206, .1), .06); sc.add(h);
+    sc.add(glow(COL.gpu, 3, 2.4, 0, Y(206), .065, .2));
+    s += head('GPU · Load 88 %', COL.gpu) + T(190, 112, 24, '71°', { halo: 1 }) + L(60, 300, 11, 'VRAM', { fill: hex(COL.vram), w: 700 }) + T(320, 301, 13, '59%', { halo: 1 }) + L(190, 346, 11.5, 'RTX 4080');
+  }
+  if (hero === 'chiller') {
+    const c = C13.chiller(st, .62, COL.cpu); c.position.set(0, Y(206, .6), .06); sc.add(c);
+    s += head('CPU · Load 47 %', COL.cpu) + T(285, 112, 24, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'phases') {
+    const p = C13.powerPhases(st); p.position.set(0, Y(204, .1), .06); sc.add(p);
+    s += head('CPU · Load 47 %', COL.cpu) + T(190, 266, 22, '118W', { halo: 1 }) + T(190, 112, 22, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'holofan') {
+    const f = C13.holoFan(st); f.position.set(X(186), Y(204, .1), .06); sc.add(f);
+    s += `<defs><filter id="hg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#hg)" opacity=".9">${T(186, 214, 58, '62°', { fill: '#ffb48a' })}</g>` + T(186, 214, 58, '62°', { fill: '#ffb48a' }) + L(186, 246, 13, 'Load 47 %', { fill: '#9fc4ff' }) + head('CPU', COL.cpu) + L(190, 346, 11.5, 'Ryzen 9 7950X');
+  }
+  if (hero === 'dekatron') {
+    [[100, COL.cpu, 'CPU', '62°', '47%'], [280, COL.gpu, 'GPU', '71°', '88%']].forEach((d, k) => { const t = C13.dekatron(st, k, d[1]); t.position.set(X(d[0]), Y(196, .3), .06); t.scale.setScalar(.82); sc.add(t);
+      s += L(d[0], 78, 12.5, d[2], { fill: hex(d[1]), w: 700, ls: 1 }) + T(d[0], 202, 24, d[3], { halo: 1, fill: '#ffb070' }) + T(d[0], 316, 16, d[4], { halo: 1 }); });
+  }
+
+  if (hero === 'dryice') { const o = C14.dryIce(st, .62); o.position.set(X(190), Y(214, .4), .06); sc.add(o); s += head('CPU · Load 47 %', COL.cpu) + T(320, 122, 24, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X'); }
+  if (hero === 'cryodewar') { const o = C14.dewar(st, .62); o.position.set(X(190), Y(214, .4), .06); sc.add(o); s += head('CPU · Load 47 %', COL.cpu) + T(280, 262, 22, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X'); }
+  if (hero === 'cascade') { const o = C14.cascade(st, .62, 5); o.position.set(X(186), Y(214, .4), .06); sc.add(o); s += head('CPU · Load 47 %', COL.cpu) + T(110, 300, 22, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X'); }
+  if (hero === 'ln2pour') { const o = C14.ln2Pour(st, .62); o.position.set(X(196), Y(222, .4), .06); sc.add(o); s += head('CPU · Load 47 %', COL.cpu) + T(186, 300, 24, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X'); }
+  if (hero === 'cryochamber') { const o = C14.cryoChamber(st, .62); o.position.set(X(184), Y(212, .4), .06); sc.add(o); s += head('CPU · Load 47 %', COL.cpu) + T(190, 200, 30, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X'); }
+  if (hero === 'twinpots') { const o = C14.twinPots(st, .62, .71); o.position.set(0, Y(208, .4), .06); sc.add(o); s += L(100, 78, 12.5, 'CPU', { fill: hex(COL.cpu), w: 700, ls: 1 }) + L(280, 78, 12.5, 'GPU', { fill: hex(COL.gpu), w: 700, ls: 1 }) + T(100, 112, 22, '62°', { halo: 1 }) + T(280, 112, 22, '71°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X · RTX 4080'); }
+  if (hero === 'icebath') { const o = C14.iceBath(st, .62); o.position.set(0, Y(214, .5), .06); sc.add(o); s += head('CPU · Load 47 %', COL.cpu) + T(190, 112, 24, '62°', { halo: 1 }) + L(190, 346, 11.5, 'Ryzen 9 7950X'); }
+  if (hero === 'cryotanks') { const o = C14.cryoTanks(st, .62, .71, .46); o.position.set(0, Y(214, .4), .06); sc.add(o); s += L(80, 300, 12, 'CPU', { fill: hex(COL.cpu), w: 700 }) + T(80, 322, 16, '62°', { halo: 1 }) + L(190, 300, 12, 'GPU', { fill: hex(COL.gpu), w: 700 }) + T(190, 322, 16, '71°', { halo: 1 }) + L(300, 300, 12, 'RAM', { fill: hex(COL.ram), w: 700 }) + T(300, 322, 16, '46%', { halo: 1 }); }
   const PAIR = [[100, .62, COL.cpu, 'CPU', '62°', 'Ryzen 9 7950X'], [280, .71, COL.gpu, 'GPU', '71°', 'RTX 4080']];
   const pairH = (fn, o = {}) => PAIR.forEach((d, k) => { const z = o.z ?? .5, obj = fn(d, k); obj.position.set(X(d[0]), o.center ? Y(o.center, z) : Y(o.base ?? 326, z), z); if (o.scale) obj.scale.setScalar(o.scale); sc.add(obj);
     s += L(d[0], 78, 12.5, d[3], { fill: hex(d[2]), w: 700, ls: 1 }) + (o.ny ? T(d[0] + (o.nx ?? 0), o.ny, o.ns ?? 28, d[4], { a: o.na ?? 'middle', halo: 1, fill: o.nfill }) : '') + (o.noName ? '' : L(d[0], 344, 11.5, d[5])); });
@@ -326,6 +422,17 @@ function tile(kind, dpr) {
 const q = new URLSearchParams(location.search), name = q.get('s') || 'sb-res', dpr = +(q.get('dpr') || 2);
 if (!q.get('bake')) {
 const st = name.startsWith('sb-') ? sidebar(name.slice(3), dpr) : name.startsWith('hb-') ? heroView(name.slice(3), dpr) : tile(name, dpr);
+if (q.get('motion')) { // drafts only: extra motion (the app animates rotors, bars and pulses itself)
+  const fogs = [], rots = [], pulses = [], bars = {};
+  st.scene.traverse(o => { const u = o.userData; if (u.fog) fogs.push([o, o.position.clone(), o.material.opacity, rnd(fogs.length * 7)]); if (u.role === 'rot') rots.push(o); if (u.role === 'pulse') pulses.push([o, o.material.opacity]); if (u.role === 'bar') (bars[u.slot] = bars[u.slot] || []).push(o); });
+  Object.values(bars).forEach(l => l.sort((a, b) => a.getWorldPosition(new THREE.Vector3()).x - b.getWorldPosition(new THREE.Vector3()).x));
+  st.ups.push(t => {
+    fogs.forEach(([o, p0, op, ph], i) => { const k = (t * .22 + ph) % 1; o.position.set(p0.x + Math.sin(t * .7 + i) * .18, p0.y + (k - .3) * .9, p0.z); o.material.opacity = op * 1.3 * Math.sin(k * Math.PI); o.scale.setScalar(.8 + k * .6); });
+    rots.forEach((o, i) => o.rotation.z = -t * (2.2 + i * .4));
+    pulses.forEach(([o, op], i) => o.material.opacity = op * (.55 + .45 * Math.sin(t * 2.6 + i)));
+    Object.values(bars).forEach((l, j) => { const f = .5 + .45 * Math.sin(t * 1.1 + j); l.forEach((o, i) => o.visible = (i + .5) / l.length < f); });
+  });
+}
 document.body.style.width = st.w + 'px'; document.body.style.height = st.h + 'px';
 window.draw = t => { st.render(t); document.getElementById('ov').innerHTML = st.overlay(); return true; };
 document.fonts.ready.then(() => { window.draw(1.3); window.ready = true; });

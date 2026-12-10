@@ -203,12 +203,33 @@ internal sealed class Hero3D
     /// <summary>Draws the hero into b. Returns false when the design has no baked layers.</summary>
     public bool Draw(string hero, SKRect b, float minText)
     {
+        var set0 = Baked.Hero(hero); if (set0 == null) return false;
+        // smart heat shimmer: the whole hero goes through a layer whose filter bends the air above the hot glasses
+        SKPaint? shimmer = null;
+        if (cfg is { SmartEffects: true, SmartShimmer: true, Animation: true } && animate)
+        {
+            float k = (float)Math.Clamp((Math.Max(r.Cpu?.Temp ?? 0, r.Gpu?.Temp ?? 0) - 78) / 12, 0, 1);
+            if (k > 0)
+            {
+                var m0 = set0.Value.M; float s0 = Math.Min(b.Width / m0.w, b.Height / m0.h), oy0 = b.MidY - m0.h * s0 / 2;
+                var tops = m0.slots.Where(x => x.key is "cpu.temp" or "gpu.temp").Select(x => x.y + x.h * .12f).ToList();
+                shimmer = SmartFx.ShimmerPaint(t, k, s0, oy0 + (tops.Count > 0 ? tops.Min() : m0.h * .45f) * s0);
+            }
+        }
+        if (shimmer != null) c.SaveLayer(new SKRect(b.Left - 20, b.Top - 30, b.Right + 20, b.Bottom + 20), shimmer);
+        try { return DrawCore(hero, b, minText); }
+        finally { if (shimmer != null) { c.Restore(); shimmer.Dispose(); } }
+    }
+
+    private bool DrawCore(string hero, SKRect b, float minText)
+    {
         var set = Baked.Hero(hero); if (set == null) return false;
         var (m, img) = set.Value;
         float s = Math.Min(b.Width / m.w, b.Height / m.h), ox = b.MidX - m.w * s / 2, oy = b.MidY - m.h * s / 2;
         var area = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s);
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
         float time = animate ? t : 1.3f;
+        bool motion = cfg != null && cfg.FxHeroMotion && animate;
         minText /= Math.Max(.5f, ink.Scale);
         var fxs = cfg ?? new VitraSettings { FxSteam = false, FxFrost = false, FxSparks = false };
         void Extras()
@@ -312,23 +333,30 @@ internal sealed class Hero3D
         }
 
         // liquids at the live level
+        var surfaces = new Dictionary<string, float>(); var colours = new Dictionary<string, SKColor>();
         foreach (var sl in m.slots)
         {
             if (!img.TryGetValue(sl.img, out var strip)) continue;
             double f = Math.Clamp(Fill(sl.key), 0, 1), vel = 0;
             if (cfg != null) (f, vel) = Fx.Level(hero + "/" + sl.key + "/" + sl.x, f, time, animate && cfg.FxSlosh);
             f = Math.Clamp(f, 0, 1);
+            bool smart = cfg is { SmartEffects: true } && animate && sl.sweep == 0 && !sl.nobub;
+            double fRaw = f; if (smart) f *= SmartFx.BootFactor(cfg!, (int)sl.x);
             float u = (float)f * (sl.steps - 1); int k0 = (int)Math.Floor(u), k1 = Math.Min(sl.steps - 1, k0 + 1); float frac = u - k0;
             float fh = strip.Height / (float)sl.steps;
             var dst = R(sl.x, sl.y, sl.w, sl.h);
             var (slHot, _, slLoad) = Side(sl.x + sl.w / 2);
+            bool tempSlot = sl.key is "cpu.temp" or "gpu.temp";
+            double slotLoad = sl.key == "cpu.temp" ? Fill("cpu.load") : sl.key == "gpu.temp" ? Fill("gpu.load") : slLoad;
+            SmartState? st = smart ? SmartFx.Track(hero + "/" + sl.key + "/" + sl.x, time, fRaw, sl.key == "cpu.temp" ? r.Cpu?.Temp : sl.key == "gpu.temp" ? r.Gpu?.Temp : null, slotLoad, cfg!) : null;
+            var kind = st != null ? SmartFx.Active(st, time, cfg!) : SmartFx.Kind.None;
             if (hero == "level" && slHot > 0) dst.Offset(MathF.Sin(time * 47 + sl.y) * (float)slHot * 2.2f * s, 0);
             SKColor baked = Palette.Parse(sl.color, SKColors.White);
             bool temp = sl.key is "cpu.temp" or "gpu.temp";
             double? tempC = sl.key == "cpu.temp" ? r.Cpu?.Temp : sl.key == "gpu.temp" ? r.Gpu?.Temp : null;
             using var tint = Combine(cfg?.TempGradient == true && temp ? HueShift(baked, Fx.TempColour(tempC)) : pal.Colourful ? null : HueShift(baked, ToneOf(sl.key)), WarnK(sl.key));
             // sloshing: the liquid leans a little while it moves
-            float tilt = sl.sweep > 0 || sl.nobub ? 0 : (float)Math.Clamp(vel * 7, -5, 5);
+            float tilt = sl.sweep > 0 || sl.nobub || (cfg is { SmartEffects: true, SmartPhysics: true } && animate) ? 0 : (float)Math.Clamp(vel * 7, -5, 5);
             c.Save(); if (tilt != 0) c.RotateDegrees(tilt, dst.MidX, dst.Bottom);
             using var lp = new SKPaint { FilterQuality = SKFilterQuality.High, ColorFilter = tint };
             using var glow = new SKPaint { FilterQuality = SKFilterQuality.Low, BlendMode = SKBlendMode.Plus, ColorFilter = tint, ImageFilter = SKImageFilter.CreateBlur(7 * s, 7 * s), Color = new SKColor(255, 255, 255, 90) };
@@ -344,17 +372,30 @@ internal sealed class Hero3D
             Frame(k1 == k0 || frac < .5f ? k0 : k1, 90, glow);
             if (frac < .02f || k1 == k0) Frame(k0, 255, lp);
             else { Frame(k0, (byte)(255 * (1 - frac)), lp); Frame(k1, (byte)(255 * frac), lp); }
+            if (motion && f > .03 && HeroMotion.Heroes.Contains(hero))
+            {
+                int kk = frac < .5f ? k0 : k1; var (sf, runs) = HeroMotion.SurfaceOf(strip, kk, sl.steps);
+                if (sf < .97f) surfaces.TryAdd(sl.key, sl.y + sf * sl.h);
+                if (HeroMotion.Colours.Contains(hero) && !colours.ContainsKey(sl.key)) colours[sl.key] = HeroMotion.Sample(strip, new SKRect(0, kk * fh, strip.Width, (kk + 1) * fh), lp.ColorFilter);
+            }
+            if (motion && f > .03 && HeroMotion.Waves.Contains(hero))
+            {
+                int kk = frac < .5f ? k0 : k1; var (sf, runs) = HeroMotion.SurfaceOf(strip, kk, sl.steps);
+                if (sf < .97f) HeroMotion.WaveCap(c, strip, new SKRect(0, kk * fh, strip.Width, (kk + 1) * fh), dst, dst.Top + sf * dst.Height, runs, s, time, (float)slLoad, lp, (int)sl.x);
+            }
             // bubbles inside the liquid
             if (f > .02 && !sl.nobub)
             {
                 var srcK = new SKRect(0, (frac < .5f ? k0 : k1) * fh, strip.Width, ((frac < .5f ? k0 : k1) + 1) * fh);
                 c.SaveLayer(dst, null);
                 int n = Math.Clamp((int)(sl.w * sl.h / 700), 4, 18);
+                var (bn, _) = cfg != null ? SmartFx.BubbleScale(slotLoad, cfg) : (1f, 1f); n = Math.Max(2, (int)(n * bn));
+                float bt = st != null && cfg!.SmartBubbles ? st.Phase : time;
                 using var bp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f * s, Color = new SKColor(255, 255, 255, 150) };
                 using var bh = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 120) };
                 for (int i = 0; i < n; i++)
                 {
-                    float uu = (time * (.10f + Glass.Rnd(i + (int)sl.x) * .12f) + Glass.Rnd(i * 3 + (int)sl.y)) % 1f;
+                    float uu = (bt * (.10f + Glass.Rnd(i + (int)sl.x) * .12f) + Glass.Rnd(i * 3 + (int)sl.y)) % 1f;
                     float x = sl.x + 4 + Glass.Rnd(i * 7 + (int)sl.x) * (sl.w - 8) + MathF.Sin(time * 2 + i) * 1.5f, y = sl.y + sl.h - 4 - uu * (sl.h - 8);
                     float rad = (1.2f + Glass.Rnd(i * 5) * 2.2f) * s;
                     c.DrawCircle(ox + x * s, oy + y * s, rad, bp); c.DrawCircle(ox + x * s - rad * .3f, oy + y * s - rad * .3f, rad * .3f, bh);
@@ -363,13 +404,35 @@ internal sealed class Hero3D
                 c.DrawImage(strip, srcK, dst, mask);
                 c.Restore();
             }
+            if (st != null && f > .02)
+            {
+                // smart effects in this glass: inside the liquid (masked by the liquid frame), then over it
+                int kk = frac < .5f ? k0 : k1; var frame = new SKRect(0, kk * fh, strip.Width, (kk + 1) * fh);
+                var (sf, runs) = HeroMotion.SurfaceOf(strip, kk, sl.steps);
+                if (sf < .97f && runs.Length > 0)
+                {
+                    var geo = new SmartFx.Glass(dst, dst.Top + sf * dst.Height, runs.Select(q => (dst.Left + dst.Width * q.Item1, dst.Left + dst.Width * q.Item2)).ToArray(), s, HeroMotion.Sample(strip, frame, lp.ColorFilter));
+                    int seed = (int)sl.x + (int)sl.y * 7;
+                    if (cfg!.SmartCaustics) SmartFx.Caustics(c, geo, time, seed);
+                    if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil)
+                    {
+                        c.SaveLayer(dst, null);
+                        SmartFx.Inside(c, geo, st, kind, time, slotLoad, null, cfg, seed);
+                        using var mask = new SKPaint { BlendMode = SKBlendMode.DstIn, FilterQuality = SKFilterQuality.High };
+                        c.DrawImage(strip, frame, dst, mask);
+                        c.Restore();
+                    }
+                    SmartFx.Outside(c, geo, st, kind, time, cfg, seed);
+                    if (SmartFx.Booting(cfg)) SmartFx.Pour(c, geo, time, cfg, seed);
+                }
+            }
             c.Restore();
             // steam, frost and sparks over the temperature liquids
             if (cfg != null && temp && !sl.nobub)
             {
                 double load = sl.key == "cpu.temp" ? Fill("cpu.load") : Fill("gpu.load");
                 c.Save(); c.ClipRect(area);
-                Fx.Liquid(c, dst, dst.Bottom - (float)f * dst.Height, tempC, load, time, cfg, sl.key == "gpu.temp" ? 7 : 3);
+                Fx.Liquid(c, dst, dst.Bottom - (float)f * dst.Height, tempC, load, time, cfg, sl.key == "gpu.temp" ? 7 : 3, frost: kind != SmartFx.Kind.Freeze, steam: kind != SmartFx.Kind.Boil);
                 c.Restore();
             }
         }
@@ -498,6 +561,7 @@ internal sealed class Hero3D
             Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 4 + load * 6, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
         }
 
+        if (motion && HeroMotion.Heroes.Contains(hero)) { c.Save(); c.ClipRect(area); new HeroMotion(c, ox, oy, s, time, Fill, r.Cpu?.Temp, r.Gpu?.Temp, surfaces, colours).Draw(hero); c.Restore(); }
         c.Save(); c.ClipRect(area); Extras(); c.Restore();
 
         // glass highlights on top

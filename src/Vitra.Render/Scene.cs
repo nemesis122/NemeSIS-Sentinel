@@ -24,7 +24,7 @@ public sealed class Scene
     private bool RgbLower => Lower == "rgb";
     private bool Lower3D => Lower == "3d";
     private bool Hero3DOn => design.Is3D() && Baked.Has(design.Hero);
-    private bool LumenOn => design.IsLumen() && LumenArt.Has(design.Hero);
+    private bool LumenOn => (design.IsLumen() || design.IsOriginal()) && LumenArt.Has(design.Hero);
     /// <summary>A hero that draws its own large picture (real 3D or a Lumen classic).</summary>
     private bool BigHero => Hero3DOn || LumenOn;
     private float LumenPref(float iw) => Math.Clamp(iw * LumenArt.Height(design.Hero) / LumenArt.Width, 240, 440);
@@ -43,7 +43,7 @@ public sealed class Scene
 
     public Scene(SKCanvas canvas, Readout readout, VitraSettings settings, float time, SKImage? logo, Ink? ink = null)
     {
-        g = new Glass(canvas, time) { Animate = settings.Animation };
+        g = new Glass(canvas, time) { Animate = settings.Animation, Motion = settings.Animation && settings.FxHeroMotion };
         this.ink = ink ?? new Ink(canvas);
         pal = new Palette(settings);
         set = settings;
@@ -55,6 +55,8 @@ public sealed class Scene
     public IReadOnlyList<TextBox> Texts => ink.Boxes;
     /// <summary>Where the "start as administrator" button was drawn (in view coordinates), or empty.</summary>
     public SKRect AdminButton { get; private set; }
+    /// <summary>The button in the sidebar: "start as administrator" first, then "install PawnIO".</summary>
+    private bool ButtonOn => r.NeedsAdmin || r.NeedsDriver;
     private SKMatrix baseInv = SKMatrix.Identity;
     /// <summary>A rectangle in the coordinates the caller drew with (undoing the scaling this scene added).</summary>
     private SKRect Local(SKRect r) => baseInv.MapRect(C.TotalMatrix.MapRect(r));
@@ -76,7 +78,7 @@ public sealed class Scene
     private List<Block> SidebarBlocks(float iw)
     {
         var list = new List<Block> { new("header", Header, Header, 0) };
-        if (r.NeedsAdmin && !adminInHeader) list.Add(new("admin", 30, 46, 0));
+        if (ButtonOn && !adminInHeader) list.Add(new("admin", 30, 46, 0));
         if (r.Cpu != null || r.Gpu != null) list.Add(LumenOn ? new("hero", compact ? 170 : 220, LumenPref(iw), 1) : Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
         else if (r.Limited) list.Add(new("notice", 90, 120, 1));
         if (r.HasCpuPanel) list.Add(new("cpu", CpuPanelH(), CpuPanelH(), 0));
@@ -114,7 +116,7 @@ public sealed class Scene
             blocks = SidebarBlocks(W - Pad * 2);
             need = blocks.Sum(b => b.Min) + Gap * (blocks.Count - 1) + Pad * 2;
         }
-        if (need > H && r.NeedsAdmin)
+        if (need > H && ButtonOn)
         {
             // Full sidebar: the administrator button moves into the header instead of taking a row.
             adminInHeader = true;
@@ -187,7 +189,7 @@ public sealed class Scene
         var (left, right) = WideColumns(cw);
         bool hasHero = r.Cpu != null || r.Gpu != null;
         float heroMin = hasHero ? (BigHero ? 240 : 190) : r.Limited ? 90 : 0;
-        float adminH = r.NeedsAdmin ? 46 + Gap : 0;
+        float adminH = ButtonOn ? 46 + Gap : 0;
         float need = Pad * 2 + Header + Gap + adminH + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
         if (need > H)
         {
@@ -201,7 +203,7 @@ public sealed class Scene
         float iw = W - Pad * 2, y = Pad;
         DrawBlock("header", new SKRect(Pad, y, Pad + iw, y + Header), clock, vertical: true);
         y += Header + Gap;
-        if (r.NeedsAdmin && !adminInHeader) { DrawBlock("admin", new SKRect(Pad, y, Pad + iw, y + 46), clock, vertical: true); y += 46 + Gap; }
+        if (ButtonOn && !adminInHeader) { DrawBlock("admin", new SKRect(Pad, y, Pad + iw, y + 46), clock, vertical: true); y += 46 + Gap; }
         float colH = Math.Max(ColH(left, false), ColH(right, false));
         float heroH = heroMin > 0 ? H - Pad - y - Gap - colH : 0;
         if (heroMin > 0 && heroH < heroMin) { colH -= heroMin - heroH; heroH = heroMin; }
@@ -340,8 +342,8 @@ public sealed class Scene
         float sx = b.Left + 22, sy = b.MidY, k = Math.Min(1, b.Height / 46);
         using (var sh = new SKPath()) { sh.MoveTo(sx, sy - 11); sh.LineTo(sx + 9, sy - 7); sh.LineTo(sx + 9, sy); sh.CubicTo(sx + 9, sy + 6, sx + 4, sy + 10, sx, sy + 12); sh.CubicTo(sx - 4, sy + 10, sx - 9, sy + 6, sx - 9, sy); sh.LineTo(sx - 9, sy - 7); sh.Close(); using var sp = new SKPaint { IsAntialias = true, Color = Palette.Gold }; C.DrawPath(sh, sp); }
         bool small = b.Height < 40;
-        ink.Text("Click to start as administrator", b.Left + 40, small ? b.MidY + 5 : b.MidY - 2, Fonts.LabelBold, 13, Palette.Gold, maxWidth: b.Width - 50);
-        if (!small) ink.Text("CPU temperature, clock and power need it", b.Left + 40, b.MidY + 14, Fonts.Label, 11, pal.Label, maxWidth: b.Width - 50);
+        ink.Text(r.NeedsAdmin ? "Click to start as administrator" : "Click to install the PawnIO driver", b.Left + 40, small ? b.MidY + 5 : b.MidY - 2, Fonts.LabelBold, 13, Palette.Gold, maxWidth: b.Width - 50);
+        if (!small) ink.Text(r.NeedsAdmin ? "CPU temperature, clock and power need it" : "CPU, board, fan and voltage sensors need it", b.Left + 40, b.MidY + 14, Fonts.Label, 11, pal.Label, maxWidth: b.Width - 50);
         AdminButton = Local(b);
     }
 
@@ -355,7 +357,7 @@ public sealed class Scene
         {
             var pill = new SKRect(b.Right - 92, b.Top + 7, b.Right - 22, b.Top + 33);
             using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha(70) }) C.DrawRoundRect(pill, 13, 13, bg);
-            ink.Text("Admin", pill.MidX, pill.MidY + 5, Fonts.LabelBold, 13, Palette.Gold, Align.Center);
+            ink.Text(r.NeedsAdmin ? "Admin" : "PawnIO", pill.MidX, pill.MidY + 5, Fonts.LabelBold, 13, Palette.Gold, Align.Center);
             AdminButton = Local(pill);
         }
         else if (r.Alarm != null) AlarmPill(b.Right - 26, b.Top + 20, r.Alarm);
@@ -403,11 +405,11 @@ public sealed class Scene
         if (logo != null) C.DrawImage(logo, new SKRect(cx - 22, b.MidY - 44, cx + 22, b.MidY), HiQ);
         ink.Text("Sentinel", cx, b.MidY + 22, Fonts.NumberBold, 13, Palette.Gold, Align.Center);
         Gear(b.Right - 12, b.Top + 14, 8, pal.Label);
-        if (r.NeedsAdmin)
+        if (ButtonOn)
         {
             var pill = new SKRect(b.Left + 4, b.Bottom - 30, b.Right - 4, b.Bottom - 6);
             using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha(60) }) C.DrawRoundRect(pill, 10, 10, bg);
-            ink.Text("Admin", pill.MidX, pill.MidY + 4, Fonts.LabelBold, 12.5f, Palette.Gold, Align.Center);
+            ink.Text(r.NeedsAdmin ? "Admin" : "PawnIO", pill.MidX, pill.MidY + 4, Fonts.LabelBold, 12.5f, Palette.Gold, Align.Center);
             AdminButton = Local(pill);
         }
         if (r.Alarm != null) ink.Text(r.Alarm, cx, b.MidY + 42, Fonts.NumberBold, 12, Palette.Mix(Palette.Red, SKColors.White, .25 * (1 - Pulse)), Align.Center, maxWidth: b.Width);
@@ -448,10 +450,13 @@ public sealed class Scene
         bool liquid = Fx.HasLiquid(design);
         var (fill, _) = Fx.Level("hero/" + design.Id + "/" + h.Key, h.Fill, tm, g.Animate && set.FxSlosh && liquid);
         SKColor baseCol = set.TempGradient ? Fx.TempColour(h.Temp) : pal.Of(h.Tone);
-        var spot = Heroes.Draw(g, design, box.Left, box.Top, box.Width, box.Height, (float)fill, Palette.Warned(baseCol, k), h.Tone == Tone.Gpu);
         double load = (h.Tone == Tone.Gpu ? r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load")) : r.CpuRows.FirstOrDefault(x => x.Key == "cpu.load"))?.Fill ?? 0;
-        if (liquid) Fx.Liquid(C, new SKRect(spot.X - 45, box.Top + 10, spot.X + 45, box.Bottom - 6), box.Bottom - (float)fill * box.Height * .8f, h.Temp, load, tm, set, h.Tone == Tone.Gpu ? 7 : 3, frost: false);
+        g.Smart = liquid ? ("hero/" + design.Id + "/" + h.Key, h.Temp, load, set) : null;
+        var spot = Heroes.Draw(g, design, box.Left, box.Top, box.Width, box.Height, (float)fill, Palette.Warned(baseCol, k), h.Tone == Tone.Gpu);
+        g.Smart = null;
+        if (liquid) Fx.Liquid(C, new SKRect(spot.X - 45, box.Top + 10, spot.X + 45, box.Bottom - 6), box.Bottom - (float)fill * box.Height * .8f, h.Temp, load, tm, set, h.Tone == Tone.Gpu ? 7 : 3, frost: false, steam: g.SmartKind != SmartFx.Kind.Boil);
         else Fx.Aura(C, design.Hero, new SKRect(spot.X - 55, box.Top + 10, spot.X + 55, box.Bottom - 6), h.Temp, load, tm, set, h.Tone == Tone.Gpu ? 7 : 3);
+        g.SmartKind = SmartFx.Kind.None;
         string temp = h.Temp is double t ? Math.Round(t).ToString("0") : "—";
         ink.Text(temp, spot.X, spot.Y, Fonts.NumberBold, spot.Size, pal.Value, Align.Center, halo: true);
         ink.Text("°C", spot.X, spot.Y + Math.Max(14, spot.Size * 0.42f), Fonts.Label, Math.Max(12, spot.Size * 0.28f), pal.Value, Align.Center, halo: true);
@@ -597,6 +602,9 @@ public sealed class Scene
             else if (RgbLower) { C.Save(); C.Translate(x + 42, y + 4); C.RotateDegrees(90); Rgb.Nvme(g, 0, 0, bh, 42, (float)d.Fill, col); C.Restore(); }
             else if (GlassLower) g.Bottle(x, y + 4, 40, bh, (float)d.Fill, col, 31 + i);
             else { g.Flat(x + 14, y + 4, 12, bh, 1, new SKColor(255, 255, 255, 16)); using var fg = Glass.FillPaint(col); float hh = bh * (float)d.Fill; C.DrawRoundRect(x + 14, y + 4 + bh - hh, 12, hh, 6, 6, fg); }
+            // smart download drops: while data comes in, drops fall into the first drive's glass
+            if (i == 0 && (GlassLower || Lower3D) && set.SmartEffects && set.SmartDownload && g.Animate && r.Net is { } net)
+                SmartFx.DownloadDrop(C, x + 20, y + 4, y + 4 + bh - bh * .72f * (float)Math.Clamp(d.Fill, 0, 1), 40, col, net.DownFill, net.Down, g.T, ink);
             float tx = x + 52, tw = cw - 58;
             float lw = ink.Text(d.Letters, tx, y + 22, Fonts.NumberBold, 16, col, maxWidth: tw * 0.5f);
             if (d.Temp is double t) ink.Text(Math.Round(t).ToString("0") + "°", tx + lw + 8, y + 22, Fonts.NumberBold, 16, pal.Value);

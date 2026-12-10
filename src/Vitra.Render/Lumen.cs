@@ -15,7 +15,10 @@ public static class LumenArt
     {
         "l-eqtube" => 226, "l-hextube" => 226, "l-liquid" => 250, "l-glasstubes" => 258, "l-holopads" => 288,
         "l-holotowers" => 258, "l-isored" => 292, "l-isoflow" => 250, "l-lava" => 262, "l-prism" => 216,
-        "l-potion" => 246, "l-spheres" => 274, "l-loop" => 200, "l-crystal" => 218, "l-metal" => 176, _ => 0,
+        "l-potion" => 246, "l-spheres" => 274, "l-loop" => 200, "l-crystal" => 218, "l-metal" => 176,
+        "l-thermo" => 262, "l-scope" => 214, "l-blades" => 226, "l-dash" => 246,
+        "l-aurora" => 250, "l-fireflies" => 262, "l-rain" => 250, "l-jacob" => 262, "l-waterfall" => 250, "l-spectrum" => 262,
+        "l-galaxy" => 250, "l-storm" => 250, "l-orb" => 262, "l-ocean" => 250, _ => 0,
     };
     public static bool Has(string hero) => Height(hero) > 0;
     /// <summary>Lumen classics with a liquid (slosh, steam, frost, sparks).</summary>
@@ -48,12 +51,15 @@ public static class LumenArt
         "l-crystal" => new[] { "#7AB8FF", "#C07AFF", "#3EE08F", "#FFB04A" },
         "l-metal" => new[] { "#E8EBEF", "#C9CED6", "#AEB4BC", "#9AA1AA" },
         "l-isored" => new[] { "#FF2E3E", "#FF2E3E", "#FF2E3E", "#FF2E3E" },
+        "l-thermo" => new[] { "#E0202E", "#E0202E", "#E0202E", "#E0202E" },
+        "l-dash" => new[] { "#FF4D2E", "#FF4D2E", "#8A5CFF", "#3DA5FF" },
+        "l-scope" => new[] { "#6AFF8A", "#FFD43D", "#4DE8FF", "#FF7AD8" },
         _ => new[] { "#FF7A45", "#3DA5FF", "#3DDC97", "#FFC233" },
     }).Select(h => SKColor.Parse(h)).ToArray();
 }
 
 /// <summary>Draws one Lumen classic hero with live values.</summary>
-public sealed class LumenHero
+public sealed partial class LumenHero
 {
     private readonly SKCanvas c;
     private readonly Readout r;
@@ -104,7 +110,7 @@ public sealed class LumenHero
     {
         var cs = LumenArt.Colours(hero);
         SKColor b = cs[Math.Min(i.Colour, cs.Length - 1)];
-        if (set.TempGradient && i.Temp != null && hero is not ("l-metal" or "l-prism" or "l-isored")) b = Fx.TempColour(i.Temp);
+        if (set.TempGradient && i.Temp != null && hero is not ("l-metal" or "l-prism" or "l-isored" or "l-thermo" or "l-scope" or "l-dash")) b = Fx.TempColour(i.Temp);
         return Palette.Warned(b, K(i));
     }
     private double K(Item i) => i.Temp != null ? pal.TempK(i.Temp) : 0;
@@ -303,6 +309,26 @@ public sealed class LumenHero
         return top;
     }
 
+    /// <summary>Hero motion: a sloshing wave on the tube's liquid surface.</summary>
+    private void TubeWave(SKRect rect, float inner, SKColor col, SKRect outer, float rr)
+    {
+        float seed = rect.Left * .05f, slosh = MathF.Sin(t * 1.9f - seed), amp = inner * (.1f + .06f * MathF.Abs(slosh)), y0 = rect.Top + inner * .42f;
+        c.Save(); using (var clip = RR(new SKRect(outer.Left + 3, outer.Top + 3, outer.Right - 3, outer.Bottom - 3), rr - 3)) c.ClipPath(clip, antialias: true);
+        using var path = new SKPath(); using var top = new SKPath();
+        for (float x = rect.Left; x <= rect.Right + .01f; x += 1)
+        {
+            float u = (x - rect.Left) / inner;
+            float y = y0 - amp + amp * (.7f * MathF.Sin(u * 5f + t * 3.8f + seed) + .3f * MathF.Sin(u * 11f - t * 4.6f)) + (u - .5f) * amp * 2.4f * slosh;
+            if (x == rect.Left) { path.MoveTo(x, y); top.MoveTo(x, y); } else { path.LineTo(x, y); top.LineTo(x, y); }
+        }
+        path.LineTo(rect.Right, y0 + inner * .35f); path.LineTo(rect.Left, y0 + inner * .35f); path.Close();
+        var hi = Mx(col, SKColors.White, .25);
+        using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, y0 - amp * 2), new SKPoint(0, y0 + inner * .35f), new[] { hi, hi.WithAlpha(0) }, new[] { .5f, 1f }, SKShaderTileMode.Clamp))
+        using (var fp = new SKPaint { IsAntialias = true, Shader = sh }) c.DrawPath(path, fp);
+        using (var hl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Color = new SKColor(255, 255, 255, 170) }) c.DrawPath(top, hl);
+        c.Restore();
+    }
+
     private float GlassTube(SKRect a, double level, SKColor col, Mo m)
     {
         float w = a.Width, h = a.Height, rr = w / 2;
@@ -317,6 +343,7 @@ public sealed class LumenHero
             surface = rect.Top;
             Fill(new SKRect(rect.Left - 4, rect.Top - 4, rect.Right + 4, rect.Bottom + 4), inner / 2 + 4, A(col, .3));
             Fill(rect, inner / 2, V(rect, (Mx(col, SKColors.White, .25), 0), (col, .3f), (A(col, .6), 1)));
+            if (animate && set.FxHeroMotion && rect.Height > inner * .9f) TubeWave(rect, inner, col, outer, rr);
             if (rect.Height > inner * 1.6f)
             {
                 c.Save();
@@ -546,6 +573,20 @@ public sealed class LumenHero
             case "l-metal": Metal(items); break;
             case "l-loop": Loop(items); break;
             case "l-isored": IsoRed(items); break;
+            case "l-thermo": Thermometers(items); break;
+            case "l-scope": Scope(items); break;
+            case "l-blades": Blades(items); break;
+            case "l-dash": Dashboard(items); break;
+            case "l-aurora": Aurora(items); break;
+            case "l-fireflies": Fireflies(items); break;
+            case "l-rain": RainWindow(items); break;
+            case "l-jacob": JacobsLadder(items); break;
+            case "l-waterfall": Waterfall(items); break;
+            case "l-spectrum": SpectrumRing(items); break;
+            case "l-galaxy": Galaxy(items); break;
+            case "l-storm": Storm(items); break;
+            case "l-orb": LiquidOrb(items); break;
+            case "l-ocean": Ocean(items); break;
         }
         c.Restore();
         // Texts keep a readable size even in a small hero; one that would then run into a text above it moves down.

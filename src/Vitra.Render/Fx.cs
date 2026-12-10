@@ -39,11 +39,11 @@ public static class Fx
     }
 
     /// <summary>Steam, frost and sparks for one liquid. rect = the glass, surface = y of the liquid top.</summary>
-    public static void Liquid(SKCanvas c, SKRect rect, float surface, double? temp, double load, float t, VitraSettings s, int seed, bool frost = true)
+    public static void Liquid(SKCanvas c, SKRect rect, float surface, double? temp, double load, float t, VitraSettings s, int seed, bool frost = true, bool steam = true)
     {
         if (!s.Animation) t = 1.3f;
         if (frost && s.FxFrost && temp is double tc && tc < 35) Frost(c, rect, Math.Clamp((35 - tc) / 13, 0, 1), t, seed, oval: rect.Width / Math.Max(1, rect.Height) is > .75f and < 1.33f);
-        if (s.FxSteam && temp is double th && th > 72) Steam(c, rect, surface, Math.Clamp((th - 72) / 18, 0, 1), t, seed);
+        if (steam && s.FxSteam && temp is double th && th > 72) Steam(c, rect, surface, Math.Clamp((th - 72) / 18, 0, 1), t, seed);
         if (s.FxSparks && load >= .88) Sparks(c, rect, surface, Math.Clamp((load - .88) / .12, 0, 1) * .8 + .2, t, seed);
     }
 

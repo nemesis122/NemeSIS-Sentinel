@@ -28,6 +28,7 @@ foreach (int cols in edge == Edge.Right && (lower == "auto" || !all) ? new[] { 1
     Readout r = builder.Build(Profiles.Get(profile, 0), set);
     r = builder.Build(Profiles.Get(profile, 1), set);
     if (Environment.GetEnvironmentVariable("NEEDSADMIN") == "1") r.NeedsAdmin = true;
+    if (Environment.GetEnvironmentVariable("NEEDSDRIVER") == "1") r.NeedsDriver = true;
     int w = set.Horizontal ? 1920 : set.Width, h = set.Horizontal ? set.BarHeight * set.BarRows : 1080;
     using var surface = SKSurface.Create(new SKImageInfo(w * 2, h * 2));
     surface.Canvas.Scale(2);

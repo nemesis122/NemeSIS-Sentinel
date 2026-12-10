@@ -40,6 +40,17 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
             Shot(settings, "settings-designs-" + n);
             sv.Offset = new Avalonia.Vector(0, 0);
         }
+    if (page is "Animation" or "About")
+    {
+        // long pages: one more picture scrolled to the end
+        var sv = settings.GetVisualDescendants().OfType<ScrollViewer>().OrderByDescending(v => v.Extent.Height).FirstOrDefault();
+        if (sv != null && sv.Extent.Height > sv.Viewport.Height + 20)
+        {
+            sv.Offset = new Avalonia.Vector(0, sv.Extent.Height - sv.Viewport.Height);
+            Shot(settings, "settings-" + page.ToLowerInvariant() + "-2");
+            sv.Offset = new Avalonia.Vector(0, 0);
+        }
+    }
 }
 settings.Close();
 

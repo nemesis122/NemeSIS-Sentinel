@@ -1,5 +1,5 @@
-NemeSIS Sentinel – Version 1.0.0 "First Light"
-==============================================
+NemeSIS Sentinel – Version 1.1.0 "Living Glass"
+===============================================
 
 Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
 Die Einstellungen werden als sentinel-settings.json neben der Exe gespeichert.
@@ -12,7 +12,8 @@ Administrator: Beim ersten Start fragt Windows einmal nach, danach startet
 Sentinel ohne Abfrage als Administrator ("Always as administrator", über die
 Aufgabenplanung). Fehlen Werte, oben in der Sidebar auf
 "Start as administrator" klicken. Für alle Temperaturen den PawnIO-Treiber
-installieren (pawnio.eu).
+installieren: in der Sidebar oder in den Einstellungen auf "Install PawnIO"
+klicken (lädt den offiziellen, signierten Installer von GitHub; pawnio.eu).
 "Start with Windows" startet Sentinel beim Anmelden als Administrator,
 ohne UAC-Abfrage (Aufgabenplanung).
 
@@ -20,8 +21,13 @@ Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
 
 Was drin ist
 ------------
-- 108 Designs, davon 64 in echtem 3D (Glas, Wasser, Blasen, Kristall, Zylinder,
-  PC- und Server-Hardware); die 3D-Designs stehen in den Einstellungen vorne.
+- 147 Designs, davon 89 in echtem 3D (Glas, Wasser, Blasen, Kristall, Zylinder,
+  PC-, Server- und Kühl-Hardware bis LN2); die 3D-Designs stehen vorne.
+- Neu in 1.1.0: 14 NemeSIS-Originale; eigene Animation (Hero motion) für
+  48 Designs; 10 Smart-Effekte (Schwappen, Lichtpuls, Tinte, Einfrieren,
+  Überkochen, Befüllen beim Start, Download-Tropfen, Hitzeflimmern,
+  Lichtmuster, Blasen nach Last) – alles unter Einstellungen > Animation
+  einzeln schaltbar.
   Suche und Favoriten im Design-Raster.
 - 15 Lumen-Klassiker: Tube Equalizer, Hex Crystal Tubes, Liquid Glass, Glass Tubes,
   Hologram Pads/Towers, Isometric Core Red, Isometric Flow, Lava Lamp, Prism Gold,
