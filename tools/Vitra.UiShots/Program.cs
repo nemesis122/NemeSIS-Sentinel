@@ -129,6 +129,24 @@ foreach (int cols in new[] { 1, 2 })
     var post = http.PostAsync("http://127.0.0.1:18765/", new StringContent("x")).Result;
     Console.WriteLine($"phone: page {page.Length} chars, has img {page.Contains("frame.jpg")}, frame {jpg.Length} bytes, other path {(int)miss.StatusCode}, POST {(int)post.StatusCode}");
     Console.WriteLine($"phone: private 192.168.1.20 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("192.168.1.20"))}, 10.0.0.5 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("10.0.0.5"))}, 8.8.8.8 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("8.8.8.8"))}, 172.32.0.1 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("172.32.0.1"))}");
+    // the live stream: count the pictures in two seconds for each motion setting
+    foreach (int sm in new[] { 0, 1, 2 })
+    {
+        controller.Settings.PhoneSmooth = sm;
+        using var c2 = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        using var resp = c2.GetAsync("http://127.0.0.1:18765/stream.mjpg?w=720", HttpCompletionOption.ResponseHeadersRead).Result;
+        using var st = resp.Content.ReadAsStreamAsync().Result;
+        var buf2 = new byte[1 << 16]; int frames = 0; long bytes = 0; var t0 = System.Diagnostics.Stopwatch.StartNew(); var text = new System.Text.StringBuilder();
+        while (t0.ElapsedMilliseconds < 2000) { int n2 = st.Read(buf2, 0, buf2.Length); if (n2 <= 0) break; bytes += n2; text.Append(System.Text.Encoding.Latin1.GetString(buf2, 0, n2)); }
+        frames = System.Text.RegularExpressions.Regex.Matches(text.ToString(), "--frame").Count;
+        Console.WriteLine($"phone stream smooth {sm}: {resp.Content.Headers.ContentType}, {frames} frames in 2 s, {bytes / 1024} KB");
+    }
+    controller.Settings.PhoneSmooth = 1;
+    string st0 = http.GetStringAsync("http://127.0.0.1:18765/state.json").Result;
+    controller.LastReadout!.Alarm = "CPU 97 °C";
+    string st1 = http.GetStringAsync("http://127.0.0.1:18765/state.json").Result;
+    controller.LastReadout.Alarm = null;
+    Console.WriteLine($"phone state: {st0} -> {st1}");
     phone.Apply(false, 18765);
     bool closed; try { http.GetStringAsync("http://127.0.0.1:18765/").Wait(2000); closed = false; } catch { closed = true; }
     Console.WriteLine($"phone: off again -> closed {closed}");

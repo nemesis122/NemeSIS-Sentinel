@@ -578,10 +578,11 @@ public sealed class SettingsWindow : Window
     private Control ExtrasPage()
     {
         var p = new StackPanel { Spacing = 12 };
-        p.Children.Add(Heading("Extras", "The sidebar on your phone – over your own Wi-Fi, no app.", () => Change(x => { var d = new VitraSettings(); x.PhoneView = d.PhoneView; x.PhonePort = d.PhonePort; }, true)));
+        p.Children.Add(Heading("Extras", "The sidebar on your phone – over your own Wi-Fi, no app.", () => Change(x => { var d = new VitraSettings(); x.PhoneView = d.PhoneView; x.PhonePort = d.PhonePort; x.PhoneSmooth = d.PhoneSmooth; }, true)));
         p.Children.Add(Option("Phone view", "Off: nothing is reachable. On: phones in your Wi-Fi can open the sidebar. Only the picture is sent – nothing can be changed through it.",
             Toggle(s.PhoneView, v => Change(x => x.PhoneView = v, true))));
         p.Children.Add(Option("Port", "Change it only if another program uses this port", Choice(new[] { ("8765", 8765), ("8766", 8766), ("8080", 8080) }, s.PhonePort, v => Change(x => x.PhonePort = v, true))));
+        p.Children.Add(Option("Motion", "Saving: 1 picture a second. Normal: 12. Smooth: 30 – the animations run fluid like on the PC, uses more Wi-Fi", Choice(new[] { ("Saving", 0), ("Normal", 1), ("Smooth", 2) }, s.PhoneSmooth, v => Change(x => x.PhoneSmooth = v, true))));
         if (!s.PhoneView) return p;
         string? address = controller.PhoneAddress;
         if (!controller.PhoneFailed && address != null && address.Contains('<'))

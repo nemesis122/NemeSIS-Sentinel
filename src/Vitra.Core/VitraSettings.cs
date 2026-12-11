@@ -88,6 +88,8 @@ public sealed class VitraSettings
     /// <summary>Phone view: the sidebar as a page for a phone's browser in the own network. Off until switched on.</summary>
     public bool PhoneView { get; set; }
     public int PhonePort { get; set; } = 8765;
+    /// <summary>Phone view motion: 0 saving (1 picture a second), 1 normal (12 a second), 2 smooth (30 a second).</summary>
+    public int PhoneSmooth { get; set; } = 2;
     /// <summary>Background colour behind the panels: "dark" (Sentinel) or one of the Lumen colours, see <see cref="Backgrounds"/>.</summary>
     public string Background { get; set; } = "black"; // Black (OLED)
     /// <summary>Live background behind the panels: "off" or one of <see cref="LiveBackgrounds"/>.</summary>
@@ -172,7 +174,7 @@ public sealed class VitraSettings
         Favourites = Favourites.Where(f => Designs.All.Any(d => d.Id == f)).Distinct().ToList();
     }
 
-    public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; Fullscreen = d.Fullscreen; FullscreenLayout = d.FullscreenLayout; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; AlwaysAdmin = d.AlwaysAdmin; Essentials = d.Essentials; PhoneView = d.PhoneView; PhonePort = d.PhonePort; }
+    public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; Fullscreen = d.Fullscreen; FullscreenLayout = d.FullscreenLayout; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; AlwaysAdmin = d.AlwaysAdmin; Essentials = d.Essentials; PhoneView = d.PhoneView; PhonePort = d.PhonePort; PhoneSmooth = d.PhoneSmooth; }
     public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; Background = d.Background; LiveBackground = d.LiveBackground; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 

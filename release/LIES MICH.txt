@@ -1,5 +1,5 @@
-NemeSIS Sentinel – Version 1.2.0 "Liquid Luxury"
-================================================
+NemeSIS Sentinel – Version 1.2.1 "Live Phone"
+=============================================
 
 Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
 Die Einstellungen werden als sentinel-settings.json neben der Exe gespeichert.
@@ -25,6 +25,9 @@ Was drin ist
   Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 61 echtes 3D,
   11 NemeSIS-Originale, 15 Lumen-Klassiker, 27 Glasformen. Gruppen-Knöpfe,
   Vorschau für jedes Design, Suche und Favoriten.
+- Neu in 1.2.1: Phone view läuft flüssig (Extras > Motion: Saving 1, Normal 12,
+  Smooth 30 Bilder pro Sekunde); der Überhitzungs-Alarm kommt auch aufs Handy
+  (roter Rand, Hinweis, Ton nach einmal Tippen, auf Android Vibration).
 - Neu in 1.2.0: 3D-Bewegung, Kometen, Funken und sanftes Leuchten (einzeln
   schaltbar); Essentials (nur die wichtigsten Werte, groß); Phone view
   (die Sidebar im Handy-Browser im eigenen WLAN, standardmäßig aus);
