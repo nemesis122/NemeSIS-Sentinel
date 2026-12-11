@@ -26,6 +26,11 @@ public sealed class BakedManifest
     public List<BSlider> sliders { get; set; } = new();
     public List<BBall> balls { get; set; } = new();
     public List<BBox> pulses { get; set; } = new();
+    public List<BHub> hubs { get; set; } = new();
+    /// <summary>Draw the picture this much smaller (0 = full size), shrunk towards the line artY, so the values at the
+    /// bottom stand below it instead of on its base.</summary>
+    public float artK { get; set; }
+    public float artY { get; set; } = 40;
 }
 public class BBox { public string img { get; set; } = ""; public string slot { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float w { get; set; } public float h { get; set; } }
 public sealed class BSlot : BBox { public string key { get; set; } = ""; public int steps { get; set; } = 21; public string color { get; set; } = "#ffffff"; public bool nobub { get; set; } public float sweep { get; set; } public float px { get; set; } public float py { get; set; } }
@@ -34,6 +39,8 @@ public sealed class BDigit : BBox { public string chars { get; set; } = "0123456
 public sealed class BBar : BBox { public int segments { get; set; } = 14; }
 public sealed class BPlasma { public float cx { get; set; } public float cy { get; set; } public float r { get; set; } public string slot { get; set; } = ""; public string color { get; set; } = "#ffffff"; }
 public sealed class BLava { public float cx { get; set; } public float y0 { get; set; } public float y1 { get; set; } public float r0 { get; set; } public float r1 { get; set; } public string wax { get; set; } = "#ffffff"; public string slot { get; set; } = ""; }
+/// <summary>A round plate behind a value in the middle of a dial or fan, big enough for the value.</summary>
+public sealed class BHub { public float cx { get; set; } public float cy { get; set; } public float r { get; set; } public string color { get; set; } = "#ffffff"; }
 public sealed class BSlider : BBox { public float dx { get; set; } public float dy { get; set; } public float phase { get; set; } }
 public sealed class BBall : BBox { public int index { get; set; } public int count { get; set; } = 4; public bool still { get; set; } }
 public sealed class BText { public string text { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float size { get; set; } public string font { get; set; } = ""; public int weight { get; set; } public string anchor { get; set; } = "start"; public string fill { get; set; } = "#eef3f8"; public bool halo { get; set; } public bool glow { get; set; } }
@@ -152,11 +159,11 @@ internal sealed class Hero3D
             "GPU · Load 88 %" => "GPU · Load " + (r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))?.Value ?? "—") + " %",
             "Load 47 %" => "Load " + (Row(r.CpuRows, "cpu.load")?.Value ?? "—") + " %",
             "Load 88 %" => "Load " + (r.GpuRows.FirstOrDefault(x => x.Key.EndsWith(".load"))?.Value ?? "—") + " %",
-            "1240 rpm" => r.Fans.Count > 0 ? Math.Round(r.Fans[0].Rpm).ToString("0") + " rpm" : "— rpm",
-            "1680 rpm" => r.Fans.Count > 1 ? Math.Round(r.Fans[^1].Rpm).ToString("0") + " rpm" : "— rpm",
-            "Ryzen 9 7950X" => cpuN,
-            "RTX 4080" => gpuN,
-            _ when s.StartsWith("Ryzen 9 7950X · RTX 4080") => cpuN + " · " + gpuN,
+            "1240 rpm" => r.AllFans.Count > 0 ? Math.Round(r.AllFans[0].Rpm).ToString("0") + " rpm" : "— rpm",
+            "1680 rpm" => r.AllFans.Count > 1 ? Math.Round(r.AllFans[^1].Rpm).ToString("0") + " rpm" : "— rpm",
+            "Ryzen 9 7950X" => cfg?.ShowHardwareNames != false ? cpuN : "",
+            "RTX 4080" => cfg?.ShowHardwareNames != false ? gpuN : "",
+            _ when s.StartsWith("Ryzen 9 7950X · RTX 4080") => cfg?.ShowHardwareNames != false ? cpuN + " · " + gpuN : "",
             _ => s,
         };
     }
@@ -227,6 +234,10 @@ internal sealed class Hero3D
         var (m, img) = set.Value;
         float s = Math.Min(b.Width / m.w, b.Height / m.h), ox = b.MidX - m.w * s / 2, oy = b.MidY - m.h * s / 2;
         var area = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s);
+        // the picture may be drawn a bit smaller (artK), so the values keep the room below it; the texts use the full size
+        float sFull = s, oxFull = ox, oyFull = oy;
+        if (m.artK > 0) { s = sFull * m.artK; ox = oxFull + m.w * (sFull - s) / 2; oy = oyFull + m.artY * (sFull - s); }
+        var art = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s); // where the picture itself goes
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
         float time = animate ? t : 1.3f;
         bool motion = cfg != null && cfg.FxHeroMotion && animate;
@@ -280,23 +291,23 @@ internal sealed class Hero3D
         // base picture, faded at the edges so it sits inside the panel
         if (img.TryGetValue("base", out var baseImg))
         {
-            c.SaveLayer(area, null);
-            if (pal.Opacity >= .995f) c.DrawImage(baseImg, area, hq);
+            c.SaveLayer(art, null);
+            if (pal.Opacity >= .995f) c.DrawImage(baseImg, art, hq);
             else
             {
                 // see-through sidebar: the black of the baked picture fades with the opacity, light parts stay
                 using var solid = new SKPaint { FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(255 * pal.Opacity)) };
                 // brightness becomes coverage: black turns clear, lit glass and liquid stay
                 using var light = new SKPaint { FilterQuality = SKFilterQuality.High, ColorFilter = lumF, Color = SKColors.White.WithAlpha((byte)(255 * (1 - pal.Opacity))) };
-                c.DrawImage(baseImg, area, solid); c.DrawImage(baseImg, area, light);
+                c.DrawImage(baseImg, art, solid); c.DrawImage(baseImg, art, light);
             }
             float f = 12 * s;
             using var fade = new SKPaint { BlendMode = SKBlendMode.DstIn };
             void Edge(SKRect er, SKPoint p0, SKPoint p1) { fade.Shader = SKShader.CreateLinearGradient(p0, p1, new[] { SKColors.Transparent, SKColors.Black }, SKShaderTileMode.Clamp); c.DrawRect(er, fade); }
-            Edge(new SKRect(area.Left, area.Top, area.Right, area.Top + f), new SKPoint(0, area.Top), new SKPoint(0, area.Top + f));
-            Edge(new SKRect(area.Left, area.Bottom - f, area.Right, area.Bottom), new SKPoint(0, area.Bottom), new SKPoint(0, area.Bottom - f));
-            Edge(new SKRect(area.Left, area.Top, area.Left + f, area.Bottom), new SKPoint(area.Left, 0), new SKPoint(area.Left + f, 0));
-            Edge(new SKRect(area.Right - f, area.Top, area.Right, area.Bottom), new SKPoint(area.Right, 0), new SKPoint(area.Right - f, 0));
+            Edge(new SKRect(art.Left, art.Top, art.Right, art.Top + f), new SKPoint(0, art.Top), new SKPoint(0, art.Top + f));
+            Edge(new SKRect(art.Left, art.Bottom - f, art.Right, art.Bottom), new SKPoint(0, art.Bottom), new SKPoint(0, art.Bottom - f));
+            Edge(new SKRect(art.Left, art.Top, art.Left + f, art.Bottom), new SKPoint(art.Left, 0), new SKPoint(art.Left + f, 0));
+            Edge(new SKRect(art.Right - f, art.Top, art.Right, art.Bottom), new SKPoint(art.Right, 0), new SKPoint(art.Right - f, 0));
             c.Restore();
         }
 
@@ -309,7 +320,7 @@ internal sealed class Hero3D
             SKColor wax = Palette.Parse(l.wax, SKColors.Orange);
             for (int i = 0; i < n; i++)
             {
-                float sp = .07f + Glass.Rnd(i * 3 + (int)l.cx) * .08f * (.5f + (float)fill), u = .5f - .5f * MathF.Cos((time * sp + Glass.Rnd(i * 7 + (int)l.cx)) * MathF.PI * 2);
+                float sp = .07f + Glass.Rnd(i * 3 + (int)l.cx) * .06f, u = .5f - .5f * MathF.Cos((time * sp + Glass.Rnd(i * 7 + (int)l.cx)) * MathF.PI * 2);
                 float y = l.y0 - 8 - u * (l.y0 - l.y1 - 22), rr = l.r0 + (l.r1 - l.r0) * (l.y0 - y) / Math.Max(1, l.y0 - l.y1), rad = Math.Min((6 + Glass.Rnd(i * 5) * 5), rr - 4);
                 float x = l.cx + MathF.Sin(time * .3f + i * 2.1f) * (rr - rad - 3) * .8f, stretch = 1.1f + .4f * MathF.Sin(time + i);
                 var cc = new SKPoint(ox + x * s, oy + y * s);
@@ -413,7 +424,6 @@ internal sealed class Hero3D
                 {
                     var geo = new SmartFx.Glass(dst, dst.Top + sf * dst.Height, runs.Select(q => (dst.Left + dst.Width * q.Item1, dst.Left + dst.Width * q.Item2)).ToArray(), s, HeroMotion.Sample(strip, frame, lp.ColorFilter));
                     int seed = (int)sl.x + (int)sl.y * 7;
-                    if (cfg!.SmartCaustics) SmartFx.Caustics(c, geo, time, seed);
                     if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil)
                     {
                         c.SaveLayer(dst, null);
@@ -513,11 +523,11 @@ internal sealed class Hero3D
             if (d.place == "tens" && dLoad > 0) Fx.Sparks(c, new SKRect(dbox.Left, dbox.Top, dbox.Right + dbox.Width, dbox.Bottom), dbox.Bottom - dbox.Height * .15f, dLoad * .7, time, (int)d.x);
         }
 
-        // pistons: up and down along their cylinder, faster with load
+        // pistons: up and down along their cylinder at one calm, steady pace
         foreach (var sd in m.sliders)
         {
             if (!img.TryGetValue(sd.img, out var im)) continue;
-            float u = .5f + .5f * MathF.Sin(time * (2 + (float)Fill(sd.slot) * 6) + sd.phase);
+            float u = .5f + .5f * MathF.Sin(time * 3 + sd.phase);
             c.DrawImage(im, R(sd.x + sd.dx * u, sd.y + sd.dy * u, sd.w, sd.h), hq);
         }
 
@@ -536,11 +546,11 @@ internal sealed class Hero3D
         foreach (var ro in m.rotors)
         {
             if (!img.TryGetValue(ro.img, out var im)) continue;
-            float speed = 1.2f + (float)Fill(ro.slot) * 7f;
+            // calm and steady: every rotor turns at the same slow pace, whatever the load (a pace that follows the
+            // load made the blades jump each time the value changed)
+            const float speed = 1.4f;
             var (rHot, rCold, rLoad) = Side(ro.cx);
             var cen = new SKPoint(ox + ro.cx * s, oy + ro.cy * s); var rr = R(ro.x, ro.y, ro.w, ro.h);
-            // motion blur at full load: the blades smear
-            if (rLoad > 0) for (int bl2 = 1; bl2 <= 3; bl2++) { using var bp = new SKPaint { FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(70 * rLoad)) }; c.Save(); c.RotateDegrees(time * speed * 57.3f - bl2 * 9, cen.X, cen.Y); c.DrawImage(im, rr, bp); c.Restore(); }
             c.Save(); c.Translate(cen.X, cen.Y); c.RotateDegrees(time * speed * 57.3f); c.Translate(-cen.X, -cen.Y);
             using var rp = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true, ColorFilter = Palette.RedFilter(rHot * .7) };
             c.DrawImage(im, rr, rp); c.Restore();
@@ -549,25 +559,36 @@ internal sealed class Hero3D
             if (rCold > 0) Fx.Frost(c, disc, rCold, time, (int)ro.cx, oval: true);
         }
 
-        // pulsing LED rings: beat gets faster and stronger with the load
+        // pulsing LED rings: a steady beat, stronger with the load
         foreach (var pu in m.pulses)
         {
             if (!img.TryGetValue(pu.img, out var im)) continue;
-            float load = (float)Fill(pu.slot), beat = MathF.Pow(Math.Max(0, MathF.Sin(time * (4 + load * 6) + pu.x * .1f)), 6);
+            float load = (float)Fill(pu.slot), beat = MathF.Pow(Math.Max(0, MathF.Sin(time * 5 + pu.x * .1f)), 6);
             var (uHot, _, uLoad) = Side(pu.x + pu.w / 2);
             using var redF = Palette.RedFilter(uHot); using var redL = redF != null && lumF != null ? SKColorFilter.CreateCompose(lumF, redF) : null;
             using var p = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = redL ?? redF ?? lumF, Color = SKColors.White.WithAlpha((byte)Math.Clamp(255 * (.4f + .6f * beat), 0, 255)) };
             var pr = R(pu.x, pu.y, pu.w, pu.h); c.DrawImage(im, pr, p);
-            Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 4 + load * 6, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
+            Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 5, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
         }
 
         if (motion && HeroMotion.Heroes.Contains(hero)) { c.Save(); c.ClipRect(area); new HeroMotion(c, ox, oy, s, time, Fill, r.Cpu?.Temp, r.Gpu?.Temp, surfaces, colours).Draw(hero); c.Restore(); }
         c.Save(); c.ClipRect(area); Extras(); c.Restore();
 
         // glass highlights on top
-        if (img.TryGetValue("glass", out var glass)) c.DrawImage(glass, area, plus);
+        if (img.TryGetValue("glass", out var glass)) c.DrawImage(glass, art, plus);
+
+        // hub plates: a dark round plate with a coloured rim behind the value in the middle of a dial or fan
+        foreach (var hb in m.hubs)
+        {
+            var cen = new SKPoint(ox + hb.cx * s, oy + hb.cy * s); float hbr = hb.r * s; var col = Colour(hb.color);
+            using (var sh = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 110), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3 * s) }) c.DrawCircle(cen.X, cen.Y + 1.5f * s, hbr + 1.5f * s, sh);
+            using (var fp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(cen.X, cen.Y - hbr * .3f), hbr * 1.3f, new[] { new SKColor(0x26, 0x2B, 0x34), new SKColor(0x0B, 0x0D, 0x12) }, SKShaderTileMode.Clamp) }) c.DrawCircle(cen, hbr, fp);
+            using (var gl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 4 * s, Color = col.WithAlpha(70), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f * s), BlendMode = SKBlendMode.Plus }) c.DrawCircle(cen, hbr - 1 * s, gl);
+            using (var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 * s, Color = col }) c.DrawCircle(cen, hbr - 1 * s, rim);
+        }
 
         // texts: sized for the hero, never below the readable minimum; texts in one row never collide
+        s = sFull; ox = oxFull; oy = oyFull;
         var items = m.texts.Select(tx =>
         {
             string text = Live(tx.text);
@@ -592,6 +613,37 @@ internal sealed class Hero3D
                     else { float w = Math.Max(10, a.Right - (o.Left - 3)); float nw = a.Width - w; a.MaxW = a.MaxW > 0 ? Math.Min(a.MaxW, nw) : nw; }
                 }
             }
+        // never wider than the hero itself (a long CPU name on a large hero); a short value that reaches past the
+        // edge (a temperature placed close to the right side) slides back inside instead of being cut
+        float hl = ox, hr = ox + m.w * s;
+        foreach (var it in items)
+        {
+            float full = Ink.Measure(it.Text, it.Tf, it.Size);
+            if (it.Text.Length <= 6 && full <= hr - hl - 4)
+            {
+                float l = it.Al == Align.Left ? it.X : it.Al == Align.Center ? it.X - full / 2 : it.X - full;
+                if (l + full > hr - 2) it.X -= l + full - (hr - 2); else if (l < hl + 2) it.X += hl + 2 - l;
+                continue;
+            }
+            float room = it.Al == Align.Center ? 2 * Math.Min(it.X - hl, hr - it.X) - 4 : it.Al == Align.Left ? hr - it.X - 2 : it.X - hl - 2;
+            if (room > 0 && it.Width > room) it.MaxW = it.MaxW > 0 ? Math.Min(it.MaxW, room) : room;
+        }
+        // values side by side in one row (temperatures, percentages, centred under each column) share one size: the
+        // biggest that every one of them still fits at, never bigger than the biggest the model gives
+        foreach (var row in items.Where(i => i.Al == Align.Center && i.Text.Length <= 6 && i.Text.Any(char.IsDigit) && i.Size >= 16).GroupBy(i => MathF.Round(i.Y / (6 * s))).Where(g => g.Count() > 1))
+        {
+            var r = row.OrderBy(i => i.X).ToList(); float size = r.Max(i => i.Size);
+            for (int q = 0; q < r.Count; q++)
+            {
+                float gap = float.MaxValue;
+                if (q > 0) gap = Math.Min(gap, r[q].X - r[q - 1].X);
+                if (q < r.Count - 1) gap = Math.Min(gap, r[q + 1].X - r[q].X);
+                float room = Math.Min(gap - 6 * s, r[q].MaxW > 0 ? Math.Max(r[q].MaxW, Ink.Measure(r[q].Text, r[q].Tf, r[q].Size)) : float.MaxValue);
+                size = Math.Min(size, r[q].Size * room / Math.Max(1, Ink.Measure(r[q].Text, r[q].Tf, r[q].Size)));
+            }
+            if (size < r.Min(i => i.Size) * .8f) continue; // too tight to share a size: each keeps its own fit, as before
+            foreach (var i in r) { i.Size = size; i.MaxW = 0; }
+        }
         foreach (var it in items.Where(i => i.MaxW <= 0 || i.MaxW >= Ink.Measure(i.Text.Length > 2 ? i.Text[..2] + "…" : i.Text, i.Tf, i.Size))) ink.Text(it.Text, it.X, it.Y, it.Tf, it.Size, it.Col, it.Al, halo: it.Halo, maxWidth: Math.Max(it.MaxW, 0), glow: it.Glow);
         return true;
     }
@@ -689,7 +741,7 @@ internal sealed class Parts3D
         float k = r / f.r; var dst = new SKRect(cx - f.cx * k, cy - f.cy * k, cx + (f.w - f.cx) * k, cy + (f.h - f.cy) * k);
         using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
         c.DrawImage(img["fan_frame"], dst, hq);
-        c.Save(); c.Translate(cx, cy); c.RotateDegrees((float)(t * Math.Min(rpm, 4000) / 300 * 57.3)); c.Translate(-cx, -cy);
+        c.Save(); c.Translate(cx, cy); c.RotateDegrees(rpm > 0 ? (float)(t * 2.2 * 57.3) : 20); c.Translate(-cx, -cy); // one calm, steady pace (a pace from the rpm jumped with every reading); a stopped fan stands still
         c.DrawImage(img["fan_rotor"], dst, hq); c.Restore();
         using var ring = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Clear ? SKColorFilter.CreateCompose(Palette.LumCoverage(), SKColorFilter.CreateBlendMode(col, SKBlendMode.Modulate)) : SKColorFilter.CreateBlendMode(col, SKBlendMode.Modulate) };
         c.DrawImage(img["fan_ring"], dst, ring);

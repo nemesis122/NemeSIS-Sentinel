@@ -40,6 +40,16 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
             Shot(settings, "settings-designs-" + n);
             sv.Offset = new Avalonia.Vector(0, 0);
         }
+    if (page == "Designs")
+    {
+        // the group buttons: one group alone, a search inside it, a search with no result, and back to all
+        Button Chip(string start) => settings.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content is string c && c.StartsWith(start));
+        void Click(Button b) => b?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        var box = settings.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+        Click(Chip("Real 3D")); Shot(settings, "settings-designs-group");
+        if (box != null) { box.Text = "ring"; Shot(settings, "settings-designs-group-search"); box.Text = "zzzz"; Shot(settings, "settings-designs-none"); box.Text = ""; }
+        Click(Chip("All ")); Shot(settings, "settings-designs-back");
+    }
     if (page is "Animation" or "About")
     {
         // long pages: one more picture scrolled to the end
@@ -71,6 +81,41 @@ foreach (Edge edge in new[] { Edge.Right, Edge.Top })
     Shot(win, "sidebar-wide"); win.Close();
 }
 { var aw = new AlarmWindow("CPU 97 °C", 95, 10); Shot(aw, "alarm"); aw.Close(); }
+// Essentials: one column and two columns
+foreach (int cols in new[] { 1, 2 })
+{
+    var s = controller.Settings.Copy(); s.Columns = cols; s.Essentials = true; s.Animation = false;
+    var view = new GlassView(s); view.Apply(s); view.Update(controller.LastReadout!);
+    var win = new Window { Content = view, Width = cols == 2 ? 760 : 380, Height = 1080, Background = Avalonia.Media.Brushes.Black };
+    Shot(win, cols == 2 ? "sidebar-essentials-wide" : "sidebar-essentials"); win.Close();
+}
+// Soft design change: a picture in the middle of the blend
+{
+    var s = controller.Settings.Copy(); s.Animation = true; s.Design = "glass-cylinders";
+    var view = new GlassView(s); view.Apply(s); view.Update(controller.LastReadout!);
+    var win = new Window { Content = view, Width = 380, Height = 1080, Background = Avalonia.Media.Brushes.Black };
+    win.Show(); for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); win.CaptureRenderedFrame(); }
+    var s2 = s.Copy(); s2.Design = "lux-liquid-orbs"; view.Apply(s2); view.Update(controller.LastReadout!);
+    Thread.Sleep(300);
+    Shot(win, "soft-change-middle"); Thread.Sleep(500); Shot(win, "soft-change-end"); win.Close();
+}
+// Phone view: the server answers on this machine with the page, a picture, and "not found"
+{
+    var phone = new PhoneServer(() => controller.LastReadout, () => controller.Settings);
+    phone.Apply(true, 18765);
+    Console.WriteLine($"phone: running {phone.Running}, error {phone.Error ?? "none"}, address {PhoneServer.LocalAddress() ?? "none"}");
+    using var http = new HttpClient();
+    string page = http.GetStringAsync("http://127.0.0.1:18765/").Result;
+    byte[] jpg = http.GetByteArrayAsync("http://127.0.0.1:18765/frame.jpg?w=720").Result;
+    File.WriteAllBytes(Path.Combine(output, "phone-frame.jpg"), jpg);
+    var miss = http.GetAsync("http://127.0.0.1:18765/settings.json").Result;
+    var post = http.PostAsync("http://127.0.0.1:18765/", new StringContent("x")).Result;
+    Console.WriteLine($"phone: page {page.Length} chars, has img {page.Contains("frame.jpg")}, frame {jpg.Length} bytes, other path {(int)miss.StatusCode}, POST {(int)post.StatusCode}");
+    Console.WriteLine($"phone: private 192.168.1.20 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("192.168.1.20"))}, 10.0.0.5 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("10.0.0.5"))}, 8.8.8.8 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("8.8.8.8"))}, 172.32.0.1 {PhoneServer.IsPrivate(System.Net.IPAddress.Parse("172.32.0.1"))}");
+    phone.Apply(false, 18765);
+    bool closed; try { http.GetStringAsync("http://127.0.0.1:18765/").Wait(2000); closed = false; } catch { closed = true; }
+    Console.WriteLine($"phone: off again -> closed {closed}");
+}
 Console.WriteLine("ok");
 
 public sealed class ShotApp : Application

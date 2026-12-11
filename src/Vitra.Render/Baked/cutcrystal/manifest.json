@@ -48,7 +48,7 @@
    "glow": false
   },
   {
-   "text": "62\u00b0",
+   "text": "62°",
    "x": 88,
    "y": 293,
    "size": 22,
@@ -72,7 +72,7 @@
    "glow": false
   },
   {
-   "text": "71\u00b0",
+   "text": "71°",
    "x": 268,
    "y": 293,
    "size": 22,
@@ -86,5 +86,7 @@
  ],
  "sliders": [],
  "balls": [],
- "pulses": []
+ "pulses": [],
+ "artK": 0.88,
+ "artY": 40
 }

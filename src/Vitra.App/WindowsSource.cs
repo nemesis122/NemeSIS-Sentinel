@@ -121,9 +121,17 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 
 	public static Regex PerCore => SensorPicker.PerCore;
 
-	public WindowsSource(bool admin, Func<SensorSource>? sourceChoice = null)
+	/// <summary>Board fans seen turning in an earlier session (names): they stay listed when they stand still
+	/// (zero-rpm mode at idle), so the list does not depend on whether a fan happens to turn right now.</summary>
+	private readonly Func<IReadOnlyCollection<string>>? knownFans;
+
+	private readonly Func<bool>? showStopped;
+
+	public WindowsSource(bool admin, Func<SensorSource>? sourceChoice = null, Func<IReadOnlyCollection<string>>? knownFans = null, Func<bool>? showStopped = null)
 	{
 		this.admin = admin;
+		this.knownFans = knownFans;
+		this.showStopped = showStopped;
 		this.sourceChoice = sourceChoice ?? ((Func<SensorSource>)(() => SensorSource.Builtin));
 		computer = new Computer
 		{
@@ -325,7 +333,11 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 			{
 				spinning.Add(fan.Key);
 			}
-			if (spinning.Contains(fan.Key))
+			bool known = false;
+			try { known = knownFans?.Invoke().Contains("board:" + fan.Name) == true; } catch { }
+			bool all = false;
+			try { all = showStopped?.Invoke() == true; } catch { }
+			if (spinning.Contains(fan.Key) || known || all)
 			{
 				list.Add(new FanInfo(fan.Name, fan.Rpm, fan.Percent));
 			}

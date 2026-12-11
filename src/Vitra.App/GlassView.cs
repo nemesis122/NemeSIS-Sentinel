@@ -33,6 +33,15 @@ public sealed class GlassView : Control
     }
 
     private readonly Stopwatch clock = Stopwatch.StartNew();
+    /// <summary>The animation clock: it runs at the chosen pace (Animation speed), and changing the pace never makes
+    /// anything jump, because the clock only adds up the time that passed at the pace of that moment.</summary>
+    private double animT, animLast = -1;
+    private float AnimClock()
+    {
+        double now = clock.Elapsed.TotalSeconds;
+        if (animLast >= 0) animT += Math.Clamp(now - animLast, 0, .5) * settings.TempoFactor;
+        animLast = now; return (float)animT;
+    }
     private readonly DispatcherTimer frames;
     private Readout? readout;
     private VitraSettings settings;
@@ -48,21 +57,65 @@ public sealed class GlassView : Control
     public GlassView(VitraSettings settings)
     {
         this.settings = settings;
+        // fallback only: the frames normally come from the display's own refresh (see Tick)
         frames = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => { if (!Resting && IsEffectivelyVisible) InvalidateVisual(); });
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Arrow);
         ToolTip.SetTip(this, null);
     }
 
+    // Soft design change: for a moment the old design is drawn too, and the new one fades in over it.
+    private VitraSettings? fadeSettings; private Readout? fadeReadout; private double fadeAt;
+    private const double FadeTime = .6;
+
     public void Apply(VitraSettings s)
     {
+        bool sameShape = s.Edge == settings.Edge && s.Columns == settings.Columns && s.Fullscreen == settings.Fullscreen && s.Width == settings.Width && s.BarHeight == settings.BarHeight && s.BarRows == settings.BarRows;
+        if (s.SoftDesignChange && s.Animation && !Resting && readout != null && s.Design != settings.Design && sameShape)
+        { fadeSettings = settings; fadeReadout = Shown(); fadeAt = clock.Elapsed.TotalSeconds; }
+        else if (s.Design != settings.Design || !sameShape) { fadeSettings = null; fadeReadout = null; }
         settings = s;
-        if (s.Animation) frames.Start(); else frames.Stop();
+        Animate(s.Animation);
         InvalidateVisual();
+    }
+
+    // Steady frames: drawn on the display's refresh (vsync), about 30 per second with even spacing. A plain timer
+    // fires every 31 or 47 ms on Windows (15.6 ms ticks), which made the animations stutter.
+    private bool animating; private double lastFrame = -1;
+    private const double FrameTime = 1.0 / 30 - .004;
+    private void Animate(bool on)
+    {
+        if (on == animating) return;
+        animating = on;
+        if (!on) { frames.Stop(); return; }
+        if (TopLevel.GetTopLevel(this) is { } top) top.RequestAnimationFrame(Tick); else frames.Start();
+    }
+    private void Tick(TimeSpan _)
+    {
+        if (!animating) return;
+        double now = clock.Elapsed.TotalSeconds;
+        if (now - lastFrame >= FrameTime && !Resting && IsEffectivelyVisible) { lastFrame = now; InvalidateVisual(); }
+        if (TopLevel.GetTopLevel(this) is { } top) top.RequestAnimationFrame(Tick); else { animating = false; Animate(true); }
+    }
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (settings.Animation) { animating = false; frames.Stop(); Animate(true); }
+    }
+
+    // Smooth values: a new reading glides in over BlendTime instead of jumping.
+    private Readout? from; private double changedAt;
+    private const double BlendTime = .8;
+    private Readout? Shown()
+    {
+        if (readout == null || from == null || !settings.Animation || Resting) return readout;
+        double k = Math.Clamp((clock.Elapsed.TotalSeconds - changedAt) / BlendTime, 0, 1);
+        return k >= 1 ? readout : ReadoutBlend.Blend(from, readout, k * k * (3 - 2 * k));
     }
 
     public void Update(Readout r)
     {
+        from = Shown() ?? r; changedAt = clock.Elapsed.TotalSeconds;
         readout = r;
         if (!settings.Animation || Resting) InvalidateVisual();
     }
@@ -87,18 +140,26 @@ public sealed class GlassView : Control
         Cursor = (settings.Horizontal ? p.X < 80 : p.Y < 52) || (!ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) ? Hand : Cursor.Default;
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { frames.Stop(); base.OnDetachedFromVisualTree(e); }
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { animating = false; frames.Stop(); base.OnDetachedFromVisualTree(e); }
 
     public override void Render(DrawingContext context)
     {
-        if (readout == null) return;
-        context.Custom(new Draw(new Rect(Bounds.Size), readout, settings, (float)clock.Elapsed.TotalSeconds, DateTime.Now.ToString("HH:mm")));
+        var shown = Shown();
+        if (shown == null) return;
+        float fade = 1;
+        if (fadeSettings != null)
+        {
+            double k = (clock.Elapsed.TotalSeconds - fadeAt) / FadeTime;
+            if (k >= 1 || Resting) { fadeSettings = null; fadeReadout = null; } else fade = (float)(k * k * (3 - 2 * k));
+        }
+        context.Custom(new Draw(new Rect(Bounds.Size), shown, settings, AnimClock(), DateTime.Now.ToString("HH:mm"), fadeSettings, fadeReadout, fade));
     }
 
     private sealed class Draw : ICustomDrawOperation
     {
         private readonly Readout r; private readonly VitraSettings s; private readonly float t; private readonly string time;
-        public Draw(Rect bounds, Readout r, VitraSettings s, float t, string time) { Bounds = bounds; this.r = r; this.s = s; this.t = t; this.time = time; }
+        private readonly VitraSettings? oldS; private readonly Readout? oldR; private readonly float fade;
+        public Draw(Rect bounds, Readout r, VitraSettings s, float t, string time, VitraSettings? oldS = null, Readout? oldR = null, float fade = 1) { Bounds = bounds; this.r = r; this.s = s; this.t = t; this.time = time; this.oldS = oldS; this.oldR = oldR; this.fade = fade; }
         public Rect Bounds { get; }
         public bool HitTest(Point p) => Bounds.Contains(p);
         public bool Equals(ICustomDrawOperation? other) => false;
@@ -110,9 +171,24 @@ public sealed class GlassView : Control
             using var api = lease.Lease();
             SKCanvas canvas = api.SkCanvas;
             canvas.Save();
-            try { var sc = new Scene(canvas, r, s, t, Logo); sc.Draw((float)Bounds.Width, (float)Bounds.Height, time); lock (adminGate) adminRect = sc.AdminButton; }
+            Monitor.Enter(Scene.Gate);
+            try
+            {
+                bool blend = oldS != null && oldR != null && fade < 1;
+                if (blend)
+                {
+                    // the old design fades out, the new one fades in
+                    using var po = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * (1 - fade))) };
+                    canvas.SaveLayer(po); canvas.Save();
+                    try { new Scene(canvas, oldR!, oldS!, t, Logo).Draw((float)Bounds.Width, (float)Bounds.Height, time); } finally { canvas.Restore(); canvas.Restore(); }
+                    using var pn = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * fade)) };
+                    canvas.SaveLayer(pn);
+                }
+                try { var sc = new Scene(canvas, r, s, t, Logo); sc.Draw((float)Bounds.Width, (float)Bounds.Height, time); lock (adminGate) adminRect = sc.AdminButton; }
+                finally { if (blend) canvas.Restore(); }
+            }
             catch (Exception e) { Platform.Log(e, "draw"); }
-            finally { canvas.Restore(); }
+            finally { Monitor.Exit(Scene.Gate); canvas.Restore(); }
         }
     }
 }

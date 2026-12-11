@@ -32,6 +32,9 @@ var bj = System.Text.Json.JsonDocument.Parse(File.ReadAllText(args.SkipWhile(a =
 float[] beats = bj.GetProperty("beats").EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
 float[] kicks = bj.GetProperty("kick").EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
 bool longFx = args.Contains("--long-fx");
+bool zoomFx = args.Contains("--new-zoom");
+bool allEffects = args.Contains("--every-effect");
+bool newFx = args.Contains("--new-fx") || zoomFx || allEffects;
 float[] energy = bj.GetProperty("energy").EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
 float Energy(float t) => energy[Math.Clamp((int)(t * FPS), 0, energy.Length - 1)];
 /// <summary>Index of the last beat at time t (-1 before the first).</summary>
@@ -210,8 +213,16 @@ void Intro(SKCanvas c, float t, float T)
     Birth(c, W / 2, H * .42f, t, MathF.Pow(k, 1.4f) * (1 - .6f * implode), 0);
     c.Restore();
     float a = Window(t, 4.0f, 9.3f, .8f);
-    Text(c, "produced by", W / 2, H * .68f, 40, soft, Fonts.Label, a, 10);
-    Slam(c, "NemeSIS", W / 2, H * .68f + 110, 96, gold, Fonts.Orbitron, Clamp01((t - 4.6f) / 1.2f) * (a > 0 ? 1 : 0), 6, 1.4f, 0);
+    if (allEffects)
+    {
+        Slam(c, "NemeSIS", W / 2, H * .68f, 96, gold, Fonts.Orbitron, Clamp01((t - 4.2f) / 1.2f) * (a > 0 ? 1 : 0), 6, 1.4f, 0);
+        Text(c, "presents", W / 2, H * .68f + 90, 44, soft, Fonts.Label, Window(t, 5.6f, 9.3f, .7f), 12);
+    }
+    else
+    {
+        Text(c, "produced by", W / 2, H * .68f, 40, soft, Fonts.Label, a, 10);
+        Slam(c, "NemeSIS", W / 2, H * .68f + 110, 96, gold, Fonts.Orbitron, Clamp01((t - 4.6f) / 1.2f) * (a > 0 ? 1 : 0), 6, 1.4f, 0);
+    }
     Black(c, 1 - Clamp01(t / 1.2f)); Black(c, implode * .7f);
 }
 float letterStep = .3f;
@@ -223,7 +234,7 @@ void Title(SKCanvas c, float t, float T)
     Shock(c, W / 2, H * .42f, (t - (BeatT0(BeatAt(tTitle + .01f) + 4) - tTitle)) / 1.3f);
     Slam(c, "NemeSIS", W / 2, H * .40f, 128, gold, Fonts.Orbitron, t, 4);
     Slam(c, "SENTINEL", W / 2, H * .40f + 160, 128, white, Fonts.Orbitron, t - (BeatT0(BeatAt(tTitle + .01f) + 2) - tTitle), 8, 2.6f, 10);
-    string fl = "FIRST LIGHT"; float t0 = BeatT0(BeatAt(tTitle + .01f) + 4) - tTitle;
+    string fl = allEffects ? "EVERY EFFECT" : newFx ? "WHAT'S NEW" : "FIRST LIGHT"; float t0 = BeatT0(BeatAt(tTitle + .01f) + 4) - tTitle;
     using (var p = new SKPaint { Typeface = Fonts.Exo, TextSize = 64, IsAntialias = true })
     {
         float total = p.MeasureText(fl) + 16 * (fl.Length - 1), x = W / 2 - total / 2;
@@ -234,7 +245,7 @@ void Title(SKCanvas c, float t, float T)
             x += cw + 16;
         }
     }
-    Text(c, "Your hardware, in glass and light.", W / 2, H * .40f + 390, 38, soft, Fonts.Label, Clamp01((t - (BeatT0(BeatAt(tTitle + .01f) + 8) - tTitle)) / .6f));
+    Text(c, allEffects ? "Every effect, every animation, up close." : newFx ? "New designs, effects and features." : "Your hardware, in glass and light.", W / 2, H * .40f + 390, 38, soft, Fonts.Label, Clamp01((t - (BeatT0(BeatAt(tTitle + .01f) + 8) - tTitle)) / .6f));
 }
 void DesignsScene(SKCanvas c, float t, float T)
 {
@@ -373,16 +384,17 @@ void Outro(SKCanvas c, float t, float T)
     Shock(c, W / 2, H * .42f, (t - 6.5f) / 1.6f);
     float a1 = Window(t, .8f, 6.4f, 1.0f);
     Text(c, "NemeSIS Sentinel", W / 2, H * .62f, 80, white, Fonts.Orbitron, a1, 4, glow: true);
-    Text(c, "has been born", W / 2, H * .62f + 100, 56, soft, Fonts.Label, Window(t, 2.0f, 6.4f, 1.0f), 8);
+    Text(c, newFx ? "keeps growing" : "has been born", W / 2, H * .62f + 100, 56, soft, Fonts.Label, Window(t, 2.0f, 6.4f, 1.0f), 8);
     float a2 = Window(t, 6.5f, 13.6f, 1.0f);
     Text(c, "→", W / 2, H * .62f - 30, 60, gold, Fonts.Label, a2);
-    Slam(c, "FIRST LIGHT", W / 2, H * .62f + 90, 104, gold, Fonts.Orbitron, (t - 6.5f) * (a2 > 0 ? 1 : 0), 10, 1.8f, 0);
-    Text(c, "Version 1.0.0", W / 2, H * .62f + 180, 40, soft, Fonts.Exo, Window(t, 7.6f, 13.6f, 1), 6);
+    Slam(c, newFx ? Designs.All.Count + " DESIGNS" : "FIRST LIGHT", W / 2, H * .62f + 90, 104, gold, Fonts.Orbitron, (t - 6.5f) * (a2 > 0 ? 1 : 0), 10, 1.8f, 0);
+    Text(c, newFx ? "Essentials · Phone view · Soft design change" : "Version 1.0.0", W / 2, H * .62f + 180, newFx ? 30 : 40, soft, Fonts.Exo, Window(t, 7.6f, 13.6f, 1), 6);
     float a3 = Window(t, 13.8f, 18.0f, 1.0f);
     Logo(c, W / 2, H * .40f, 230, a3);
     Text(c, "produced by NemeSIS", W / 2, H * .40f + 210, 50, gold, Fonts.Orbitron, a3, 3, glow: true);
     Text(c, "made with love ♥", W / 2, H * .40f + 290, 42, white, Fonts.LabelSemi, a3, 3);
-    Text(c, args.Contains("--long-fx") ? "Music: NemeSIS" : "Music: Katharsis · NemeSIS", W / 2, H * .40f + 360, 30, soft, Fonts.Label, a3);
+    Text(c, args.Contains("--long-fx") ? "Music: NemeSIS" : newFx ? "Music: Katharsis – remixed by NemeSIS" : "Music: Katharsis · NemeSIS", W / 2, H * .40f + 360, 30, soft, Fonts.Label, a3);
+    if (newFx) Text(c, "I LOVE AGGRESSIVE BEATZ", W / 2, H * .40f + 420, 34, gold, Fonts.Orbitron, a3, 6);
     float a4 = Window(t, 18.1f, 23.5f, .9f);
     Text(c, "Yes, Gregor –", W / 2, H * .45f, 76, gold, Fonts.Exo, a4, 3, glow: true);
     Text(c, "it will be online soon.", W / 2, H * .45f + 100, 54, white, Fonts.LabelSemi, a4, 2);
@@ -399,7 +411,7 @@ float SongTime(float v) => longFx || !tiktok ? v : v < tkSplit ? tkSongA + v : t
 List<(string Title, List<Design> Items)> Pick(string title, params string[] ids) { var l = ids.Select(Designs.Get).ToList(); var r = new List<(string, List<Design>)>(); for (int i = 0; i < l.Count; i += 3) r.Add((title, l.Skip(i).Take(3).ToList())); return r; }
 var tkGroups = new List<(string Title, List<Design> Items)>();
 tkGroups.AddRange(Pick("15 LUMEN CLASSICS", lumenD.Select(d => d.Id).ToArray()));
-tkGroups.AddRange(Pick("64 REAL 3D", "3d-coolant-loop", "3d-nixie-tubes", "3d-plasma-globes", "3d-glass-helix", "3d-lava-lamps", "3d-crystal-cluster", "3d-vu-meter", "3d-ringed-planet", "3d-galileo", "3d-server-rack", "3d-edison-bulbs", "3d-cooling-tower"));
+tkGroups.AddRange(Pick("64 REAL 3D", "3d-coolant-loop", "3d-nixie-tubes", "3d-plasma-globes", "3d-glass-helix", "3d-lava-lamps", "3d-vu-meter", "3d-ringed-planet", "3d-galileo", "3d-edison-bulbs", "3d-cooling-tower"));
 int tkB0 = 8; // the designs start on beat 8 (bar 2)
 float BeatT(int i) => beats[Math.Clamp(i, 0, beats.Length - 1)];
 void TkIntro(SKCanvas c, float t, float T)
@@ -532,7 +544,7 @@ void TkOutro(SKCanvas c, float t, float T)
 }
 
 // ---------------------------------------------------------------- "all effects": 8 chapters (TikTok) or all 108 designs (full song)
-bool fullFx = args.Contains("--full-fx") || longFx;
+bool fullFx = args.Contains("--full-fx") || longFx || newFx;
 var fxCh8 = new (string Title, string Sub, string[] Ids)[]
 {
     ("FROST", "below 35 °C the glass mists up and freezes", new[] { "glass-cylinders", "3d-coolant-loop", "lumen-liquid-glass" }),
@@ -552,7 +564,7 @@ var fxChAll = new (string Title, string Sub, string[] Ids)[]
     G("JELLY & ICE", "jelly-tubes", "jellyfish", "3d-ice-cylinder"),
     G("GLITTER", "glitter-tubes", "perfume-flacon", "fiber-optic"),
     G("CRYSTAL GLITTER", "geode", "crystal-chandelier", "3d-cut-crystal"),
-    G("SNOW & MELTING ICE", "snow-globe", "iceberg", "3d-crystal-cluster"),
+    G("SNOW & ICE", "snow-globe"),
     G("PLANETS & SPHERES", "ringed-planets", "3d-ringed-planet", "3d-floating-spheres"),
     G("WATER LEVELS", "rotameter", "spirit-level", "3d-spirit-level"),
     G("LAYERS & BUBBLERS", "rainbow-layers", "gas-bubbler", "swan-neck"),
@@ -562,21 +574,21 @@ var fxChAll = new (string Title, string Sub, string[] Ids)[]
     G("COOLANT", "distro-plate", "rgb-reservoir", "3d-distro-plate"),
     G("COOLANT LOOPS", "3d-coolant-loop", "3d-hardline-loop", "lumen-coolant-loop"),
     G("IMMERSION & STEAM", "3d-immersion-tank", "3d-coil-condenser", "3d-copper-still"),
-    G("SERVER HAZE", "3d-server-rack", "3d-waterblocks", "3d-glass-tower"),
-    G("PUMP SHOCK RINGS", "3d-pump-display", "3d-speaker-pulse", "3d-flow-meter"),
+    G("SERVER HAZE", "3d-waterblocks"),
+    G("PUMP SHOCK RINGS", "3d-pump-display", "3d-flow-meter"),
     G("NEEDLE & BATTERY", "3d-vu-meter", "3d-battery-cells", "3d-stacked-cells"),
     G("LAB STEAM", "3d-lab-flasks", "3d-round-flask", "3d-ampoule"),
     G("TEST TUBES", "3d-test-tube-rack", "3d-measuring-cylinders", "3d-u-tube"),
-    G("TURBINE SPARKS", "3d-twin-turbines", "3d-glass-v8", "3d-cooling-tower"),
+    G("TURBINE SPARKS", "3d-twin-turbines", "3d-cooling-tower"),
     G("HEAT GLOW", "3d-nixie-tubes", "3d-edison-bulbs", "3d-bulb-chain"),
     G("PLASMA CRACKLE", "3d-plasma-globes", "3d-crystal-orbs", "3d-liquid-light"),
     G("LAVA HEAT", "3d-lava-lamps", "lumen-lava-lamp", "3d-glass-helix"),
     G("POTIONS", "3d-apothecary-jars", "3d-glass-cookpots", "lumen-potion-bottles"),
     G("ORGAN & PRISMS", "3d-tube-organ", "3d-crystal-cylinders", "3d-hex-prism"),
     G("ACRYLIC & DRIPS", "3d-edge-lit-acrylic", "3d-drip-timer", "3d-water-drop"),
-    G("NATURE IN GLASS", "3d-glass-leaf", "3d-mountain-lake", "3d-flower-vase"),
+    G("NATURE IN GLASS", "3d-glass-leaf", "3d-flower-vase"),
     G("BOTTLES & CAPSULES", "3d-glass-bottle", "3d-capsule-pro", "3d-double-wall"),
-    G("HELIX & SHELL", "3d-helix-pair", "3d-glass-radiator", "nautilus"),
+    G("HELIX & RADIATOR", "3d-helix-pair", "3d-glass-radiator"),
     G("CYLINDERS", "3d-caged-cylinder", "3d-horizontal-tank", "3d-glass-drum"),
     G("MORE CYLINDERS", "3d-etched-cylinder", "3d-nested-cylinders", "3d-fluted-cylinder"),
     G("LUMEN TUBES", "lumen-tube-equalizer", "lumen-hex-crystal-tubes", "lumen-glass-tubes"),
@@ -586,13 +598,43 @@ var fxChAll = new (string Title, string Sub, string[] Ids)[]
     ("OVERHEAT ALARM", "95 °C for 10 s: red frame, notice and sound", new[] { "3d-coolant-loop" }),
 };
 if (longFx) fxChAll = fxChAll[..^1].Concat(new[] { fxCh8[5], fxCh8[6], fxCh8[7] }).ToArray();
+if (newFx)
+{
+    // everything new since 1.1.0: Luxury 3D, All values, Glass tech, Aurora Glass, Essentials, 3D motion, soft glow
+    var nl = new List<(string Title, string Sub, string[] Ids)>();
+    void Add(string title, IEnumerable<string> ids) { var l = ids.ToList(); for (int i = 0; i < l.Count; i += 3) nl.Add((title, "", l.Skip(i).Take(3).ToArray())); }
+    string[] liquid = { "lux-liquid-orbs", "lux-liquid-gyroscope", "lux-crystal-decanters" };
+    nl.Add(("LIQUID LUXURY", "", liquid));
+    var lux = Designs.All.Where(d => d.IsLuxury() && !liquid.Contains(d.Id)).Select(d => d.Id).ToList();
+    string[] luxTitles = { "WATCH & GAUGES", "STONE & GOLD", "GEMS & TURBINES", "BRASS & CHROME", "VAULT & BULLION", "PISTONS & CRYSTAL", "BLADE & LENS", "SOUND & MOTION", "COINS & FORGE", "STEEL & STARS", "TITANIUM & STEEL" };
+    for (int i = 0; i < lux.Count; i += 3) nl.Add((luxTitles[Math.Min(i / 3, luxTitles.Length - 1)], "", lux.Skip(i).Take(3).ToArray()));
+    Add("ALL VALUES", Designs.All.Where(d => d.IsAllValues()).Select(d => d.Id));
+    Add("GLASS TECH", Designs.All.Where(d => d.Family == "Glass tech").Select(d => d.Id));
+    Add("AURORA GLASS", Designs.All.Where(d => d.Family == "Aurora Glass").Select(d => d.Id));
+    nl.Add(("ESSENTIALS", "only the key values, really large", new[] { "glass-cylinders|ess", "lux-liquid-orbs|ess", "aurora-helix|ess" }));
+    if (zoomFx)
+    {
+        nl.Add(("PHONE VIEW", "the sidebar live in your phone's browser", new[] { "@phone" }));
+        nl.Add(("YOUR OWN WI-FI", "no app  ·  off until you switch it on", new[] { "@phone" }));
+        foreach (var (f, ti, su) in new[] { ("settings-designs.png", "DESIGN GROUPS", "group buttons, headings, NEW marks"), ("settings-designs-group.png", "ONE GROUP", "search works inside a group"),
+            ("settings-position.png", "POSITION & LAYOUT", "Essentials and Phone view switches"), ("settings-sensors.png", "SENSORS", "show only what you want"),
+            ("settings-colours.png", "COLOURS", "backgrounds, liquids, colour by temperature"), ("settings-warnings.png", "WARNINGS", "red values and the overheat alarm"),
+            ("settings-animation.png", "ANIMATION", "speed, hero motion, soft design change"), ("settings-animation-2.png", "EFFECTS", "every effect has its own switch") })
+            nl.Add((ti, su, new[] { "@ui:" + f }));
+    }
+    else nl.Add(("3D MOTION & COMETS", "floating, tilting, comets on orbit rings", new[] { "lux-chronograph", "lux-gyroscope", "lux-chrome-spheres" }));
+    nl.Add(("SOFT GLOW", "the liquid glows and lights the floor", new[] { "glass-cylinders", "bubble-column", "perfume-flacon" }));
+    nl.Add(("OVERHEAT ALARM", "a calm red ring, frame, notice and sound", new[] { "lux-chronograph" }));
+    fxChAll = nl.ToArray();
+    Console.WriteLine($"new-fx: {fxChAll.Length} chapters");
+}
 var fxCh = fullFx ? fxChAll : fxCh8;
-int fxLen = longFx ? 8 : fullFx ? 5 : 8, fxAlarm = fxCh.Length - 1;
+int fxLen = longFx ? 8 : zoomFx ? 4 : fullFx ? 5 : 8, fxAlarm = fxCh.Length - 1;
 if (fullFx)
 {
     var all = fxChAll.SelectMany(x => x.Ids).Distinct().ToList();
     var missing = Designs.All.Select(d => d.Id).Except(all).ToList();
-    if (all.Count != Designs.All.Count || missing.Count > 0) throw new Exception("designs not covered: " + string.Join(",", missing));
+    if (!newFx && (all.Count != Designs.All.Count || missing.Count > 0)) throw new Exception("designs not covered: " + string.Join(",", missing));
 }
 string FxPhase(int beatInCh) => beatInCh < fxLen * .4f ? "cold: frost and ice blue" : beatInCh < fxLen * .55f ? "a value jumps: the liquid sloshes" : "hot: steam, sparks, red warning";
 (Readout R, double Temp, double Load) FxValues(int ch, int k, float T, float u, int beatInCh)
@@ -621,16 +663,19 @@ string FxPhase(int beatInCh) => beatInCh < fxLen * .4f ? "cold: frost and ice bl
     if (ch == fxAlarm) r.Alarm = $"CPU {Math.Round(temp)} °C";
     return (r, temp, load);
 }
+SKCanvas? zc = null; float zT = 0, zU = 0; int zBeatIn = 0, zB0 = 0;
 void FxScene(SKCanvas c, float t, float T)
 {
     int fxB0 = longFx ? BeatAt(tColEnd + .01f) : fullFx ? BeatAt(tDesigns + .01f) : tkB0;
     int bi = BeatAt(T), ch = Math.Clamp((bi - fxB0) / fxLen, 0, fxCh.Length - 1), b0 = fxB0 + ch * fxLen;
     float u = T - BeatT(b0), bt = Pulse(T); int beatIn = bi - b0;
     var cur = fxCh[ch]; int style = ch % 6;
+    zc = c; zT = T; zU = u; zBeatIn = beatIn; zB0 = b0;
     float sc = 334f / 380, top = 620, gap = 19, x0 = (W - 3 * 334 - 2 * gap) / 2;
     void Draw(int chi, float p, bool leaving)
     {
         var ids = fxCh[chi].Ids; bool single = ids.Length == 1; float s0 = single ? .94f : sc;
+        if (zoomFx && ZoomDraw(chi, ids, p, leaving)) return;
         float w = 380 * s0, h = 1080 * s0, off = single ? (W - w) / 2 - x0 : (3 - ids.Length) * (334 + gap) / 2;
         for (int k = 0; k < ids.Length; k++)
         {
@@ -651,19 +696,19 @@ void FxScene(SKCanvas c, float t, float T)
             float beatS = leaving ? 1 : 1 + .03f * bt + (k == ((bi % 3) + 3) % 3 ? .03f * bt : 0);
             var v = FxValues(chi, k, T, leaving ? 9 : u, leaving ? 99 : beatIn);
             c.Save(); c.Translate(cx + dx, cy + dy); c.RotateDegrees(rot); c.Scale(sx * s * beatS, s * beatS);
-            Sidebar(c, new VitraSettings { Design = ids[k] }, v.R, T, -w / 2, -h / 2, s0, a);
+            Sidebar(c, new VitraSettings { Design = ids[k].Split('|')[0], Essentials = ids[k].EndsWith("|ess") }, v.R, T, -w / 2, -h / 2, s0, a);
             c.Restore();
-            if (!leaving && !single) Text(c, Designs.Get(ids[k]).Name, cx + dx, top + h + 60 + dy * .3f, 30, white, Fonts.LabelSemi, a);
+            if (!leaving && !single) Text(c, Designs.Get(ids[k].Split('|')[0]).Name, cx + dx, top + h + 60 + dy * .3f, 30, white, Fonts.LabelSemi, a);
         }
     }
     if (ch > 0 && u < .4f) Draw(ch - 1, u + (BeatT(b0) - BeatT(b0 - fxLen)), true);
     Draw(ch, u, false);
     var now = FxValues(ch, 0, T, u, beatIn);
-    Text(c, fullFx && ch < 36 ? $"LIVE EFFECTS  {ch + 1:00}/36" : "LIVE EFFECTS", W / 2, 250, 34, soft, Fonts.Orbitron, 1, 10);
-    Slam(c, cur.Title, W / 2, 370, cur.Title.Length > 14 ? 54 : 74, (fullFx ? ch >= fxAlarm - (longFx ? 1 : 0) : ch >= 6) ? new SKColor(0xFF, 0x4D, 0x4D) : !fullFx && ch == 0 ? new SKColor(0x8F, 0xD8, 0xFF) : gold, Fonts.Orbitron, u, 5, 2.4f, -6);
-    Text(c, fullFx && cur.Sub == "" ? FxPhase(beatIn) : cur.Sub, W / 2, 440, 32, white, Fonts.Label, fullFx && cur.Sub == "" ? 1 : Clamp01((u - .25f) / .4f));
+    Text(c, newFx ? (ch < fxAlarm ? $"WHAT'S NEW  {ch + 1:00}/{fxAlarm}" : "WHAT'S NEW") : fullFx && ch < 36 ? $"LIVE EFFECTS  {ch + 1:00}/36" : "LIVE EFFECTS", W / 2, zoomFx ? 175 : 250, 34, soft, Fonts.Orbitron, 1, 10);
+    Slam(c, cur.Title, W / 2, zoomFx ? 272 : 370, cur.Title.Length > 14 ? 54 : 74, (fullFx ? ch >= fxAlarm - (longFx ? 1 : 0) : ch >= 6) ? new SKColor(0xFF, 0x4D, 0x4D) : !fullFx && ch == 0 ? new SKColor(0x8F, 0xD8, 0xFF) : gold, Fonts.Orbitron, u, 5, 2.4f, -6);
+    Text(c, fullFx && cur.Sub == "" ? (zoomFx && cur.Ids.Length > 1 && !cur.Ids[0].StartsWith("@") ? FxPhase(beatIn) + $"  ·  {Math.Round(now.Temp)} °C" : FxPhase(beatIn)) : cur.Sub, W / 2, zoomFx ? 334 : 440, 32, white, Fonts.Label, fullFx && cur.Sub == "" ? 1 : Clamp01((u - .25f) / .4f));
     string read = $"{Math.Round(now.Temp)} °C  ·  load {Math.Round(now.Load * 100)} %";
-    Text(c, read, W / 2, H - 150, 40, now.Temp >= 85 || now.Load >= .95 ? new SKColor(0xFF, 0x6B, 0x6B) : now.Temp < 35 ? new SKColor(0x8F, 0xD8, 0xFF) : soft, Fonts.Exo, 1, 3);
+    if (!(zoomFx && (cur.Ids[0].StartsWith("@") || (cur.Ids.Length > 1 && !cur.Ids[0].EndsWith("|ess"))))) Text(c, read, W / 2, zoomFx ? H - 92 : H - 150, 40, now.Temp >= 85 || now.Load >= .95 ? new SKColor(0xFF, 0x6B, 0x6B) : now.Temp < 35 ? new SKColor(0x8F, 0xD8, 0xFF) : soft, Fonts.Exo, 1, 3);
     if (ch == fxAlarm)
     {
         // the notice in the corner of the monitor, as Sentinel shows it
@@ -675,6 +720,99 @@ void FxScene(SKCanvas c, float t, float T)
     }
 }
 
+
+// ---------------------------------------------------------------- zoom cut (--new-zoom): the heroes large, the camera moves in on the effects
+var heroBottoms = new Dictionary<string, float>();
+float HeroBottom(VitraSettings set, Readout r)
+{
+    if (heroBottoms.TryGetValue(set.Design, out float b)) return b;
+    using var s = SKSurface.Create(new SKImageInfo(380, 1080)); var sc = new Scene(s.Canvas, r, set, 1.3f, logo); sc.Draw(380, 1080, "21:47");
+    var tops = sc.Texts.Where(x => x.Owner is "cpu" or "gpu" or "fans" or "ram" or "drives").Select(x => x.Box.Top).ToList();
+    return heroBottoms[set.Design] = tops.Count > 0 ? Math.Min(560, tops.Min() - 24) : 340;
+}
+var uiCache = new Dictionary<string, SKImage>();
+SKImage UiImg(string f) => uiCache.TryGetValue(f, out var i) ? i : uiCache[f] = Ui(f);
+bool ZoomDraw(int chi, string[] ids, float p, bool leaving)
+{
+    var c = zc!; float T = zT, u = zU; int beatIn = zBeatIn;
+    float chLen = BeatT(zB0 + fxLen) - BeatT(zB0);
+    float push = leaving ? 1 : Clamp01(p / Math.Max(.5f, chLen));
+    if (ids[0] == "@phone")
+    {
+        float e = leaving ? 1 - Ease(Clamp01(p / .5f)) : Back(Clamp01(p / .55f)), a = leaving ? 1 - Clamp01(p / .4f) : Clamp01(p * 3);
+        bool second = fxCh[chi].Title.StartsWith("YOUR");
+        var r = With(66 + 6 * Math.Sin(T), 70 + 5 * Math.Sin(T * .8), .55, .8);
+        float z = second ? 1.12f + .1f * push : 1 + .05f * push, zx = second ? 790 : W / 2;
+        c.Save(); c.Translate(zx, 1060); c.Scale(z * (.6f + .4f * e)); c.Translate(-zx, -1060);
+        // the PC sidebar on the left, the phone on the right
+        float pw = 300; var pc = new SKRect(40, 640, 40 + pw, 640 + pw * 1080 / 380f);
+        Sidebar(c, new VitraSettings { Design = "lux-liquid-orbs" }, r, T, pc.Left, pc.Top, pw / 380, a);
+        Text(c, "YOUR PC", pc.MidX, pc.Top - 28, 30, gold, Fonts.Orbitron, a, 6);
+        float sw = 560, sh = sw * 1080 / 480f, bz = 18, st = 44, px = W - 40 - sw - 2 * bz, py = 470;
+        var outer = new SKRect(px, py, px + sw + 2 * bz, py + sh + st + 2 * bz);
+        using (var sh2 = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha((byte)(180 * a)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 30) }) c.DrawRoundRect(new SKRect(outer.Left, outer.Top + 20, outer.Right, outer.Bottom + 20), 70, 70, sh2);
+        using (var body = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(outer.Left, outer.Top), new SKPoint(outer.Right, outer.Bottom), new[] { new SKColor(0x3A, 0x3F, 0x47, (byte)(255 * a)), new SKColor(0x12, 0x14, 0x18, (byte)(255 * a)), new SKColor(0x2A, 0x2E, 0x35, (byte)(255 * a)) }, null, SKShaderTileMode.Clamp) }) c.DrawRoundRect(outer, 70, 70, body);
+        var screen = new SKRect(px + bz, py + bz, px + bz + sw, py + bz + sh + st);
+        c.Save(); c.ClipRoundRect(new SKRoundRect(screen, 54), antialias: true);
+        c.DrawRect(screen, new SKPaint { Color = SKColors.Black });
+        c.Translate(screen.Left, screen.Top + st); c.Scale(sw / 480f);
+        new Scene(c, r, new VitraSettings { Design = "lux-liquid-orbs", SidebarWidth = 480 }, T, logo).Draw(480, 1080, "21:47");
+        c.Restore();
+        Text(c, "21:47", screen.Left + 70, screen.Top + 34, 26, white, Fonts.LabelSemi, a);
+        Text(c, "YOUR PHONE", outer.MidX, outer.Bottom + 52, 30, gold, Fonts.Orbitron, a, 6);
+        // Wi-Fi waves between them
+        for (int k = 0; k < 3; k++)
+        {
+            float on = .35f + .65f * MathF.Pow(.5f + .5f * MathF.Cos((T * 1.6f - k * .18f) * 2 * MathF.PI), 2), rr = 26 + 22 * k;
+            using var wp = new SKPath(); wp.AddArc(new SKRect(pc.Right + 20 - rr, 1000 - rr, pc.Right + 20 + rr, 1000 + rr), -40, 80);
+            c.DrawPath(wp, new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 7, StrokeCap = SKStrokeCap.Round, Color = gold.WithAlpha((byte)(255 * a * on)), IsAntialias = true });
+        }
+        c.Restore();
+        return true;
+    }
+    if (ids[0].StartsWith("@ui:"))
+    {
+        var img = UiImg(ids[0][4..]); float e = leaving ? Ease(Clamp01(p / .5f)) : Back(Clamp01(p / .5f)), a = leaving ? 1 - Clamp01(p / .4f) : Clamp01(p * 3);
+        float w = 1040, h = w * img.Height / img.Width, z = 1 + .22f * Ease(push);
+        var dst = new SKRect(W / 2 - w / 2, 1060 - h / 2, W / 2 + w / 2, 1060 + h / 2);
+        c.Save(); c.Translate(leaving ? -e * W : (1 - e) * W, 0);
+        using (var sh2 = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha((byte)(180 * a)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 30) }) c.DrawRoundRect(new SKRect(dst.Left, dst.Top + 20, dst.Right, dst.Bottom + 20), 26, 26, sh2);
+        c.Save(); c.ClipRoundRect(new SKRoundRect(dst, 26), antialias: true);
+        // the camera moves into the upper left part of the page, where the switches are
+        c.Translate(dst.Left + w * .42f, dst.Top + h * .38f); c.Scale(z); c.Translate(-(dst.Left + w * .42f), -(dst.Top + h * .38f));
+        c.DrawImage(img, dst, new SKPaint { FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(255 * a)) });
+        c.Restore();
+        using (var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2, Color = gold.WithAlpha((byte)(110 * a)) }) c.DrawRoundRect(dst, 26, 26, fr);
+        c.Restore();
+        return true;
+    }
+    if (ids.Length < 2 || ids.Any(x => x.EndsWith("|ess"))) return false;
+    // three heroes stacked, each cut out of its real sidebar and drawn large; the camera pushes in slowly
+    const float top0 = 384, slot = 462, gapY = 40;
+    for (int k = 0; k < ids.Length; k++)
+    {
+        var set = new VitraSettings { Design = ids[k] };
+        var v = FxValues(chi, k, T, leaving ? 9 : u, leaving ? 99 : beatIn);
+        float cropT = 48, cropB = HeroBottom(set, v.R) + 10, ch = cropB - cropT;
+        float scale = Math.Min(1000f / 368, slot / ch), w = 368 * scale, h = ch * scale;
+        float y = top0 + k * (slot + gapY) + (slot - h) / 2;
+        var dst = new SKRect(W / 2 - w / 2, y, W / 2 + w / 2, y + h);
+        float q = Clamp01((p - (leaving ? 0 : k * .08f)) / (leaving ? .5f : .45f)), e = leaving ? Ease(q) : Back(q), a = leaving ? 1 - q : Clamp01(q * 3);
+        float dx = leaving ? -e * W * (k % 2 == 0 ? 1 : -1) : (1 - e) * W * (k % 2 == 0 ? 1 : -1);
+        float z = 1 + .09f * Ease(push) + .015f * Pulse(T);
+        c.Save(); c.Translate(dx, 0);
+        using (var sh2 = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha((byte)(170 * a)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 24) }) c.DrawRoundRect(new SKRect(dst.Left, dst.Top + 16, dst.Right, dst.Bottom + 16), 22, 22, sh2);
+        if (a < 1) c.SaveLayer(new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * a)) }); else c.Save();
+        c.ClipRoundRect(new SKRoundRect(dst, 22), antialias: true);
+        c.Translate(dst.MidX, dst.MidY); c.Scale(scale * z); c.Translate(-190, -(cropT + cropB) / 2);
+        new Scene(c, v.R, set, T, logo).Draw(380, 1080, "21:47");
+        c.Restore();
+        using (var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2, Color = gold.WithAlpha((byte)(90 * a)) }) c.DrawRoundRect(dst, 22, 22, fr);
+        Text(c, Designs.Get(ids[k]).Name, W / 2, dst.Top - 9, 30, white, Fonts.LabelSemi, a);
+        c.Restore();
+    }
+    return true;
+}
 // ---------------------------------------------------------------- timeline, camera, beat flashes
 var filmScenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
 {
@@ -702,6 +840,168 @@ var fullScenes = new (string Name, float Start, float End, Action<SKCanvas, floa
     ("1-intro", 0, tTitle, Intro, 0, violet), ("2-title", tTitle, tDesigns, Title, .8f, gold),
     ("e3-effects", tDesigns, tOutro, FxScene, 1, new SKColor(255, 90, 60)), ("8-outro", tOutro, tEnd, Outro, 0, gold),
 };
+int newSplitBeat = BeatAt(tDesigns + .01f) + 19 * 5;
+var newScenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
+{
+    ("1-intro", 0, tTitle, Intro, 0, violet), ("2-title", tTitle, tDesigns, Title, .8f, gold),
+    ("n3-new-a", tDesigns, beats[newSplitBeat], FxScene, 1, new SKColor(255, 90, 60)), ("n4-new-b", beats[newSplitBeat], tOutro, FxScene, 1, new SKColor(255, 90, 60)), ("8-outro", tOutro, tEnd, Outro, 0, gold),
+};
+
+// ---------------------------------------------------------------- every effect (--every-effect): one effect at a time, large, triggered long enough
+var eff = new (string Title, string Sub, string[] Ids, int Beats, Func<float, (double C, double G, double L)> Val)[]
+{
+    ("HERO MOTION", "every design moves its own way", new[] { "3d-coolant-loop", "3d-lava-lamps" }, 10, u => (62, 71, .5)),
+    ("BUBBLES BY LOAD", "more load, more bubbles", new[] { "glass-cylinders", "bubble-column" }, 10, u => (60, 66, .08 + .9 * Math.Clamp(u / 3.6, 0, 1))),
+    ("SLOSH", "a value jumps: the liquid wobbles", new[] { "3d-measuring-cylinders", "vortex-tubes" }, 14, u => ((int)(u / 2.25f) % 2 == 0 ? 42 : 82, (int)(u / 2.25f) % 2 == 0 ? 46 : 85, .5)),
+    ("LIGHT PULSE", "a sudden load spike flashes through the glass", new[] { "3d-test-tube-rack", "fizz" }, 10, u => (64, 70, u % 2.4f < 1.2f ? .08 : .97)),
+    ("INK", "a big temperature change spreads like ink", new[] { "3d-capsule-pro", "perfume-flacon" }, 10, u => (u < .7f ? 48 : u < 4.4f ? 82 : 50, u < .9f ? 50 : u < 4.6f ? 84 : 52, .5)),
+    ("FROST", "below 35 °C the glass mists up", new[] { "3d-glass-drum", "ringed-planets" }, 10, u => (24, 26, .15)),
+    ("FREEZE", "cold for a while: the liquid freezes", new[] { "3d-etched-cylinder", "jellyfish" }, 12, u => (21, 23, .1)),
+    ("STEAM", "from about 72 °C steam rises", new[] { "3d-lab-flasks", "3d-glass-cookpots" }, 10, u => (84, 86, .7)),
+    ("BOIL OVER", "at the alarm temperature it boils over", new[] { "3d-round-flask", "rainbow-layers" }, 10, u => (97, 96, .9)),
+    ("HEAT SHIMMER", "hot air bends over the glass", new[] { "3d-copper-still", "3d-coil-condenser" }, 8, u => (88, 90, .8)),
+    ("SPARKS", "sparks fly from 88 % load", new[] { "3d-twin-turbines", "rgb-fans" }, 10, u => (72, 76, .98)),
+    ("3D MOTION", "luxury designs float, tilt and wobble", new[] { "lux-gyroscope", "lux-turbines" }, 10, u => (66, 72, .6)),
+    ("COMETS", "comets run on orbit rings", new[] { "lux-chronograph", "lux-vault-door" }, 10, u => (64, 70, .5)),
+    ("SOFT GLOW", "the liquid glows and lights the floor", new[] { "glass-cylinders", "perfume-flacon" }, 10, u => (66, 74, .5)),
+    ("COLOUR BY TEMPERATURE", "cold blue → green → orange → hot red", new[] { "3d-crystal-cylinders", "lumen-tube-equalizer" }, 10, u => (22 + 72 * Math.Clamp(u / 5.2, 0, 1), 24 + 70 * Math.Clamp(u / 5.2, 0, 1), .5)),
+    ("FILL AT START", "the glasses fill up when Sentinel starts", new[] { "3d-nested-cylinders", "hydrometer" }, 10, u => (64, 70, .5)),
+    ("RED WARNING", "from 85 °C or 95 % load", new[] { "lux-liquid-orbs", "3d-crystal-orbs" }, 10, u => (90, 91, .97)),
+    ("SOFT DESIGN CHANGE", "the old design melts into the new one", new[] { "glass-cylinders", "lux-liquid-orbs", "aurora-helix", "lux-chronograph" }, 10, u => (63, 70, .5)),
+    ("OVERHEAT ALARM", "95 °C for 10 s: red ring, frame, notice and sound", new[] { "lux-chronograph" }, 10, u => (97, 95, .98)),
+};
+void EveryEffect(SKCanvas c, float t, float T)
+{
+    int b0 = BeatAt(tDesigns + .01f), bi = BeatAt(T), ch = 0, cb = b0;
+    while (ch < eff.Length - 1 && bi >= cb + eff[ch].Beats) { cb += eff[ch].Beats; ch++; }
+    var e = eff[ch]; float u = T - BeatT(cb), len = BeatT(cb + e.Beats) - BeatT(cb);
+    float a = Clamp01(u / .35f) * (ch == eff.Length - 1 ? 1 : Clamp01((len - u) / .3f)), slide = (1 - Out(Clamp01(u / .45f))) * W * (ch % 2 == 0 ? 1 : -1);
+    var (vc, vg, vl) = e.Val(u);
+    var r = With(vc, vg, vl, vl);
+    bool alarm = e.Title == "OVERHEAT ALARM"; if (alarm) r.Alarm = $"CPU {Math.Round(vc)} °C";
+    Vitra.Render.SmartFx.BootClock = e.Title == "FILL AT START" ? () => u % 2.4f - .2f : null;
+    Text(c, $"EFFECT  {ch + 1:00}/{eff.Length}", W / 2, 175, 34, soft, Fonts.Orbitron, 1, 10);
+    Slam(c, e.Title, W / 2, 272, e.Title.Length > 14 ? 58 : 74, alarm || e.Title == "RED WARNING" ? new SKColor(0xFF, 0x4D, 0x4D) : e.Title is "FROST" or "FREEZE" ? new SKColor(0x8F, 0xD8, 0xFF) : gold, Fonts.Orbitron, u, 5, 2.4f, -6);
+    Text(c, e.Sub, W / 2, 336, 32, white, Fonts.Label, Clamp01((u - .2f) / .4f));
+    string read = $"CPU {Math.Round(vc)} °C  ·  load {Math.Round(vl * 100)} %";
+    Text(c, read, W / 2, H - 96, 40, vc >= 85 || vl >= .95 ? new SKColor(0xFF, 0x6B, 0x6B) : vc < 35 ? new SKColor(0x8F, 0xD8, 0xFF) : soft, Fonts.Exo, 1, 3);
+    c.Save(); if (alarm || e.Title == "SOFT DESIGN CHANGE") { float sp = Back(Clamp01(u / .6f)); c.Translate(W / 2, H / 2); c.Scale(.3f + .7f * sp); c.RotateDegrees((1 - sp) * 25); c.Translate(-W / 2, -H / 2); }
+    if (alarm || e.Title == "SOFT DESIGN CHANGE")
+    {
+        float s0 = 1.2f, w = 380 * s0, h = 1080 * s0, x = (W - w) / 2, y = 400;
+        if (alarm) Sidebar(c, new VitraSettings { Design = e.Ids[0] }, r, T, x, y, s0, a);
+        else
+        {
+            int ix = Math.Min(e.Ids.Length - 1, (int)(u / (len / e.Ids.Length))); float since = u - ix * len / e.Ids.Length;
+            if (ix > 0 && since < .7f) { Sidebar(c, new VitraSettings { Design = e.Ids[ix - 1] }, r, T, x, y, s0, a); Sidebar(c, new VitraSettings { Design = e.Ids[ix] }, r, T, x, y, s0, a * Ease(since / .7f)); }
+            else Sidebar(c, new VitraSettings { Design = e.Ids[ix] }, r, T, x, y, s0, a);
+            Text(c, Designs.Get(e.Ids[ix]).Name, W / 2, y + h + 56, 36, white, Fonts.LabelSemi, a);
+        }
+        if (alarm)
+        {
+            float na = Clamp01((u - .6f) / .3f); var nr = new SKRect(W - 470, H - 360, W - 40, H - 230);
+            using (var bg = new SKPaint { IsAntialias = true, Color = new SKColor(30, 8, 10, (byte)(235 * na)) }) c.DrawRoundRect(nr, 16, 16, bg);
+            using (var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.5f, Color = new SKColor(255, 60, 60, (byte)(255 * na * (.6f + .4f * MathF.Sin(T * 8)))) }) c.DrawRoundRect(nr, 16, 16, fr);
+            Text(c, "⚠ NemeSIS Sentinel", nr.MidX, nr.Top + 48, 28, new SKColor(0xFF, 0x6B, 0x6B), Fonts.LabelBold, na);
+            Text(c, $"CPU {Math.Round(vc)} °C – too hot", nr.MidX, nr.Top + 94, 30, white, Fonts.LabelSemi, na);
+        }
+    }
+    else
+    {
+        // two designs, only the upper part with the effects, very large; the camera pushes in slowly
+        const float top0 = 414, slot = 636, gapY = 70;
+        for (int k = 0; k < e.Ids.Length; k++)
+        {
+            var set = new VitraSettings { Design = e.Ids[k] };
+            float cropT = 48, cropB = HeroBottom(set, r) + 10, chh = cropB - cropT;
+            float scale = Math.Min(1000f / 368, slot / chh), w = 368 * scale, h = chh * scale, y = top0 + k * (slot + gapY) + (slot - h) / 2;
+            var dst = new SKRect(W / 2 - w / 2, y, W / 2 + w / 2, y + h);
+            float z = 1 + .1f * Ease(Clamp01(u / len)) + .012f * Pulse(T);
+            // entrance: four ways in turn, the second slot a little later; exit: both fly into the camera
+            float qi = Clamp01((u - k * .12f) / .6f), ei = Back(qi), qo = Clamp01((u - (len - .32f)) / .32f), eo = Ease(qo);
+            float mx = 0, my = 0, ms = 1, mr = 0, ry = 0;
+            switch (ch % 4)
+            {
+                case 0: ms = .25f + .75f * ei; mr = (1 - ei) * (k == 0 ? -40 : 40); break;
+                case 1: mx = (1 - ei) * W * (k == 0 ? -1 : 1); ry = (1 - ei) * (k == 0 ? 70 : -70); break;
+                case 2: my = -(1 - ei) * H; mr = (1 - ei) * 12; break;
+                default: my = (1 - ei) * H; ms = .7f + .3f * ei; break;
+            }
+            if (ch == eff.Length - 1) eo = 0;
+            ms *= 1 + .6f * eo; float fa = a * (1 - eo);
+            // floating: a slow bob and a little 3D sway while the effect plays
+            my += 7 * MathF.Sin(T * 1.6f + k * 1.7f); ry += 5 * MathF.Sin(T * 1.1f + k * 2.1f); float rx = 3 * MathF.Cos(T * .9f + k);
+            c.Save(); c.Translate(dst.MidX + mx, dst.MidY + my); c.RotateDegrees(mr);
+            using (var v3 = new SK3dView()) { v3.RotateYDegrees(ry); v3.RotateXDegrees(rx); var m3 = v3.Matrix; c.Concat(ref m3); }
+            c.Scale(ms); c.Translate(-dst.MidX, -dst.MidY);
+            float a0 = a; a = fa;
+            using (var sh2 = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha((byte)(170 * a)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 24) }) c.DrawRoundRect(new SKRect(dst.Left, dst.Top + 16, dst.Right, dst.Bottom + 16), 24, 24, sh2);
+            if (a < 1) c.SaveLayer(new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * a)) }); else c.Save();
+            c.ClipRoundRect(new SKRoundRect(dst, 24), antialias: true);
+            c.Translate(dst.MidX, dst.MidY); c.Scale(scale * z); c.Translate(-190, -(cropT + cropB) / 2);
+            new Scene(c, r, set, T, logo).Draw(380, 1080, "21:47");
+            c.Restore();
+            using (var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2, Color = gold.WithAlpha((byte)(90 * a)) }) c.DrawRoundRect(dst, 24, 24, fr);
+            Text(c, Designs.Get(e.Ids[k]).Name, W / 2, dst.Top - 14, 32, white, Fonts.LabelSemi, a);
+            c.Restore(); a = a0;
+        }
+    }
+    c.Restore();
+    Vitra.Render.SmartFx.BootClock = null;
+}
+
+// ---------------------------------------------------------------- end credits (cinema): the sun, then the credits roll, then the logo
+void Credits(SKCanvas c, float t, float T)
+{
+    float L = tEnd - tOutro, fade = Clamp01((t - (L - 1.4f)) / 1.3f);
+    c.Save(); c.RotateDegrees(4 * t / 20, W / 2, H * .42f);
+    Stars(c, t, 1 - fade);
+    Birth(c, W / 2, H * .30f, t + 30, (.25f + .35f * Ease(Clamp01(t / 4))) * (1 - fade), 1.3f);
+    c.Restore();
+    float a1 = Window(t, .5f, 4.2f, .8f);
+    Text(c, "NemeSIS Sentinel", W / 2, H * .55f, 80, white, Fonts.Orbitron, a1, 4, glow: true);
+    Slam(c, "EVERY EFFECT", W / 2, H * .55f + 110, 84, gold, Fonts.Orbitron, (t - 1.2f) * (a1 > 0 ? 1 : 0), 8, 1.8f, 0);
+    // the roll
+    var lines = new List<(string S, float Size, SKColor Col, SKTypeface Tf, float Gap)>
+    {
+        ("A NEMESIS PRODUCTION", 40, gold, Fonts.Orbitron, 90),
+        ("Directed by", 34, soft, Fonts.Label, 50), ("NemeSIS", 58, white, Fonts.Orbitron, 100),
+        ("Starring", 34, soft, Fonts.Label, 50),
+    };
+    foreach (var x in eff) lines.Add((x.Title, 42, white, Fonts.Exo, 58));
+    lines.AddRange(new (string, float, SKColor, SKTypeface, float)[]
+    {
+        ("", 10, white, Fonts.Label, 50), ("Designs", 34, soft, Fonts.Label, 50), (Designs.All.Count + " designs in glass, metal and light", 40, white, Fonts.LabelSemi, 100),
+        ("Music", 34, soft, Fonts.Label, 50), ("Katharsis – remixed by NemeSIS", 46, white, Fonts.LabelSemi, 110),
+        ("Made with love ♥", 46, white, Fonts.LabelSemi, 80), ("Feel the beat", 46, gold, Fonts.Exo, 120),
+        ("Yes, Gregor –", 54, gold, Fonts.Exo, 70), ("it will be online soon.", 44, white, Fonts.LabelSemi, 0),
+    });
+    float total = lines.Sum(x => x.Gap), r0 = 4.2f, r1 = L - 5.2f, k = Clamp01((t - r0) / (r1 - r0));
+    float y = H + 60 - k * (total + H + 120);
+    foreach (var x in lines)
+    {
+        if (x.S.Length > 0 && y > 60 && y < H - 40)
+        {
+            float edge = Clamp01((y - 120) / 220) * Clamp01((H - 120 - y) / 220);
+            Text(c, x.S, W / 2, y, x.Size, x.Col, x.Tf, edge, x.Tf == Fonts.Orbitron ? 6 : 2, glow: x.Col == gold);
+        }
+        y += x.Gap;
+    }
+    // the last seconds: logo, made with love and a smiley with the tongue out
+    float a3 = Window(t, L - 5.0f, L - .3f, .8f);
+    if (a3 > 0)
+    {
+        Logo(c, W / 2, H * .40f, 260, a3);
+        Text(c, "a NemeSIS production", W / 2, H * .40f + 220, 50, gold, Fonts.Orbitron, a3, 3, glow: true);
+    }
+    Black(c, fade);
+}
+var effectScenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
+{
+    ("1-intro", 0, tTitle, Intro, 0, violet), ("2-title", tTitle, tDesigns, Title, .8f, gold),
+    ("x3-a", tDesigns, BeatT(BeatAt(tDesigns + .01f) + 96), EveryEffect, .6f, new SKColor(255, 90, 60)),
+    ("x4-b", BeatT(BeatAt(tDesigns + .01f) + 96), tOutro, EveryEffect, .6f, new SKColor(255, 90, 60)), ("8-outro", tOutro, tEnd, Credits, 0, gold),
+};
 var longScenes = filmScenes[..^1].Concat(new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[]
 {
     ("e9-effects", tColEnd, tOutro, FxScene, 1, new SKColor(255, 90, 60)), ("8-outro", tOutro, tEnd, (c, t, T) => Outro(c, t * outroLen / (tEnd - tOutro), T), 0, gold),
@@ -717,7 +1017,6 @@ var ideas = new (string Title, string Sub, string Design)[]
     ("BOOT-UP", "the sidebar powers on: scan line, panels, values count up", "3d-mainboard"),
     ("LOAD-SPIKE GLITCH", "the picture glitches when the load jumps to 100 %", "3d-gpu-hbm"),
     ("VALUE RIPPLE", "every change sends a ripple through the glass", "glass-cylinders"),
-    ("LIGHTNING", "from 90 % load lightning arcs over the hero", "3d-capacitor-bank"),
     ("FROST CREEP", "when the PC is cold, frost grows in from the edges", "3d-cryo-chamber"),
     ("HEAT EMBERS", "when it is hot, embers rise and the air shimmers", "3d-heatpipe-tower"),
     ("ALARM SHAKE", "at 95 °C the sidebar shakes and pulses red", "3d-liquid-fans"),
@@ -730,7 +1029,6 @@ if (fxIdeas2) ideas = new (string Title, string Sub, string Design)[]
     ("CONDENSATION", "cold glass fogs up, droplets run down", "3d-cryo-chamber"),
     ("WATER CAUSTICS", "light dances over the panels like in a pool", "3d-coolant-loop"),
     ("RGB WAVE", "a rainbow wave runs through every bar in sync", "rgb-fans"),
-    ("POWER SURGE", "when the power jumps, energy shoots along the bars", "3d-capacitor-bank"),
     ("SMOKE WISPS", "when hot, thin smoke curls up from the hardware", "3d-power-phases"),
     ("LIGHT RAYS", "rays of light fan out from the hero with the load", "3d-hologram-fan"),
 };
@@ -743,7 +1041,7 @@ if (fxIdeas3) ideas = new (string Title, string Sub, string Design)[]
     ("BOILING", "at high temperature the liquid boils over", "3d-lab-flasks"),
     ("SURFACE WAVES", "the liquid in every bar sways with waves", "3d-water-chiller"),
     ("UNDERWATER", "the whole sidebar sinks underwater: light, bubbles, wobble", "3d-liquid-fans"),
-    ("STEAM WIPE", "steam fogs the glass and a wiper clears it", "3d-ice-bath"),
+    ("STEAM WIPE", "steam fogs the glass and a wiper clears it", "3d-glass-drum"),
     ("WATERFALL EDGE", "water pours down the edges of the sidebar", "3d-radiator-loop"),
     ("SPLASH", "when a value jumps, liquid splashes from the bar", "3d-pump-impeller"),
     ("GEYSER", "at overheat a water column erupts from the hero", "3d-heatpipe-tower"),
@@ -1200,7 +1498,6 @@ var heroIdeas = new (string Title, string Sub, string Design)[]
     ("COOLANT LOOP", "coolant flows through the tubes, reservoir swirls", "3d-coolant-loop"),
     ("LN2 POT", "liquid nitrogen boils, cold fog overflows the rim", "3d-ln2-pot"),
     ("GLASS TUBES", "wave surfaces in every tube, bubble streams", "lumen-glass-tubes"),
-    ("ICE BATH", "water ripples, ice cubes bob up and down", "3d-ice-bath"),
     ("PUMP IMPELLER", "a vortex spins in the pump with the load", "3d-pump-impeller"),
     ("HEAT PIPE TOWER", "heat shimmer and steam rise from the fins", "3d-heatpipe-tower"),
     ("RADIATOR LOOP", "water flows through the glass radiator", "3d-radiator-loop"),
@@ -1217,7 +1514,6 @@ var heroIdeas2 = new (string Title, string Sub, string Design)[]
     ("IMMERSION TANK", "bubbles stream off the hardware, the surface ripples", "3d-immersion-tank"),
     ("HARDLINE LOOP", "coolant pulses race through the hard tubes", "3d-hardline-loop"),
     ("GLASS COOKPOTS", "the pots boil, the lids rattle, steam escapes", "3d-glass-cookpots"),
-    ("MOUNTAIN LAKE", "rain rings on the lake, mist drifts over the water", "3d-mountain-lake"),
     ("WATER DROP", "a drop falls, splashes and leaves rings", "3d-water-drop"),
     ("DRIP TIMER", "drops fall faster with the load", "3d-drip-timer"),
     ("COOLING TOWER", "a big plume of steam rises from the tower", "3d-cooling-tower"),
@@ -1227,14 +1523,12 @@ var heroIdeas2 = new (string Title, string Sub, string Design)[]
     ("LIQUID FANS", "liquid swirls around inside the fan rings", "3d-liquid-fans"),
     ("VAPOR CHAMBER", "vapour rises, condenses and flows back", "3d-vapor-chamber"),
     ("LN2 POUR", "the nitrogen stream pours and splashes into fog", "3d-ln2-pour"),
-    ("PHASE-CHANGE COOLER", "refrigerant flows, frost grows on the head", "3d-phase-change"),
     ("PELTIER PLATE", "one side frosts up, the other shimmers with heat", "3d-peltier-plate"),
     ("ROUND FLASK", "the round flask boils with big rolling bubbles", "3d-round-flask"),
 };
 var heroIdeas3 = new (string Title, string Sub, string Design)[]
 {
     ("WATERBLOCKS", "coolant swirls through the blocks, light flows along", "3d-waterblocks"),
-    ("GLASS TOWER", "bubble columns race up the tower", "3d-glass-tower"),
     ("DISTRO PLATE", "coolant runs through the channels of the plate", "3d-distro-plate"),
     ("TEST TUBE RACK", "the tubes fizz, foam and steam", "3d-test-tube-rack"),
     ("GLASS HELIX", "liquid spirals up the helix", "3d-glass-helix"),
@@ -1247,7 +1541,6 @@ var heroIdeas3 = new (string Title, string Sub, string Design)[]
     ("GALILEO", "light ripples through the column, bubbles rise", "3d-galileo"),
     ("COIL CONDENSER", "steam goes in, drops come out", "3d-coil-condenser"),
     ("ICE CYLINDER", "the ice melts and drips, cold mist", "3d-ice-cylinder"),
-    ("CRYO TANKS", "the tanks vent cold vapour, frost sparkles", "3d-cryo-tanks"),
     ("DOUBLE WALL", "liquid circulates between the two walls", "3d-double-wall"),
 };
 var heroIdeas4 = new (string Title, string Sub, string Design)[]
@@ -2261,7 +2554,7 @@ var showScenes = new (string Name, float Start, float End, Action<SKCanvas, floa
 };
 if (showcase) { heroAnim5 = true; heroList = heroIdeas5; }
 var ideaScenes = new (string Name, float Start, float End, Action<SKCanvas, float, float> Draw, float Cam, SKColor Tint)[] { ("y-ideas", 0, ideaLen * ideas.Length, IdeasScene, 0, gold) };
-var scenes = showcase ? showScenes : heroAnim ? heroScenes : fxIdeas ? ideaScenes : longFx ? longScenes : fullFx ? fullScenes : tiktokFx ? fxScenes : tiktok ? tkScenes : filmScenes;
+var scenes = showcase ? showScenes : heroAnim ? heroScenes : fxIdeas ? ideaScenes : longFx ? longScenes : allEffects ? effectScenes : newFx ? newScenes : fullFx ? fullScenes : tiktokFx ? fxScenes : tiktok ? tkScenes : filmScenes;
 float endTime = showcase ? 358f : heroAnim ? heroLen * heroList.Length : fxIdeas ? ideaLen * ideas.Length : longFx ? tEnd : tiktok ? tkEnd : tEnd;
 using var surface = SKSurface.Create(new SKImageInfo(W, H, SKColorType.Rgba8888, SKAlphaType.Premul));
 var canvas = surface.Canvas;

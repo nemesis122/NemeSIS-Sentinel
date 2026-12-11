@@ -1,5 +1,5 @@
-NemeSIS Sentinel – Version 1.1.0 "Living Glass"
-===============================================
+NemeSIS Sentinel – Version 1.2.0 "Liquid Luxury"
+================================================
 
 Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
 Die Einstellungen werden als sentinel-settings.json neben der Exe gespeichert.
@@ -21,8 +21,14 @@ Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
 
 Was drin ist
 ------------
-- 147 Designs, davon 89 in echtem 3D (Glas, Wasser, Blasen, Kristall, Zylinder,
-  PC-, Server- und Kühl-Hardware bis LN2); die 3D-Designs stehen vorne.
+- 211 Designs in 8 Gruppen: 36 Luxury 3D (Metall, Gold, Kristall und Glas mit
+  Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 61 echtes 3D,
+  11 NemeSIS-Originale, 15 Lumen-Klassiker, 27 Glasformen. Gruppen-Knöpfe,
+  Vorschau für jedes Design, Suche und Favoriten.
+- Neu in 1.2.0: 3D-Bewegung, Kometen, Funken und sanftes Leuchten (einzeln
+  schaltbar); Essentials (nur die wichtigsten Werte, groß); Phone view
+  (die Sidebar im Handy-Browser im eigenen WLAN, standardmäßig aus);
+  weicher Design-Wechsel; Vollbild-Dashboard.
 - Neu in 1.1.0: 14 NemeSIS-Originale; eigene Animation (Hero motion) für
   48 Designs; 10 Smart-Effekte (Schwappen, Lichtpuls, Tinte, Einfrieren,
   Überkochen, Befüllen beim Start, Download-Tropfen, Hitzeflimmern,

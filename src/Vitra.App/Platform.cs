@@ -61,7 +61,29 @@ public static class Platform
     }
 
     /// <summary>Starts the administrator copy through the task (no UAC prompt). False when that did not work.</summary>
-    public static bool RunAdminTask() => OperatingSystem.IsWindows() && AdminTaskExists && Schtasks($"/Run /TN \"{AdminTask}\"", false) == 0;
+    /// <summary>Runs the administrator task, but only if it starts this very exe: a task left behind by another copy
+    /// (an older version in another folder) would start that copy instead.</summary>
+    public static bool RunAdminTask() => OperatingSystem.IsWindows() && AdminTaskExists && TaskStartsThisExe(AdminTask) && Schtasks($"/Run /TN \"{AdminTask}\"", false) == 0;
+
+    /// <summary>True when the scheduled task's command is this exe (compared on the task's XML).</summary>
+    public static bool TaskStartsThisExe(string task)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("schtasks.exe", $"/Query /TN \"{task}\" /XML") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, WindowStyle = ProcessWindowStyle.Hidden };
+            using var p = Process.Start(psi); if (p == null) return false;
+            string xml = p.StandardOutput.ReadToEnd(); p.WaitForExit(15000);
+            string path = ExePath, esc = System.Security.SecurityElement.Escape(path) ?? path;
+            return xml.Contains(path, StringComparison.OrdinalIgnoreCase) || xml.Contains(esc, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Moves the autostart to this exe if it still points at another copy (needs administrator rights).</summary>
+    public static void FixAutostartPath()
+    {
+        if (OperatingSystem.IsWindows() && IsAdministrator && AutostartEnabled && !TaskStartsThisExe(TaskName)) SetAutostart(true);
+    }
 
     /// <summary>Starts an administrator copy with the UAC prompt. False when the user said no.</summary>
     public static bool TryStartElevated()

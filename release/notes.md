@@ -1,33 +1,33 @@
-**Living Glass** – the glasses come alive. NemeSIS Sentinel 1.1.0 brings 39 new designs, its own motion for 48 designs, 10 smart effects and a one-click PawnIO install.
+**Liquid Luxury** – metal, gold, crystal and glass full of liquid. NemeSIS Sentinel 1.2.0 brings 211 designs, new 3D effects, Essentials, a phone view and a design picker in groups.
 
-![NemeSIS Sentinel](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/banner.png)
+![Liquid Luxury](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/liquid-luxury.png)
 
 ## What's new
 
-- **147 designs, 89 in real 3D** – 25 new real-3D hardware designs: mainboard, glass backplate GPU, liquid RAM, heat pipe tower, pump impeller, radiator loop, Peltier plate, LN2 pot, CPU die, liquid fans, vapor chamber, capacitor bank, GPU core + HBM, water chiller, power phases, hologram fan, dekatron tubes, dry ice box, cryo dewar, phase-change cooler, LN2 pour, cryo chamber, twin LN2 pots, ice bath and cryo tanks.
-- **14 NemeSIS originals** – thermometers, oscilloscope, energy blades, car dashboard, aurora ribbons, firefly jars, rain window, Jacob's ladder, waterfall, spectrum ring, spiral galaxy, storm cloud, liquid orb and ocean.
-- **Hero motion** – 48 designs move their own way: waves in the glasses, boiling flasks, a vortex in the pump, coolant pulsing through tubes, LN2 fog spilling over the rim, frost creeping up the dewar, rain rings on the mountain lake, steam from the cooling towers … all live: waves follow the real level, boiling and steam grow with the temperature, flow gets faster with the load.
-- **10 smart effects** – short effects when something happens, one per glass at a time:
-  - *Liquid physics* – a value jumps: the liquid sloshes and splashes.
-  - *Energy pulse* – a load spike: a ring of light runs up the liquid.
-  - *Ink drop* – the temperature changes by 5 °C or more: the new colour spreads like ink.
-  - *Freeze* – below 32 °C the liquid slowly freezes over.
-  - *Boil-over* – at the alarm limit the liquid foams up and spills over.
-  - *Boot fill* – at start the glasses are poured full.
-  - *Download drops* – while downloading, drops fall into the drive glass.
-  - *Heat shimmer*, *caustic light* and *bubbles by load* follow the values quietly.
-- **PawnIO with one click** – when the driver is missing, a button in the sidebar and in the settings downloads the official signed installer from GitHub, checks its signature and opens it; Sentinel restarts by itself afterwards. The button can be hidden. WinRing0 is not used anywhere.
-- **Settings** – new switches under *Animation*: *Hero motion* and *Smart effects* with one switch per effect. All earlier effects stay as they were.
+- **211 designs** (147 before), sorted into 8 groups:
+  - **Luxury 3D (36)** – chronograph, Hi-Fi VU meters, carbon cockpit, machined knobs, obsidian monoliths, art deco, cut gems, turbines, heatsink towers, brass counter, chrome spheres, gyroscope, tourbillon, vault door, gold bullion, rose gold rings, pistons, crystal cluster, katana, camera lens, carbon brakes, speaker cones, turntable, split-flap, coin stacks, Newton's cradle, forge, titanium exhausts, die, astrolabe, titanium honeycomb, throttle levers – and four with liquid: **Liquid Orbs, Liquid Gyroscope, Crystal Decanters, Steel Reactors**.
+  - **All values (40)** – every value of a part in one design.
+  - **Glass tech (12)** and **Aurora Glass (9)** – liquid in technical tubes.
+  - Real 3D (61), NemeSIS originals (11), Lumen classics (15), glass shapes (27).
+- **New effects** – *3D motion* (luxury designs float, tilt and wobble), *comets* on orbit rings, *sparks*, and a *soft glow* under every liquid. Luxury designs bring matching steel, gold or carbon bars, cores and drives for the lower part; needles sweep and counters roll up when Sentinel starts; the overheat alarm shows a calm red ring and a warning sign on the part that is too hot. All calm, all with their own switch under *Animation*, and the *Speed* switch (slow → fast) applies to everything.
+- **Essentials** – one switch under *Position & Layout*: the lower part shows only the key values, really large – temperature and load of CPU and GPU, memory, drives, network. One or two columns.
+- **Phone view** – one switch under *Position & Layout*: open the address it shows in your phone's browser (same Wi-Fi) and the sidebar runs there live. No app. Off until you switch it on; it only shows the picture, nothing can be changed through it, and it answers your own network only. Windows may ask once to allow it.
+- **Soft design change** – a new design melts into the old one instead of jumping (under *Animation*, can be switched off).
+- **Design picker in groups** – a button per group with the number of designs, a heading per group, a live preview for every design, a *NEW* mark on the new ones; search works inside a group.
+- **Full screen dashboard** – the whole monitor, design in the middle or on the left, all values large, columns flush.
+- **Fans and names** – fans sit in the CPU and GPU sections, a stopped fan shows 0, hardware names can be switched off, Black (OLED) is the standard background.
 
-![Hero motion](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/hero-motion.png)
+![New designs](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/new-designs.png)
 
-![Smart effects](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/smart-effects.png)
+![Essentials and phone view](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/essentials-phone.png)
 
-![All designs](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/designs.png)
+![Design groups](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/settings-designs.png)
+
+![Animation](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/main/docs/images/settings-animation.png)
 
 ## Start
 
-1. Download **NemeSIS-Sentinel-1.1.0-Living-Glass.zip**, unzip, double-click **NemeSIS Sentinel.exe** (portable, no installation). Settings from 1.0.0 are kept.
+1. Download **NemeSIS-Sentinel-1.2.0-Liquid-Luxury.zip**, unzip, double-click **NemeSIS Sentinel.exe** (portable, no installation). Settings from 1.1.0 are kept.
 2. On the first start Windows asks once to run Sentinel as administrator; after that it starts as administrator without a prompt. If values are missing, click *Start as administrator* in the sidebar. For all temperatures click *Install the PawnIO driver*.
 3. To look around without sensors: `"NemeSIS Sentinel.exe" --demo`
 
@@ -35,6 +35,6 @@ Windows 10/11 x64.
 
 ## Tested
 
-20 unit tests · layout check of all 147 designs on 5 demo PCs, sidebar and bar, one and two columns, every lower part, with and without the administrator and PawnIO buttons – 0 problems · hero motion and smart effects cost about 1–2 ms a frame (heat shimmer 4–8 ms, only above 80 °C).
+22 unit tests · layout check of all 211 designs on 5 demo PCs – sidebar and bar, one and two columns, every lower part, full screen and Essentials – 0 problems · phone view checked on this computer (page, picture, only GET, private addresses only).
 
 *a NemeSIS production*

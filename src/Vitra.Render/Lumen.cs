@@ -17,12 +17,16 @@ public static class LumenArt
         "l-holotowers" => 258, "l-isored" => 292, "l-isoflow" => 250, "l-lava" => 262, "l-prism" => 216,
         "l-potion" => 246, "l-spheres" => 274, "l-loop" => 200, "l-crystal" => 218, "l-metal" => 176,
         "l-thermo" => 262, "l-scope" => 214, "l-blades" => 226, "l-dash" => 246,
-        "l-aurora" => 250, "l-fireflies" => 262, "l-rain" => 250, "l-jacob" => 262, "l-waterfall" => 250, "l-spectrum" => 262,
-        "l-galaxy" => 250, "l-storm" => 250, "l-orb" => 262, "l-ocean" => 250, _ => 0,
+        "l-aurora" => 250, "l-rain" => 250, "l-jacob" => 262, "l-waterfall" => 250,
+        "l-galaxy" => 250, "l-orb" => 262, "l-ocean" => 250,
+        "a-tubes" => 226, "a-manifold" => 250, "a-coil" => 226, "a-bank" => 236, "a-utube" => 250, "a-flow" => 226, "a-rings" => 222, "a-helix" => 226, "a-thermo" => 222,
+        "g-hardline" => 250, "g-pumpres" => 230, "g-syringe" => 250, "g-sight" => 208, "g-cryo" => 234, "g-ferro" => 224, "g-distro" => 250, "g-chip" => 250,
+        "g-engine" => 228, "g-flowwheel" => 204, "g-column" => 236, "g-cells" => 232, _ => hero.StartsWith("v-") ? 330 : hero.StartsWith("x-") ? 272 : 0,
     };
     public static bool Has(string hero) => Height(hero) > 0;
     /// <summary>Lumen classics with a liquid (slosh, steam, frost, sparks).</summary>
-    public static readonly HashSet<string> Liquids = new() { "l-eqtube", "l-hextube", "l-liquid", "l-glasstubes", "l-lava", "l-potion", "l-spheres", "l-loop" };
+    public static readonly HashSet<string> Liquids = new() { "l-eqtube", "l-hextube", "l-liquid", "l-glasstubes", "l-lava", "l-potion", "l-spheres", "l-loop",
+        "a-tubes", "a-manifold", "a-coil", "a-utube", "a-flow", "a-rings", "a-helix", "a-thermo", "g-pumpres", "g-syringe", "g-sight", "g-cryo", "g-cells", "g-chip" };
 
     /// <summary>An isometric hardware picture: art = cpu, gpu, ram, ssd; tint = base, red, gold, metal.</summary>
     public static SKImage? Part(string art, string tint)
@@ -54,6 +58,13 @@ public static class LumenArt
         "l-thermo" => new[] { "#E0202E", "#E0202E", "#E0202E", "#E0202E" },
         "l-dash" => new[] { "#FF4D2E", "#FF4D2E", "#8A5CFF", "#3DA5FF" },
         "l-scope" => new[] { "#6AFF8A", "#FFD43D", "#4DE8FF", "#FF7AD8" },
+        "a-tubes" or "a-manifold" or "a-coil" or "a-bank" or "a-utube" or "a-flow" or "a-rings" or "a-helix" or "a-thermo" => new[] { "#3CE6C8", "#FF788C", "#8FA0FF", "#FFD23C" },
+        "g-hardline" or "g-distro" => new[] { "#3CE6FF", "#FF50C8", "#5AFF96", "#FFC846" },
+        "g-pumpres" => new[] { "#78FFDC", "#FF8CBE", "#A4B4FF", "#FFD98A" },
+        "g-syringe" or "g-chip" or "g-cells" => new[] { "#50E6FF", "#FF5ABE", "#78FF96", "#FFC846" },
+        "g-sight" or "g-flowwheel" or "g-engine" or "g-column" => new[] { "#3CDCFF", "#FF9640", "#78FF96", "#C88CFF" },
+        "g-cryo" => new[] { "#78DCFF", "#BEAAFF", "#8CFFE6", "#DCF0FF" },
+        "g-ferro" => new[] { "#FFC878", "#FF8C5A", "#78DCFF", "#C8A0FF" },
         _ => new[] { "#FF7A45", "#3DA5FF", "#3DDC97", "#FFC233" },
     }).Select(h => SKColor.Parse(h)).ToArray();
 }
@@ -110,9 +121,11 @@ public sealed partial class LumenHero
     {
         var cs = LumenArt.Colours(hero);
         SKColor b = cs[Math.Min(i.Colour, cs.Length - 1)];
-        if (set.TempGradient && i.Temp != null && hero is not ("l-metal" or "l-prism" or "l-isored" or "l-thermo" or "l-scope" or "l-dash")) b = Fx.TempColour(i.Temp);
+        if (set.TempGradient && i.Temp != null && hero is not ("l-metal" or "l-prism" or "l-isored" or "l-thermo" or "l-scope" or "l-dash") && !OwnColours) b = Fx.TempColour(i.Temp);
         return Palette.Warned(b, K(i));
     }
+    /// <summary>Aurora Glass and Glass tech keep their own colours; a hot part still turns red.</summary>
+    private bool OwnColours => hero.StartsWith("a-") || hero.StartsWith("g-");
     private double K(Item i) => i.Temp != null ? pal.TempK(i.Temp) : 0;
     private double Lv(Item i) => Fx.Level("lumen/" + hero + "/" + i.Key, Math.Clamp(i.Fill, 0, 1), t, animate && set.FxSlosh && liquid).Fill;
     /// <summary>Dark glass fills follow the opacity setting, so the sidebar can be fully see-through.</summary>
@@ -197,7 +210,7 @@ public sealed partial class LumenHero
     }
 
     private void Text(string text, float x, float y, SKTypeface tf, float size, SKColor col, Align al = Align.Center, float maxW = 0, bool glow = false) =>
-        texts.Add((text, x, y, tf, size, col, al, maxW, glow));
+        texts.Add((text, x, y + tdy, tf, size, col, al, maxW, glow));
 
     /// <summary>A liquid with a waving surface inside clip, filled from bottom up to top (Lumen's ArtMotion.Liquid).</summary>
     private void Liquid(SKPath clip, SKRect box, float top, float bottom, SKColor col, float amp, Mo m)
@@ -550,11 +563,18 @@ public sealed partial class LumenHero
     public bool Draw(string heroId, SKRect b, float minTextPx)
     {
         float H = LumenArt.Height(heroId); if (H <= 0) return false;
-        hero = heroId; liquid = LumenArt.Liquids.Contains(heroId);
-        var items = Items(); if (items.Count == 0) return true;
+        if (heroId.StartsWith("x-")) return DrawLux(heroId, b, minTextPx);
+        hero = heroId; liquid = LumenArt.Liquids.Contains(heroId); tdy = 0;
+        bool all = heroId.StartsWith("v-"); lvCache.Clear(); vt = 1; vz = 1;
+        var items = Items(); if (items.Count == 0 && !all) return true;
         s = Math.Min(b.Width / LumenArt.Width, b.Height / H);
         ox = b.MidX - LumenArt.Width * s / 2; oy = b.MidY - H * s / 2;
         minText = minTextPx / Math.Max(.5f, ink.Scale);
+        if (all)
+        {   // these fill the box they get: 360 wide, as tall as the box allows
+            s = b.Width / LumenArt.Width; float hd = b.Height / s; if (hd < 120) { s = b.Height / 120; hd = 120; }
+            vH = Math.Min(hd, 440); ox = b.MidX - LumenArt.Width * s / 2; oy = b.MidY - vH * s / 2; vu = minText / s; vf = ValueFloor / s;
+        }
         c.Save(); c.ClipRect(b); c.Translate(ox, oy); c.Scale(s);
         switch (heroId)
         {
@@ -578,15 +598,34 @@ public sealed partial class LumenHero
             case "l-blades": Blades(items); break;
             case "l-dash": Dashboard(items); break;
             case "l-aurora": Aurora(items); break;
-            case "l-fireflies": Fireflies(items); break;
             case "l-rain": RainWindow(items); break;
             case "l-jacob": JacobsLadder(items); break;
             case "l-waterfall": Waterfall(items); break;
-            case "l-spectrum": SpectrumRing(items); break;
             case "l-galaxy": Galaxy(items); break;
-            case "l-storm": Storm(items); break;
             case "l-orb": LiquidOrb(items); break;
             case "l-ocean": Ocean(items); break;
+            case "a-tubes": AgTubes(items); break;
+            case "a-manifold": AgManifold(items); break;
+            case "a-coil": AgCoil(items); break;
+            case "a-bank": AgBank(items); break;
+            case "a-utube": AgUTube(items); break;
+            case "a-flow": AgFlow(items); break;
+            case "a-rings": AgRings(items); break;
+            case "a-helix": AgHelix(items); break;
+            case "a-thermo": AgThermo(items); break;
+            case "g-hardline": GtHardline(items); break;
+            case "g-pumpres": GtPumpRes(items); break;
+            case "g-syringe": GtSyringe(items); break;
+            case "g-sight": GtSight(items); break;
+            case "g-cryo": GtCryo(items); break;
+            case "g-ferro": GtFerro(items); break;
+            case "g-distro": GtDistro(items); break;
+            case "g-chip": GtChip(items); break;
+            case "g-engine": GtEngine(items); break;
+            case "g-flowwheel": GtFlowWheel(items); break;
+            case "g-column": GtColumn(items); break;
+            case "g-cells": GtCells(items); break;
+            default: if (all) AllValues(heroId); break;
         }
         c.Restore();
         // Texts keep a readable size even in a small hero; one that would then run into a text above it moves down.
@@ -855,7 +894,7 @@ public sealed partial class LumenHero
         bool side = rest.Count > 0;
         float sx = side ? 0 : (360 - 330 * sc) / 2;
         c.Save(); c.Translate(sx, 0); c.Scale(sc);
-        float flow = (float)((t * (18 + 60 * act)) % 40), pump = (float)((t * (200 + 700 * act)) % 360);
+        float flow = (float)((t * 40) % 40), pump = (float)((t * 450) % 360);
         void Tube(params SKPoint[] p)
         {
             using var g = new SKPath(); g.AddPoly(p, false);

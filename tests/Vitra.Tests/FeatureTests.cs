@@ -96,13 +96,13 @@ public class FeatureTests
     }
 
     [Fact]
-    public void Backgrounds_default_dark_and_every_colour_and_live_background_draws()
+    public void Backgrounds_default_black_and_every_colour_and_live_background_draws()
     {
         var d = new VitraSettings();
-        Assert.Equal("dark", d.Background); Assert.Equal("off", d.LiveBackground);
+        Assert.Equal("black", d.Background); Assert.Equal("off", d.LiveBackground);
         Assert.Equal(16, VitraSettings.Backgrounds.Length); Assert.Equal(10, VitraSettings.LiveBackgrounds.Length);
         var bad = new VitraSettings { Background = "nope", LiveBackground = "nope" }; bad.Clamp();
-        Assert.Equal("dark", bad.Background); Assert.Equal("off", bad.LiveBackground);
+        Assert.Equal("black", bad.Background); Assert.Equal("off", bad.LiveBackground);
         var r = Hot(70, 60);
         using var surface = SKSurface.Create(new SKImageInfo(380, 600));
         foreach (var bg in VitraSettings.Backgrounds)

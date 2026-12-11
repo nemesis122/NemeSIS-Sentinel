@@ -64,36 +64,6 @@ public sealed partial class LumenHero
         BottomRow(items, 228);
     }
 
-    // ---------------------------------------------------------------- Firefly Jars: more fireflies = more load
-    private void Fireflies(List<Item> items)
-    {
-        var big = items.Where(i => i.Big).ToList(); if (big.Count == 0) big = items.Take(1).ToList();
-        var xs = Centres(big.Count, 170);
-        for (int k = 0; k < big.Count; k++)
-        {
-            var i = big[k]; float cx = xs[k], load = LoadOf(i); var jar = Box(cx - 60, 26, 120, 180);
-            Fill(jar, 26, W(14));
-            var fc = Mx(new SKColor(0xE8, 0xFF, 0x60), TempCol(i), .45);
-            int n = 5 + (int)(26 * load);
-            for (int f = 0; f < n; f++)
-            {
-                float x = cx + 44 * MathF.Sin(t * (.4f + Hs(f + k * 50) * .6f) + f * 2.1f), y = 116 + 72 * MathF.Sin(t * (.3f + Hs(f + 9) * .5f) + f * 1.3f);
-                float blink = animate ? MathF.Max(0, MathF.Sin(t * (2 + 3 * Hs(f + 3)) + f * 7)) : .4f + .6f * Hs(f + 21);
-                Glow(x, y, 15, 15, fc, .85 * blink); Oval(x, y, 1.8f, 1.8f, A(Lighter(fc, .5), .3 + .7 * blink));
-            }
-            Stroke(jar, 26, W(90), 2);
-            Fill(Box(cx - 50, 12, 100, 18), 5, Hz(Box(cx - 50, 12, 100, 18), (new SKColor(90, 60, 20), 0), (new SKColor(240, 200, 110), .35f), (new SKColor(170, 120, 45), .7f), (new SKColor(80, 50, 15), 1)));
-            Fill(Box(cx - 50, 44, 8, 146), 4, W(36));
-        }
-        var small = items.Where(i => !big.Contains(i)).ToList();
-        for (int k = 0; k < big.Count; k++) { Text(big[k].Value, xs[k], 228, Fonts.Exo, 18, Palette.Warned(pal.Value, K(big[k])), maxW: 90); Text(big[k].Caption, xs[k], 243, Fonts.ExoSemi, 10.5f, TempCol(big[k]), maxW: 90); }
-        if (small.Count > 0)
-        {
-            string line = string.Join("   ", small.Select(i => i.Caption + " " + i.Value));
-            Text(line, 180, 258, Fonts.ExoSemi, 10.5f, pal.Label, maxW: 340);
-        }
-    }
-
     // ---------------------------------------------------------------- Rain Window: raindrops run faster with load
     private void RainWindow(List<Item> items)
     {
@@ -103,7 +73,7 @@ public sealed partial class LumenHero
             var bc = new[] { new SKColor(0xFF, 0xB0, 0x40), new SKColor(0xFF, 0x50, 0x90), new SKColor(0x40, 0xC8, 0xFF) }[i % 3];
             Glow(r.Left + Hs(i) * r.Width, 110 + Hs(i + 4) * 100, 14 + 16 * Hs(i + 8), 14 + 16 * Hs(i + 8), bc, .35);
         }
-        var cpu = Cpu(items); float speed = .3f + 1.6f * LoadOf(cpu);
+        var cpu = Cpu(items); const float speed = .8f; // steady: a pace from the load made the drops jump
         for (int i = 0; i < 26; i++)
         {
             float x = r.Left + 8 + Hs(i * 3) * (r.Width - 16), life = 3 + Hs(i) * 3, k = ((t * speed + Hs(i + 7) * life) % life) / life, y = r.Top + k * r.Height, rr = 2.5f + 4 * Hs(i + 11);
@@ -126,7 +96,7 @@ public sealed partial class LumenHero
             var i = big[k]; float cx = xs[k], load = LoadOf(i);
             var col = Mx(new SKColor(0xB0, 0x8C, 0xFF), new SKColor(0x4D, 0xE8, 0xFF), load); col = Palette.Warned(col, K(i));
             Line(cx - 8, 196, cx - 48, 20, new SKColor(0xB0, 0xB4, 0xBE), 3); Line(cx + 8, 196, cx + 48, 20, new SKColor(0xB0, 0xB4, 0xBE), 3);
-            float period = 2.4f - 1.6f * load, kk = animate ? (t % period) / period : .55f, y = 190 - kk * 160, gap = 9 + (196 - y) / 176 * 40;
+            float period = 1.8f, kk = animate ? (t % period) / period : .55f, y = 190 - kk * 160, gap = 9 + (196 - y) / 176 * 40;
             int seed = animate ? (int)(t * 20) + k * 99 : k * 99;
             using var arc = new SKPath(); arc.MoveTo(cx - gap, y);
             for (int s2 = 1; s2 < 10; s2++) arc.LineTo(cx - gap + 2 * gap * s2 / 10f, y - 12 * MathF.Sin(s2 / 10f * MathF.PI) + (Hs(seed * 7 + s2) - .5f) * 8);
@@ -143,17 +113,129 @@ public sealed partial class LumenHero
     }
 
     // ---------------------------------------------------------------- Waterfall: more water with more load
+    // A gorge at dusk: rock walls with ledges and moss, a river spilling over the lip, a curtain of falling water with
+    // streaks and foam, spray and mist where it lands, and a pool with ripples and the fall's reflection.
     private void Waterfall(List<Item> items)
     {
-        var r = Box(2, 2, 356, 206); Scene(r, new SKColor(0x06, 0x14, 0x10), new SKColor(0x02, 0x08, 0x10)); ClipTo(r);
-        Fill(Box(r.Left, 30, 100, 180), 0, new SKColor(0x22, 0x26, 0x2A)); Fill(Box(r.Right - 100, 30, 100, 180), 0, new SKColor(0x22, 0x26, 0x2A));
-        var cpu = Cpu(items); float load = LoadOf(cpu), w = 30 + 120 * load; var wc = Mx(new SKColor(0x60, 0xC8, 0xFF), TempCol(cpu), .3);
-        var fall = Box(180 - w / 2, 30, w, 140);
-        Fill(fall, 0, Hz(fall, (A(wc, .5), 0), (A(Lighter(wc, .6), .9), .5f), (A(wc, .5), 1)));
-        for (int i = 0; i < 18; i++) { float x = fall.Left + Hs(i) * w, y = 30 + ((t * 160 + Hs(i + 5) * 140) % 140); Line(x, y, x, y + 16, W(110), 1.2f); }
-        var pool = Box(r.Left, 166, r.Width, 44); Fill(pool, 0, V(pool, (Darker(wc, .3), 0), (new SKColor(0x04, 0x10, 0x20), 1)));
-        using (var mist = new SKPaint { IsAntialias = true, Color = W((byte)(30 + 50 * load)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 12) })
-            for (int i = 0; i < 9; i++) c.DrawCircle(180 + (i - 4) * 16 + 6 * MathF.Sin(t * 2 + i), 166 - 6 * MathF.Sin(t * 3 + i), 14 + 8 * load, mist);
+        var r = Box(2, 2, 356, 206); Scene(r, new SKColor(0x0B, 0x1E, 0x24), new SKColor(0x03, 0x0A, 0x10)); ClipTo(r);
+        var cpu = Cpu(items); float load = LoadOf(cpu), cx = 180, lip = 46, pool = 170;
+        var wc = Mx(new SKColor(0x8C, 0xD8, 0xF0), TempCol(cpu), .22); float w = 38 + 92 * load;
+        // dusk glow behind the gorge and far hills
+        Glow(cx, 40, 170, 70, new SKColor(0x4A, 0x9A, 0x9A), .25);
+        using (var hills = new SKPath())
+        {
+            hills.MoveTo(r.Left, 70);
+            for (int i = 0; i <= 24; i++) { float x = r.Left + r.Width * i / 24f; hills.LineTo(x, 58 + 10 * MathF.Sin(i * 1.3f) + 6 * Hs(i + 70)); }
+            hills.LineTo(r.Right, pool); hills.LineTo(r.Left, pool); hills.Close();
+            Fill(hills, new SKColor(0x0E, 0x22, 0x26));
+        }
+        // the two rock walls, jagged, lit a little from the fall
+        foreach (int side in new[] { -1, 1 })
+        {
+            float inner = cx + side * (w / 2 + 6);
+            using var rock = new SKPath();
+            float outer = side < 0 ? r.Left : r.Right;
+            rock.MoveTo(outer, 24 + 6 * Hs(side + 9));
+            int n = 14;
+            for (int i = 0; i <= n; i++)
+            {
+                float f = i / (float)n, y = 24 + (pool + 4 - 24) * f;
+                float x = inner + side * (4 + 10 * Hs(i * 3 + side + 20) + 14 * MathF.Max(0, .35f - f) * 2);
+                if (i == 0) rock.LineTo(inner + side * 18, 26); rock.LineTo(x, y);
+            }
+            rock.LineTo(outer, pool + 4); rock.Close();
+            Fill(rock, Hz(new SKRect(MathF.Min(outer, inner), 0, MathF.Max(outer, inner), 1),
+                side < 0 ? new[] { (new SKColor(0x15, 0x19, 0x1C), 0f), (new SKColor(0x2C, 0x33, 0x36), .8f), (new SKColor(0x3A, 0x44, 0x46), 1f) }
+                         : new[] { (new SKColor(0x3A, 0x44, 0x46), 0f), (new SKColor(0x2C, 0x33, 0x36), .2f), (new SKColor(0x15, 0x19, 0x1C), 1f) }));
+            c.Save(); c.ClipPath(rock, antialias: true);
+            // boulders: irregular stones, lit from the top left, darker towards the back
+            for (int k = 0; k < 34; k++)
+            {
+                float bx = (side < 0 ? r.Left : inner) + (side < 0 ? (inner - r.Left + 10) : (r.Right - inner + 10)) * Hs(k * 5 + side + 300) - (side < 0 ? 0 : 10);
+                float by = 22 + (pool - 14) * Hs(k * 7 + side + 301), br = 9 + 15 * Hs(k + side * 3 + 302);
+                using var stone = new SKPath();
+                for (int q = 0; q < 8; q++)
+                {
+                    float an = q / 8f * MathF.PI * 2, rr = br * (.75f + .45f * Hs(k * 11 + q + side * 5 + 303));
+                    var pt = new SKPoint(bx + MathF.Cos(an) * rr, by + MathF.Sin(an) * rr * .8f); if (q == 0) stone.MoveTo(pt); else stone.LineTo(pt);
+                }
+                stone.Close();
+                float lit = .55f + .45f * Hs(k + 320);
+                Fill(stone, Rad(bx - br * .4f, by - br * .45f, br * 1.6f, br * 1.4f, (Mx(new SKColor(0x58, 0x62, 0x64), new SKColor(0x30, 0x37, 0x3A), 1 - lit), 0), (new SKColor(0x1A, 0x1E, 0x21), 1)));
+                using var ol = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Color = new SKColor(0x08, 0x0A, 0x0C, 160) }; c.DrawPath(stone, ol);
+            }
+            // spray keeps the rock beside the fall wet: a cool sheen near the water
+            Fill(Box(side < 0 ? inner - 30 : inner, 40, 30, pool - 40), 0, Hz(Box(side < 0 ? inner - 30 : inner, 0, 30, 1), side < 0 ? new[] { (A(wc, 0), 0f), (A(wc, .18), 1f) } : new[] { (A(wc, .18), 0f), (A(wc, 0), 1f) }));
+            // moss patches
+            for (int k = 0; k < 7; k++) Glow(inner + side * (12 + 60 * Hs(k + 50)), 40 + 120 * Hs(k + side * 13 + 60), 16, 6, new SKColor(0x3A, 0x6A, 0x3A), .35);
+            c.Restore();
+            // trees on top
+            for (int k = 0; k < 5; k++)
+            {
+                float tx = inner + side * (20 + k * 26 + 8 * Hs(k + 90)), th = 18 + 14 * Hs(k + 91), ty = 28 + 4 * Hs(k + 92);
+                using var tree = new SKPath(); tree.MoveTo(tx, ty - th); tree.LineTo(tx + th * .32f, ty); tree.LineTo(tx - th * .32f, ty); tree.Close();
+                Fill(tree, new SKColor(0x08, 0x14, 0x12));
+            }
+        }
+        // the river on top, and the curtain of falling water, a little wider at the bottom
+        float top = lip, bottom = pool + 2, wb = w * 1.12f;
+        // the river comes over the lip: a dark band of water bending over a bright, rounded edge
+        using (var river = new SKPath())
+        {
+            river.MoveTo(cx - w / 2 - 6, lip - 10); river.LineTo(cx + w / 2 + 6, lip - 10);
+            river.QuadTo(cx + w / 2 + 3, lip + 2, cx + w / 2, lip + 4); river.LineTo(cx - w / 2, lip + 4); river.QuadTo(cx - w / 2 - 3, lip + 2, cx - w / 2 - 6, lip - 10); river.Close();
+            Fill(river, V(Box(0, lip - 10, 1, 14), (A(Darker(wc, .45), .9), 0), (A(wc, .9), .6f), (A(Lighter(wc, .7), 1), 1)));
+        }
+        Line(cx - w / 2 - 2, lip + 1, cx + w / 2 + 2, lip + 1, new SKColor(245, 252, 255, 200), 1.6f);
+        using (var curtain = new SKPath())
+        {
+            curtain.MoveTo(cx - w / 2, top); curtain.CubicTo(cx - w / 2 - 2, top + 30, cx - wb / 2, bottom - 40, cx - wb / 2, bottom);
+            curtain.LineTo(cx + wb / 2, bottom); curtain.CubicTo(cx + wb / 2, bottom - 40, cx + w / 2 + 2, top + 30, cx + w / 2, top); curtain.Close();
+            Fill(curtain, Hz(Box(cx - wb / 2, 0, wb, 1), (A(Darker(wc, .2), .55), 0), (A(wc, .8), .25f), (A(Lighter(wc, .45), .92), .5f), (A(wc, .8), .75f), (A(Darker(wc, .2), .55), 1)));
+            c.Save(); c.ClipPath(curtain, antialias: true);
+            // streaks: long and short lines falling at one steady pace, brighter in the middle
+            using var sp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round };
+            for (int i = 0; i < 70; i++)
+            {
+                float fx = Hs(i * 3 + 1), len = 10 + 26 * Hs(i + 7), sp0 = 90 + 40 * Hs(i + 11), y = top - len + ((t * sp0 + Hs(i + 5) * 200) % (bottom - top + len));
+                float k = (y - top) / (bottom - top), half = (w + (wb - w) * k) / 2, x = cx - half + fx * half * 2;
+                sp.StrokeWidth = .6f + 1.4f * Hs(i + 13); sp.Color = new SKColor(255, 255, 255, (byte)(60 + 120 * (1 - MathF.Abs(fx - .5f) * 1.6f)));
+                c.DrawLine(x, y, x + .5f, y + len, sp);
+            }
+            c.Restore();
+            // white foam along both edges
+            using var edge = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f, Color = new SKColor(240, 250, 255, 150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.2f) };
+            c.DrawPath(curtain, edge);
+        }
+        // the pool: deep water, the fall's reflection, ripples spreading from where it lands
+        var pr = Box(r.Left, pool, r.Width, r.Bottom - pool);
+        Fill(pr, 0, V(pr, (Darker(wc, .45), 0), (new SKColor(0x03, 0x0C, 0x16), 1)));
+        Fill(Box(cx - wb / 2, pool, wb, 30), 0, V(Box(0, pool, 1, 30), (A(Lighter(wc, .2), .35), 0), (A(wc, 0), 1)));
+        using (var rp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f })
+            for (int k = 0; k < 4; k++)
+            {
+                float q = (t * .35f + k / 4f) % 1f; rp.Color = new SKColor(220, 240, 255, (byte)(120 * (1 - q)));
+                c.DrawOval(cx, pool + 6 + 10 * q, wb / 2 + 70 * q, 3 + 7 * q, rp);
+            }
+        using (var hl = new SKPaint { IsAntialias = true, Color = new SKColor(200, 230, 255, 40) })
+            for (int k = 0; k < 10; k++) { float x = r.Left + 20 + 320 * Hs(k + 140), y = pool + 10 + 26 * Hs(k + 141); c.DrawRect(x, y, 14 + 20 * Hs(k + 142), 1, hl); }
+        // foam where the water lands, spray drops and a rising mist
+        using (var foam = new SKPaint { IsAntialias = true, Color = new SKColor(245, 250, 255, 200), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) })
+            for (int i = 0; i < 14; i++) c.DrawOval(cx + (Hs(i + 160) - .5f) * wb * 1.2f, pool + 2 + 2 * MathF.Sin(t * 3 + i), 6 + 6 * Hs(i + 161), 3 + 2 * Hs(i + 162), foam);
+        using (var drop = new SKPaint { IsAntialias = true, Color = new SKColor(235, 245, 255, 200) })
+            for (int i = 0; i < 26; i++)
+            {
+                float q = (t * .9f + Hs(i + 180)) % 1f, dir = (Hs(i + 181) - .5f) * 2;
+                float x = cx + dir * wb * .4f + dir * 40 * q, y = pool - 34 * q * (1 - q) * 4 * (.5f + Hs(i + 182));
+                drop.Color = new SKColor(235, 245, 255, (byte)(200 * (1 - q))); c.DrawCircle(x, y, .8f + Hs(i + 183), drop);
+            }
+        using (var mist = new SKPaint { IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14) })
+            for (int i = 0; i < 10; i++)
+            {
+                float q = (t * .12f + Hs(i + 200)) % 1f;
+                mist.Color = new SKColor(230, 242, 250, (byte)((40 + 60 * load) * MathF.Sin(MathF.PI * q)));
+                c.DrawCircle(cx + (Hs(i + 201) - .5f) * (wb + 80) + 10 * MathF.Sin(t * .6f + i), pool - 6 - 50 * q, 16 + 14 * load + 10 * q, mist);
+            }
         c.Restore();
         BottomRow(items, 228);
     }
@@ -176,12 +258,12 @@ public sealed partial class LumenHero
         BottomRow(items.Where(i => i != cpu).ToList(), 238);
     }
 
-    // ---------------------------------------------------------------- Spiral Galaxy: spins faster with load
+    // ---------------------------------------------------------------- Spiral Galaxy: a calm, steady spin
     private void Galaxy(List<Item> items)
     {
         var r = Box(2, 2, 356, 206); Scene(r, new SKColor(2, 2, 8), new SKColor(4, 4, 12)); ClipTo(r);
         StarField(r, 41);
-        var cpu = Cpu(items); float load = LoadOf(cpu), cx = 180, cy = 104, rot = t * (.1f + .6f * load);
+        var cpu = Cpu(items); float load = LoadOf(cpu), cx = 180, cy = 104, rot = t * .35f;
         Glow(cx, cy, 70, 50, new SKColor(0xFF, 0xE0, 0xB0), .7);
         var core = TempCol(cpu);
         using var dp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
@@ -200,7 +282,7 @@ public sealed partial class LumenHero
     private void Storm(List<Item> items)
     {
         var r = Box(2, 2, 356, 206); Scene(r, new SKColor(0x08, 0x0A, 0x14), new SKColor(0x14, 0x16, 0x20)); ClipTo(r);
-        var gpu = Gpu(items) ?? Cpu(items); float load = LoadOf(gpu), period = 2.2f - 1.8f * load, since = animate ? t % period : .05f; bool flash = since < .18f;
+        var gpu = Gpu(items) ?? Cpu(items); float load = LoadOf(gpu), period = 1.6f, since = animate ? t % period : .05f; bool flash = since < .18f;
         if (flash) Fill(r, 0, new SKColor(200, 210, 255, (byte)(50 * (1 - since / .18f))));
         using (var cloud = new SKPaint { IsAntialias = true, Color = flash ? new SKColor(0x9A, 0xA0, 0xC0) : new SKColor(0x40, 0x44, 0x54), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 10) })
             for (int i = 0; i < 12; i++) c.DrawCircle(40 + i * 25 + 5 * MathF.Sin(t + i), 56 + 16 * MathF.Sin(i * 1.7f), 32 + 12 * Hs(i), cloud);
@@ -217,24 +299,31 @@ public sealed partial class LumenHero
         BottomRow(items, 228);
     }
 
-    // ---------------------------------------------------------------- Liquid Orb: wobbles harder with load
+    // ---------------------------------------------------------------- Liquid Orb: two orbs, CPU and GPU; each wobbles harder with its own load
     private void LiquidOrb(List<Item> items)
     {
-        var cpu = Cpu(items); float load = LoadOf(cpu), cx = 180, cy = 104; var col = TempCol(cpu);
-        Glow(cx, cy, 160, 140, col, .28);
-        using var orb = new SKPath();
-        for (int k = 0; k <= 96; k++)
+        var cpu = Cpu(items); var gpu = Gpu(items);
+        var orbs = new List<(Item? It, float Cx)>();
+        if (cpu != null && gpu != null) { orbs.Add((cpu, 94)); orbs.Add((gpu, 266)); }
+        else orbs.Add((cpu ?? gpu, 180));
+        bool two = orbs.Count == 2; float R = two ? 60 : 82, cy = 104;
+        foreach (var (it, cx) in orbs)
         {
-            float a = k / 96f * MathF.PI * 2, wob = (6 + 18 * load) * (MathF.Sin(a * 3 + t * 2) * .5f + MathF.Sin(a * 5 - t * 3) * .3f + MathF.Sin(a * 2 + t * 1.3f) * .2f);
-            float rr = 82 + wob; var pt = new SKPoint(cx + MathF.Cos(a) * rr, cy + MathF.Sin(a) * rr);
-            if (k == 0) orb.MoveTo(pt); else orb.LineTo(pt);
+            float load = LoadOf(it), ph = cx * .05f; var col = TempCol(it);
+            Glow(cx, cy, R * 1.9f, R * 1.7f, col, .28);
+            using var orb = new SKPath();
+            for (int k = 0; k <= 96; k++)
+            {
+                float a = k / 96f * MathF.PI * 2, wob = (R / 82f) * (6 + 18 * load) * (MathF.Sin(a * 3 + t * 2 + ph) * .5f + MathF.Sin(a * 5 - t * 3 + ph) * .3f + MathF.Sin(a * 2 + t * 1.3f) * .2f);
+                float rr = R + wob; var pt = new SKPoint(cx + MathF.Cos(a) * rr, cy + MathF.Sin(a) * rr);
+                if (k == 0) orb.MoveTo(pt); else orb.LineTo(pt);
+            }
+            orb.Close();
+            Fill(orb, Rad(cx - R * .34f, cy - R * .41f, R * 1.58f, R * 1.58f, (Lighter(col, .6), 0), (col, .4f), (Darker(col, .6), 1)));
+            Oval(cx - R * .34f, cy - R * .49f, R * .27f, R * .15f, W(90));
+            if (it != null) { Text(it.Value, cx, cy + (two ? 9 : 12), Fonts.Exo, two ? 28 : 36, Darker(col, .82)); Text(it.Caption, cx, cy + (two ? 24 : 30), Fonts.ExoSemi, 10.5f, Darker(col, .7)); }
         }
-        orb.Close();
-        Fill(orb, Rad(cx - 28, cy - 34, 130, 130, (Lighter(col, .6), 0), (col, .4f), (Darker(col, .6), 1)));
-        Oval(cx - 28, cy - 40, 22, 12, W(90));
-        if (cpu != null) { Text(cpu.Value, cx, cy + 12, Fonts.Exo, 36, Darker(col, .82)); }
-        BottomRow(items.Where(i => i != cpu).ToList(), 236);
-        if (cpu != null) Text(cpu.Caption, cx, cy + 30, Fonts.ExoSemi, 10.5f, Darker(col, .7));
+        BottomRow(items.Where(i => i != cpu && i != gpu).ToList(), 236);
     }
 
     // ---------------------------------------------------------------- Ocean Boat: waves grow with load

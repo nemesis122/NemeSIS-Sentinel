@@ -167,7 +167,6 @@ public sealed class Glass
         {
             var geo = new SmartFx.Glass(new SKRect(x + 2, top + ry, x + w - 2, bot), lvl, new[] { (x + 3, x + w - 3) }, Math.Max(1, w / 50f), col);
             int seed = sm.Key.Length * 13;
-            if (sm.S.SmartCaustics) SmartFx.Caustics(c, geo, t, seed);
             if (SmartKind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(liquid, antialias: true); SmartFx.Inside(c, geo, st, SmartKind, t, sm.Load, sm.Temp, sm.S, seed); c.Restore(); }
             SmartFx.Outside(c, geo, st, SmartKind, t, sm.S, seed);
             if (SmartFx.Booting(sm.S)) SmartFx.Pour(c, geo, t, sm.S, seed);
@@ -286,8 +285,8 @@ public sealed class Glass
         c.Save(); c.ClipRoundRect(new SKRoundRect(new SKRect(x + 2, y + 2, x + w - 2, y + h - 2), r - 2, r - 2), antialias: true);
         float fill = Math.Max(0.25f, Math.Clamp(pct, 0, 1));
         using (var lq = LiquidV(col, y, h)) c.DrawRect(x, y + h * (1 - fill), w, h, lq);
-        // The flow is calm, and only faster with a lot of traffic.
-        float off = (t * speed * (0.35f + pct)) % 26;
+        // The flow is calm and steady; the traffic shows in how full the pipe is, not in its pace.
+        float off = (t * speed * .6f) % 26;
         using (var a = Line(new SKColor(255, 255, 255, 115), 1.5f))
             for (int i = -1; i < w / 26 + 1; i++)
             {

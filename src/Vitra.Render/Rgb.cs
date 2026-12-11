@@ -39,7 +39,7 @@ public static class Rgb
         using var sw = Glass.LinePaint(new SKColor(255, 255, 255, 128), 2);
         for (int i = 0; i < 3; i++)
         {
-            float a = t * (1 + 2 * pct) + i * 2.09f;
+            float a = t * 2 + i * 2.09f;
             using var p = new SKPath(); p.MoveTo(cx, cy);
             p.QuadTo(cx + MathF.Cos(a) * ir * 0.8f, cy + MathF.Sin(a) * ir * 0.8f, cx + MathF.Cos(a + 0.9f) * ir * 0.95f, cy + MathF.Sin(a + 0.9f) * ir * 0.95f);
             c.DrawPath(p, sw);
@@ -116,8 +116,8 @@ public static class Rgb
         using (var edge = Glass.LinePaint(new SKColor(0x2C, 0x32, 0x3C), 1)) c.DrawRoundRect(cx - r - 10, cy - r - 10, 2 * r + 20, 2 * r + 20, 12, 12, edge);
         Ring(c, cx, cy, r + 1, 12, t, 0.15f);
         Ring(c, cx, cy, r + 1, 4.5f, t);
-        // The blades turn with the real fan speed (slowed down so the eye can follow).
-        float a0 = t * rpm / 260f;
+        // The blades turn at one calm, steady pace (a pace from the rpm jumped with every reading).
+        float a0 = rpm > 0 ? t * 2.2f : .35f; // a stopped fan stands still
         using var blade = Glass.FillPaint(new SKColor(255, 255, 255, 46));
         using var line = Glass.LinePaint(new SKColor(255, 255, 255, 90), 1);
         for (int i = 0; i < 7; i++)

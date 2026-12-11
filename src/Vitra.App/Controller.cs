@@ -26,6 +26,24 @@ public sealed class Controller
     private SettingsWindow? settingsWindow;
     private TrayIcon? tray;
     private bool reading;
+    private PhoneServer? phone;
+    /// <summary>The address to open on the phone while the phone view runs, a note when it could not start, or null when it is off.</summary>
+    public string? PhoneAddress => phone == null || !settings.PhoneView ? null : phone.Error ?? (phone.Running ? $"http://{PhoneServer.LocalAddress() ?? "<address of this PC>"}:{phone.Port}" : null);
+    public bool PhoneFailed => phone?.Error != null && settings.PhoneView;
+
+    /// <summary>Writes every sensor LibreHardwareMonitor and OpenHardwareMonitor see (with values) to a text file next
+    /// to the settings and opens it: to find out why a fan or sensor is missing.</summary>
+    public void SaveSensorReport()
+    {
+        if (source is not ISensorReport rep) return;
+        try
+        {
+            string text = rep.Report(), file = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(settingsPath) ?? Platform.ExeFolder, "sentinel-sensors.txt");
+            System.IO.File.WriteAllText(file, text);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true });
+        }
+        catch (Exception e) { Platform.Log(e, "report"); }
+    }
 
     public Snapshot? Last { get; private set; }
     public Readout? LastReadout { get; private set; }
@@ -39,7 +57,7 @@ public sealed class Controller
         this.demo = demo || !OperatingSystem.IsWindows();
         settingsPath = VitraSettings.DefaultPath(Platform.ExeFolder);
         settings = VitraSettings.Load(settingsPath);
-        source = this.demo ? new DemoProfileSource() : new WindowsSource(Platform.IsAdministrator, () => settings.SensorSource);
+        source = this.demo ? new DemoProfileSource() : new WindowsSource(Platform.IsAdministrator, () => settings.SensorSource, () => settings.KnownFans.ToArray(), () => settings.ShowStoppedFans);
     }
 
     public void Start()
@@ -53,7 +71,10 @@ public sealed class Controller
         window.View.DriverRequested += InstallPawnIo;
         window.Apply(settings);
         window.Show();
+        phone = new PhoneServer(() => LastReadout, () => settings);
+        phone.Apply(settings.PhoneView, settings.PhonePort);
         if (!demo && settings.AlwaysAdmin && Platform.IsAdministrator) Task.Run(Platform.EnsureAdminTask);
+        if (!demo && Platform.IsAdministrator) Task.Run(Platform.FixAutostartPath);
         timer.Tick += (_, _) => Tick();
         timer.Interval = TimeSpan.FromMilliseconds(settings.IntervalMs);
         timer.Start();
@@ -152,6 +173,7 @@ public sealed class Controller
         settings = s;
         Save();
         window?.Apply(s);
+        phone?.Apply(s.PhoneView, s.PhonePort);
         if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; LastReadout.NeedsAdmin = NeedsAdmin; LastReadout.NeedsDriver = NeedsDriver; window?.View.Update(LastReadout); }
         timer.Interval = TimeSpan.FromMilliseconds(s.IntervalMs);
     }
@@ -191,6 +213,7 @@ public sealed class Controller
         Save();
         window?.Release();
         tray?.Dispose();
+        phone?.Dispose();
         source.Dispose();
         desktop.Shutdown();
     }

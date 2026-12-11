@@ -45,7 +45,7 @@
    "halo": false
   },
   {
-   "text": "62\u00b0",
+   "text": "62°",
    "x": 88,
    "y": 154,
    "size": 21,
@@ -78,7 +78,7 @@
    "halo": false
   },
   {
-   "text": "71\u00b0",
+   "text": "71°",
    "x": 268,
    "y": 154,
    "size": 21,
@@ -98,6 +98,20 @@
    "anchor": "middle",
    "fill": "#9fb0c2",
    "halo": false
+  }
+ ],
+ "hubs": [
+  {
+   "cx": 88,
+   "cy": 144,
+   "r": 24,
+   "color": "#ff8a3a"
+  },
+  {
+   "cx": 268,
+   "cy": 144,
+   "r": 24,
+   "color": "#4a8dff"
   }
  ]
 }

@@ -5,7 +5,7 @@ public enum Tone { Cpu, Gpu, Load, Clock, Power, Hot, Vram, Fan, Ram, Drive, Dri
 
 public sealed record Row(string Key, string Label, string Value, string Unit, double Fill, Tone Tone);
 public sealed record Hero(string Key, string Label, string Name, double? Temp, double Fill, Tone Tone);
-public sealed record FanRow(string Key, string Label, double Rpm, double Fill);
+public sealed record FanRow(string Key, string Label, double Rpm, double Fill, double? Percent = null);
 public sealed record DriveRow(string Key, string Letters, string Name, double? Temp, string Read, string Write, double Fill, Tone Tone);
 public sealed record NetRow(string Name, string? Down, double DownFill, string? Up, double UpFill, string? Link, string? Today);
 
@@ -33,7 +33,10 @@ public sealed class Readout
     public IReadOnlyList<Row> Gpu2Rows { get; init; } = Array.Empty<Row>();
     public string? IgpuName { get; init; }
     public IReadOnlyList<Row> IgpuRows { get; init; } = Array.Empty<Row>();
+    /// <summary>The fans for the FANS panel; empty now that every fan sits in its own section (see AllFans).</summary>
     public IReadOnlyList<FanRow> Fans { get; init; } = Array.Empty<FanRow>();
+    /// <summary>Every fan, CPU first and the graphics card last (heroes that show fan speeds read these).</summary>
+    public IReadOnlyList<FanRow> AllFans { get; init; } = Array.Empty<FanRow>();
     public Row? Ram { get; init; }
     public string RamTotal { get; init; } = "";
     public IReadOnlyList<DriveRow> Drives { get; init; } = Array.Empty<DriveRow>();
@@ -55,11 +58,10 @@ public static class SensorCatalog
 
     public static bool DefaultOn(string key) => key switch
     {
-        "cpu.voltage" => false,
         "gpu2" => false,
         "net.history" => false,
         _ when key.StartsWith("igpu.") => false,
-        _ when key.StartsWith("board.") => false,
+        _ when key.StartsWith("board.") => false, // board temperatures: off until switched on (the board fans stay)
         _ => true,
     };
 }
@@ -92,7 +94,7 @@ public sealed class ReadoutBuilder
     public static (string Value, string Unit) Rate(double? bps)
     {
         if (bps is not double b || !double.IsFinite(b)) return ("—", "");
-        if (b < 1024) return ("idle", "");
+        if (b < 1024) return ("0", "B/s"); // a number like every other value, not a word
         if (b < 1024 * 1024) return (N(b / 1024, b < 10 * 1024 ? "0.0" : "0"), "KB/s");
         if (b < 1024d * 1024 * 1024) return (N(b / 1024 / 1024, b < 100d * 1024 * 1024 ? "0.0" : "0"), "MB/s");
         return (N(b / 1024 / 1024 / 1024, "0.00"), "GB/s");
@@ -127,7 +129,7 @@ public sealed class ReadoutBuilder
         if (c != null)
         {
             if (On("cpu.temp", "CPU", "Temperature (CPU)", N(c.Temperature) + " °C", c.Temperature.HasValue))
-                cpuHero = new Hero("cpu.temp", "CPU", c.Name, c.Temperature, Pct(c.Temperature, 100), Tone.Cpu);
+                cpuHero = new Hero("cpu.temp", "CPU", set.ShowHardwareNames ? c.Name : "", c.Temperature, Pct(c.Temperature, 100), Tone.Cpu);
             if (On("cpu.load", "CPU", "Load", N(c.Load) + " %", c.Load.HasValue))
                 cpuRows.Add(new Row("cpu.load", "Load", N(c.Load), "%", Pct(c.Load), Tone.Load));
             if (On("cpu.clock", "CPU", "Clock (avg. cores)", ClockText(c.ClockMhz, out var cu) + " " + cu, c.ClockMhz.HasValue))
@@ -149,7 +151,7 @@ public sealed class ReadoutBuilder
         if (main != null)
         {
             if (On("gpu.temp", "GPU", "Temperature", N(main.Temperature) + " °C", main.Temperature.HasValue))
-                gpuHero = new Hero("gpu.temp", "GPU", main.Name, main.Temperature, Pct(main.Temperature, 100), Tone.Gpu);
+                gpuHero = new Hero("gpu.temp", "GPU", set.ShowHardwareNames ? main.Name : "", main.Temperature, Pct(main.Temperature, 100), Tone.Gpu);
             gpuRows.AddRange(GpuRows("gpu", "GPU", main, On));
         }
         var gpu2Rows = new List<Row>();
@@ -170,20 +172,40 @@ public sealed class ReadoutBuilder
         }
 
         // Fans: every fan that exists (seen turning at least once) is listed, also at 0 rpm.
-        var fans = new List<FanRow>();
+        var fans = new List<FanRow>(); var boardFans = new List<Row>();
+        // the board fan that cools the CPU (the one the CPU reading uses: a header named CPU, else the pump, else the
+        // first board fan that turns, as Lumen guesses it) is called "CPU" unless the user named it; remembered, so
+        // the name stays when that fan stands still
+        if (s.Cpu?.FanRpm is double cpuRpm && cpuRpm > 0 && s.Fans.FirstOrDefault(f => Math.Abs(f.Rpm - cpuRpm) < .01) is { } cf && !set.KnownFans.Contains("cpufan:" + cf.Name))
+        {
+            set.KnownFans.RemoveAll(x => x.StartsWith("cpufan:")); set.KnownFans.Add("cpufan:" + cf.Name);
+        }
         foreach (FanInfo f in s.Fans)
         {
             string key = "fan." + Key(f.Name);
-            if (On(key, "Fans", f.Name, N(f.Rpm) + " rpm"))
-                fans.Add(new FanRow(key, Short(f.Name), f.Rpm, Scale(key, f.Rpm, 1800)));
+            if (f.Rpm > 0 && !set.KnownFans.Contains("board:" + f.Name)) set.KnownFans.Add("board:" + f.Name);
+            string label = set.KnownFans.Contains("cpufan:" + f.Name) && !f.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) ? "CPU" : Short(f.Name);
+            // the CPU fan joins the CPU section (shown); every other board fan belongs to the board section and, like the
+            // board temperatures, is off until switched on. Each is simply called "Fan" ("Fan 5" when there are several);
+            // a name the user gave wins
+            bool isCpu = label == "CPU" || f.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase), pump = f.Name.Contains("Pump", StringComparison.OrdinalIgnoreCase);
+            var fr = new FanRow(key, set.FanName(key, label), f.Rpm, Scale(key, f.Rpm, 1800), f.Percent);
+            fans.Add(fr);
+            if (isCpu) { if (On(key, "CPU", set.FanName(key, pump ? "Pump" : "Fan"), N(f.Rpm) + " rpm")) cpuRows.Add(new Row(key, set.FanName(key, pump ? "Pump" : "Fan"), N(f.Rpm), "rpm", fr.Fill, Tone.Fan)); }
+            else if (On("board." + key, "Board", set.FanName(key, s.Fans.Count(x => x != f && !(x.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) || set.KnownFans.Contains("cpufan:" + x.Name))) == 0 && f.Name.StartsWith("Fan") ? "Fan" : Short(f.Name).Replace("#", "").Replace("  ", " ")), N(f.Rpm) + " rpm") || s.BoardTemps.Any(t => set.IsOn("board." + Key(t.Name))))
+                boardFans.Add(new Row(key, set.FanName(key, Short(f.Name).Replace("#", "").Replace("  ", " ")), N(f.Rpm), "rpm", fr.Fill, Tone.Fan));
         }
         foreach (var (g, k, l) in new[] { (main, "fan.gpu", "GPU"), (second, "fan.gpu2", "GPU 2") })
         {
-            if (g?.FanRpm is double rpm && (rpm > 0 || set.KnownFans.Contains(k)))
+            if (g?.FanRpm is double rpm) // the graphics card fan is always listed, also when it stands still (as Lumen shows it)
             {
                 if (rpm > 0 && !set.KnownFans.Contains(k)) set.KnownFans.Add(k);
                 if (k == "fan.gpu2" && !set.IsOn("gpu2")) continue;
-                if (On(k, "Fans", l + " fan", N(rpm) + " rpm")) fans.Add(new FanRow(k, l, rpm, Scale(k, rpm, 2000)));
+                if (On(k, k == "fan.gpu" ? "GPU" : "Second GPU", set.FanName(k, "Fan"), N(rpm) + " rpm"))
+                {
+                    var fr = new FanRow(k, set.FanName(k, l), rpm, Scale(k, rpm, 2000)); fans.Add(fr);
+                    (k == "fan.gpu" ? gpuRows : gpu2Rows).Add(new Row(k, set.FanName(k, "Fan"), N(rpm), "rpm", fr.Fill, Tone.Fan));
+                }
             }
         }
 
@@ -219,7 +241,7 @@ public sealed class ReadoutBuilder
                 net = new NetRow(n.Name, dl, Scale("net.dl", n.DownloadBytesPerSecond, 1_250_000), up, Scale("net.up", n.UploadBytesPerSecond, 250_000), link, today);
         }
 
-        // Board temperatures: off unless switched on.
+        // Board temperatures (the board, chipset, VRM ... as the board names them): off until switched on.
         var board = new List<Row>();
         foreach (TempReading t in s.BoardTemps)
         {
@@ -227,14 +249,17 @@ public sealed class ReadoutBuilder
             if (On(key, "Board", t.Name, N(t.Celsius) + " °C"))
                 board.Add(new Row(key, Short(t.Name), N(t.Celsius), "°C", Pct(t.Celsius), Tone.Board));
         }
+        // a single board fan is simply "Fan" (unless the user named it)
+        if (boardFans.Count == 1 && !set.FanNames.ContainsKey(boardFans[0].Key) && boardFans[0].Label.StartsWith("Fan")) boardFans[0] = boardFans[0] with { Label = "Fan" };
+        board.AddRange(boardFans);
 
         return new Readout
         {
-            Cpu = cpuHero, Gpu = gpuHero, CpuName = c?.Name ?? "", GpuName = main?.Name ?? "",
+            Cpu = cpuHero, Gpu = gpuHero, CpuName = set.ShowHardwareNames ? c?.Name ?? "" : "", GpuName = set.ShowHardwareNames ? main?.Name ?? "" : "",
             CpuRows = cpuRows, Cores = cores, GpuRows = gpuRows,
-            Gpu2Name = gpu2Rows.Count > 0 ? second!.Name : null, Gpu2Rows = gpu2Rows,
-            IgpuName = igpuRows.Count > 0 ? igpu!.Name : null, IgpuRows = igpuRows,
-            Fans = fans, Ram = ram, RamTotal = ramTotal, Drives = drives, Net = net, Board = board,
+            Gpu2Name = gpu2Rows.Count > 0 ? (set.ShowHardwareNames ? second!.Name : "") : null, Gpu2Rows = gpu2Rows,
+            IgpuName = igpuRows.Count > 0 ? (set.ShowHardwareNames ? igpu!.Name : "") : null, IgpuRows = igpuRows,
+            Fans = Array.Empty<FanRow>(), AllFans = fans, Ram = ram, RamTotal = ramTotal, Drives = drives, Net = net, Board = board,
             Found = found, Limited = s.Access == SensorAccess.Limited,
         };
     }
@@ -255,4 +280,39 @@ public sealed class ReadoutBuilder
     private static string Short(string name) => name.Length <= 9 ? name : name.Replace("Fan ", "").Replace("System", "Sys").Replace("Temperature", "Temp")[..Math.Min(9, name.Length)].Trim();
     private static string LinkText(double bps) => bps >= 1e9 ? N(bps / 1e9, bps % 1e9 == 0 ? "0" : "0.0") + " Gbit/s" : N(bps / 1e6) + " Mbit/s";
     private static string Bytes(double b) => b < 1024d * 1024 * 1024 ? N(b / 1024 / 1024, "0") + " MB" : N(b / 1024 / 1024 / 1024, "0.0") + " GB";
+}
+
+/// <summary>Smooth transitions: blends the bars, needles and liquid levels of two readouts so that they glide to
+/// a new value instead of jumping once a second. Texts (the numbers) are always the newest ones.</summary>
+public static class ReadoutBlend
+{
+    private static double L(double a, double b, double k) => a + (b - a) * k;
+    private static double? L(double? a, double? b, double k) => a is double x && b is double y ? x + (y - x) * k : b;
+    private static IReadOnlyList<Row> Rows(IReadOnlyList<Row> a, IReadOnlyList<Row> b, double k)
+    {
+        if (a.Count == 0) return b;
+        var old = new Dictionary<string, Row>(); foreach (var r in a) old[r.Key] = r;
+        var list = new List<Row>(b.Count);
+        foreach (var r in b) list.Add(old.TryGetValue(r.Key, out var o) ? r with { Fill = L(o.Fill, r.Fill, k) } : r);
+        return list;
+    }
+    private static Hero? H(Hero? a, Hero? b, double k) => a == null || b == null ? b : b with { Temp = L(a.Temp, b.Temp, k), Fill = L(a.Fill, b.Fill, k) };
+
+    public static Readout Blend(Readout a, Readout b, double k)
+    {
+        if (k >= 1 || ReferenceEquals(a, b)) return b;
+        var fans = b.Fans.Select(f => a.Fans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = L(o.Fill, f.Fill, k) } : f).ToList();
+        var drives = b.Drives.Select(d => a.Drives.FirstOrDefault(x => x.Key == d.Key) is { } o ? d with { Temp = L(o.Temp, d.Temp, k), Fill = L(o.Fill, d.Fill, k) } : d).ToList();
+        var cores = a.Cores.Count == b.Cores.Count ? b.Cores.Select((c, i) => L(a.Cores[i], c, k)).ToList() : b.Cores;
+        var net = a.Net != null && b.Net != null ? b.Net with { DownFill = L(a.Net.DownFill, b.Net.DownFill, k), UpFill = L(a.Net.UpFill, b.Net.UpFill, k) } : b.Net;
+        return new Readout
+        {
+            Alarm = b.Alarm, NeedsAdmin = b.NeedsAdmin, NeedsDriver = b.NeedsDriver,
+            Cpu = H(a.Cpu, b.Cpu, k), Gpu = H(a.Gpu, b.Gpu, k), CpuName = b.CpuName, GpuName = b.GpuName,
+            CpuRows = Rows(a.CpuRows, b.CpuRows, k), Cores = cores, GpuRows = Rows(a.GpuRows, b.GpuRows, k),
+            Gpu2Name = b.Gpu2Name, Gpu2Rows = Rows(a.Gpu2Rows, b.Gpu2Rows, k), IgpuName = b.IgpuName, IgpuRows = Rows(a.IgpuRows, b.IgpuRows, k),
+            Fans = fans, AllFans = b.AllFans.Select(f => a.AllFans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = L(o.Fill, f.Fill, k) } : f).ToList(), Ram = a.Ram != null && b.Ram != null ? b.Ram with { Fill = L(a.Ram.Fill, b.Ram.Fill, k) } : b.Ram, RamTotal = b.RamTotal,
+            Drives = drives, Net = net, Board = Rows(a.Board, b.Board, k), Found = b.Found, Limited = b.Limited, Source = b.Source,
+        };
+    }
 }

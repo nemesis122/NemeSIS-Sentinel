@@ -37,7 +37,8 @@ public sealed class SidebarWindow : Window
     public void Apply(VitraSettings s)
     {
         settings = s;
-        Topmost = s.Topmost;
+        // a dashboard over the whole monitor stays behind other windows, otherwise it would lock the monitor
+        Topmost = s.Topmost && !s.Fullscreen;
         View.Apply(s);
         Place();
     }
@@ -51,6 +52,15 @@ public sealed class SidebarWindow : Window
         PixelRect work = screen.WorkingArea, bounds = screen.Bounds;
         nint hwnd = TryGetPlatformHandle()?.Handle ?? 0;
         int x, y, w, h;
+        if (settings.Fullscreen)
+        {
+            (x, y, w, h) = (work.X, work.Y, work.Width, work.Height);
+            if (reserved && hwnd != 0 && OperatingSystem.IsWindows()) { AppBar.Release(hwnd); reserved = false; }
+            Width = w / scaling; Height = h / scaling;
+            Position = target = new PixelPoint(x, y);
+            Dispatcher.UIThread.Post(() => { if (Position != target) Position = target; }, DispatcherPriority.Background);
+            return;
+        }
         if (settings.Horizontal)
         {
             w = work.Width;

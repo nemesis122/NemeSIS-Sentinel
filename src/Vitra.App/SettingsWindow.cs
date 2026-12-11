@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -29,6 +30,7 @@ public sealed class SettingsWindow : Window
     private readonly Dictionary<string, TextBlock> live = new();
     private string search = "";
     private bool favouritesOnly;
+    private string group = "";
     private static readonly Dictionary<string, Bitmap> thumbs = new();
 
     public SettingsWindow(Controller controller)
@@ -167,18 +169,39 @@ public sealed class SettingsWindow : Window
         var bar = new DockPanel { LastChildFill = true };
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(10, 0, 0, 0), Children = { fav, reset } };
         DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right); bar.Children.Add(box);
-        var grid = new WrapPanel { Orientation = Orientation.Horizontal };
+        var grid = new StackPanel { Spacing = 4 };
+        var chips = new WrapPanel { Orientation = Orientation.Horizontal };
+        static string GroupOf(Design d) => d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? "Real 3D" : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
+        string[] order = { "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
         void Fill()
         {
-            grid.Children.Clear();
-            foreach (Design d in Designs.All.OrderBy(d => d.Is3D() ? 0 : d.IsOriginal() ? 1 : d.IsLumen() ? 2 : 3).Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))))
-                grid.Children.Add(DesignCard(d));
+            grid.Children.Clear(); chips.Children.Clear();
+            var all = Designs.All.Where(d => (search.Length == 0 || d.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || d.Family.Contains(search, StringComparison.OrdinalIgnoreCase) || GroupOf(d).Contains(search, StringComparison.OrdinalIgnoreCase)) && (!favouritesOnly || s.Favourites.Contains(d.Id))).ToList();
+            // one button per group with the number of designs in it; a click shows only that group
+            void Chip(string label, string key, int count)
+            {
+                bool on = group == key;
+                var b = new Button { Content = label + "   " + count, Padding = new Thickness(12, 7), Margin = new Thickness(0, 0, 8, 8), CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, BorderThickness = new Thickness(1), BorderBrush = on ? GoldB : Brush("#2A323C"), Foreground = on ? GoldB : Ink };
+                b.Click += (_, _) => { group = key; Fill(); };
+                chips.Children.Add(b);
+            }
+            Chip("All", "", all.Count);
+            foreach (string gname in order) { int n = all.Count(d => GroupOf(d) == gname); if (n > 0 || group == gname) Chip(gname, gname, n); }
+            foreach (string gname in order)
+            {
+                if (group.Length > 0 && group != gname) continue;
+                var ds = all.Where(d => GroupOf(d) == gname).ToList(); if (ds.Count == 0) continue;
+                if (group.Length == 0) grid.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 12, 0, 8), Children = { Text(gname, 17, Ink, FontWeight.SemiBold), new TextBlock { Text = ds.Count + " designs", FontSize = 13, Foreground = Soft, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 2) } } });
+                var wrap = new WrapPanel { Orientation = Orientation.Horizontal }; foreach (Design d in ds) wrap.Children.Add(DesignCard(d)); grid.Children.Add(wrap);
+            }
+            if (grid.Children.Count == 0) grid.Children.Add(new TextBlock { Text = "No designs found.", FontSize = 14, Foreground = Soft, Margin = new Thickness(0, 16, 0, 0) });
         }
         box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
         fav.IsCheckedChanged += (_, _) => { favouritesOnly = fav.IsChecked == true; Fill(); };
         reset.Click += (_, _) => Change(v => { v.Design = Designs.All[0].Id; v.LowerPart = "auto"; v.Colourful = true; }, true);
         Fill();
         panel.Children.Add(bar);
+        panel.Children.Add(chips);
         panel.Children.Add(grid);
         var opts = new UniformGrid { Columns = 2 };
         opts.Children.Add(Pad(Option("Lower part", "Details, cores, fans, RAM, drives and network", Choice(new[] { ("Auto", "auto"), ("Glass", "glass"), ("RGB", "rgb"), ("3D", "3d"), ("Standard", "standard") }, s.LowerPart, v => { thumbs.Clear(); Change(x => x.LowerPart = v, true); })), 0, 6));
@@ -193,11 +216,15 @@ public sealed class SettingsWindow : Window
     {
         bool selected = s.Design == d.Id, star = s.Favourites.Contains(d.Id);
         var img = new Image { Width = 172, Height = 156, Stretch = Stretch.UniformToFill, Source = Thumb(d) };
+        // designs that are new since the last release carry a small mark
+        var picture = new Panel { Children = { img } };
+        if (d.Family is "Luxury 3D" or "All values" or "Glass tech" or "Aurora Glass")
+            picture.Children.Add(new Border { Background = GoldB, CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 2), Margin = new Thickness(0, 8, 8, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Child = Text("NEW", 10, Brush("#1A1204"), FontWeight.Bold) });
         var starBtn = new Button { Content = "★", Foreground = star ? Brush("#FFC940") : Brush("#3A434E"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 0), FontSize = 16 };
         starBtn.Click += (_, e) => { e.Handled = true; Change(v => { if (!v.Favourites.Remove(d.Id)) v.Favourites.Add(d.Id); }, true); };
         var name = new DockPanel { Margin = new Thickness(10, 8, 6, 8) };
         DockPanel.SetDock(starBtn, Dock.Right); name.Children.Add(starBtn); name.Children.Add(Text(d.Name, 13, Ink));
-        var content = new StackPanel { Children = { new Border { ClipToBounds = true, CornerRadius = new CornerRadius(12, 12, 0, 0), Child = img }, name } };
+        var content = new StackPanel { Children = { new Border { ClipToBounds = true, CornerRadius = new CornerRadius(12, 12, 0, 0), Child = picture }, name } };
         var card = new Button
         {
             Content = content, Padding = new Thickness(0), Margin = new Thickness(0, 0, 12, 12), Background = Card, CornerRadius = new CornerRadius(12),
@@ -218,7 +245,7 @@ public sealed class SettingsWindow : Window
         // only the top of the sidebar (header and hero): that is where the designs differ
         using var surface = SKSurface.Create(new SKImageInfo(344, 312));
         surface.Canvas.Scale(344f / 380f);
-        new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, 1080, "21:47");
+        lock (Scene.Gate) new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, 1080, "21:47");
         using var img = surface.Snapshot();
         using var data = img.Encode(SKEncodedImageFormat.Png, 90);
         var bmp = new Bitmap(new MemoryStream(data.ToArray()));
@@ -234,7 +261,7 @@ public sealed class SettingsWindow : Window
         var edges = new UniformGrid { Columns = 4 };
         foreach (var (label, e) in new[] { ("Right", Vitra.Core.Edge.Right), ("Left", Vitra.Core.Edge.Left), ("Top", Vitra.Core.Edge.Top), ("Bottom", Vitra.Core.Edge.Bottom) })
         {
-            bool on = s.Edge == e;
+            bool on = s.Edge == e && !s.Fullscreen;
             var screen = new Border { Height = 96, CornerRadius = new CornerRadius(8), Background = Brush("#121822"), BorderBrush = Brush("#222A33"), BorderThickness = new Thickness(1) };
             var mark = new Border { Background = GoldB, CornerRadius = new CornerRadius(3), Opacity = 0.85 };
             switch (e)
@@ -247,16 +274,39 @@ public sealed class SettingsWindow : Window
             screen.Child = mark;
             var b = new Button { Content = new StackPanel { Spacing = 8, Children = { screen, Text(label, 14, Ink) } }, Padding = new Thickness(12), Margin = new Thickness(0, 0, 12, 0),
                 HorizontalAlignment = HorizontalAlignment.Stretch, Background = Card, CornerRadius = new CornerRadius(12), BorderBrush = on ? GoldB : Edge, BorderThickness = new Thickness(on ? 2 : 1) };
-            b.Click += (_, _) => Change(v => v.Edge = e, true);
+            b.Click += (_, _) => Change(v => { v.Edge = e; v.Fullscreen = false; }, true);
             edges.Children.Add(b);
         }
         p.Children.Add(edges);
+        // full screen dashboard: the whole monitor, two layouts
+        var full = new UniformGrid { Columns = 3 };
+        foreach (var (label, on, act) in new (string, bool, Action<VitraSettings>)[] {
+            ("Sidebar / bar", !s.Fullscreen, v => v.Fullscreen = false),
+            ("Full screen · hero in the middle", s.Fullscreen && s.FullscreenLayout != "left", v => { v.Fullscreen = true; v.FullscreenLayout = "middle"; }),
+            ("Full screen · hero on the left", s.Fullscreen && s.FullscreenLayout == "left", v => { v.Fullscreen = true; v.FullscreenLayout = "left"; }) })
+        {
+            var mon = new Grid { Height = 70, ColumnDefinitions = new ColumnDefinitions(label.Contains("middle") ? "*,1.3*,*" : label.Contains("left") ? "1.3*,*,*" : "*,*,*,0.6*") };
+            var screenBox = new Border { Height = 70, CornerRadius = new CornerRadius(8), Background = Brush("#121822"), BorderBrush = Brush("#222A33"), BorderThickness = new Thickness(1), Child = mon, Padding = new Thickness(4) };
+            int heroCol = label.Contains("middle") ? 1 : label.Contains("left") ? 0 : -1;
+            for (int c = 0; c < mon.ColumnDefinitions.Count; c++)
+            {
+                if (heroCol < 0 && c < 3) continue;
+                var m = new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(2), Background = c == heroCol || heroCol < 0 ? GoldB : Brush("#3A4552"), Opacity = c == heroCol || heroCol < 0 ? 0.85 : 0.9 };
+                Grid.SetColumn(m, c); mon.Children.Add(m);
+            }
+            var b = new Button { Content = new StackPanel { Spacing = 8, Children = { screenBox, Text(label, 13, Ink) } }, Padding = new Thickness(12), Margin = new Thickness(0, 12, 12, 0),
+                HorizontalAlignment = HorizontalAlignment.Stretch, Background = Card, CornerRadius = new CornerRadius(12), BorderBrush = on ? GoldB : Edge, BorderThickness = new Thickness(on ? 2 : 1) };
+            b.Click += (_, _) => Change(act, true);
+            full.Children.Add(b);
+        }
+        p.Children.Add(full);
         var screens = Screens.All.Select((sc, i) => ($"{i + 1} · {sc.Bounds.Width}×{sc.Bounds.Height}", i)).ToArray();
         if (screens.Length == 0) screens = new[] { ("1", 0) };
         var g = new UniformGrid { Columns = 2 };
         void Add(Control c) { c.Margin = new Thickness(0, 0, g.Children.Count % 2 == 0 ? 6 : 0, 12); if (g.Children.Count % 2 == 1) c.Margin = new Thickness(6, 0, 0, 12); g.Children.Add(c); }
         Add(Option("Monitor", "Where Sentinel is shown", Choice(screens, Math.Min(s.Screen, screens.Length - 1), v => Change(x => x.Screen = v, true))));
-        if (s.Horizontal)
+        if (s.Fullscreen) { }
+        else if (s.Horizontal)
         {
             Add(Option("Bar height", $"{s.BarHeight} px per row", Choice(new[] { ("180", 180), ("220", 220), ("260", 260) }, s.BarHeight, v => Change(x => x.BarHeight = v, true))));
             Add(Option("Bar rows", "1–3 rows on top of each other", Choice(new[] { ("1", 1), ("2", 2), ("3", 3) }, s.BarRows, v => Change(x => x.BarRows = v, true))));
@@ -266,10 +316,14 @@ public sealed class SettingsWindow : Window
             Add(Option("Columns", "2: wide sidebar, CPU on the left and GPU on the right", Choice(new[] { ("1", 1), ("2", 2) }, s.Columns, v => Change(x => x.Columns = v, true))));
             if (s.Columns == 2) Add(Option("Width", $"{s.WideWidth} px", Choice(new[] { ("680", 680), ("760", 760), ("840", 840), ("920", 920) }, s.WideWidth, v => Change(x => x.WideWidth = v, true))));
             else Add(Option("Width", $"{s.SidebarWidth} px", Choice(new[] { ("320", 320), ("380", 380), ("440", 440), ("500", 500) }, s.SidebarWidth, v => Change(x => x.SidebarWidth = v, true))));
+            Add(Option("Essentials", "Only the key values, large: temperature and load, memory, drives, network", Toggle(s.Essentials, v => Change(x => x.Essentials = v, true))));
         }
-        Add(Option("Reserve space", "Windows keep clear of Sentinel. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
+        if (!s.Fullscreen) Add(Option("Reserve space", "Windows keep clear of Sentinel. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
         Add(Option("Hide in full screen", "Games and videos on this monitor", Toggle(s.HideInFullscreen, v => Change(x => x.HideInFullscreen = v))));
-        Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
+        Add(Option("Phone view", !s.PhoneView ? "The sidebar in your phone's browser, over your own Wi-Fi. Off: nothing is reachable."
+            : controller.PhoneFailed ? $"Could not start: {controller.PhoneAddress}"
+            : $"Open {controller.PhoneAddress} in your phone's browser (same Wi-Fi). Windows may ask once to allow it.", Toggle(s.PhoneView, v => Change(x => x.PhoneView = v, true))));
+        if (!s.Fullscreen) Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
         Add(Option("Start with Windows", "As administrator, without a UAC prompt at login", Toggle(Platform.AutostartEnabled, v => { if (!Platform.SetAutostart(v)) Show(current); })));
         Add(Option("Always as administrator", "Windows asks once, then Sentinel starts as administrator without a prompt – needed for all CPU and board values", Toggle(s.AlwaysAdmin, v => { Change(x => x.AlwaysAdmin = v); if (v && !Platform.IsAdministrator && !controller.Demo) { Platform.RestartElevated(); } })));
         {
@@ -296,6 +350,9 @@ public sealed class SettingsWindow : Window
         Readout? r = controller.LastReadout;
         if (r == null) { p.Children.Add(Text("Reading sensors…", 14, Soft)); return p; }
         if (!controller.Demo && !PawnIo.Installed) p.Children.Add(PawnIoOption());
+        p.Children.Add(Option("Hardware names", "The CPU and graphics card names under the big graphic", Toggle(s.ShowHardwareNames, v => Change(x => x.ShowHardwareNames = v, true))));
+        p.Children.Add(Option("Show stopped fans", "Lists every fan header of the board and the graphics card fan, also those standing still (0 rpm) – shown as stopped", Toggle(s.ShowStoppedFans, v => Change(x => x.ShowStoppedFans = v, true))));
+        if (!controller.Demo) p.Children.Add(Option("Sensor report", "Saves every sensor Sentinel can see, with its value, to a text file and opens it – useful when a fan or sensor is missing.", Button("Save report", controller.SaveSensorReport)));
         if (r.Limited)
         {
             var warn = Text(Platform.IsAdministrator ? "Some temperatures are missing. Install the PawnIO driver above – Sentinel restarts by itself." : "Temperatures need administrator rights and the PawnIO driver.", 13, GoldB);
@@ -323,6 +380,24 @@ public sealed class SettingsWindow : Window
             cols.Children.Add(new Border { Margin = new Thickness(0, 0, 12, 12), Child = Box(list) });
         }
         p.Children.Add(cols);
+        // own names for the fans, e.g. "CPU cooler" instead of "Fan #2"
+        if (r.AllFans.Count > 0)
+        {
+            var names = new StackPanel { Spacing = 6, Children = { Text("FAN NAMES", 12, GoldB, FontWeight.Bold), Text("Shown in the sidebar instead of the sensor name. Empty: the sensor name.", 12.5, Soft) } };
+            var found = r.Found.Where(f => f.Section == "Fans").ToDictionary(f => f.Key, f => f.Label);
+            foreach (FanRow f in r.AllFans)
+            {
+                string key = f.Key, original = found.TryGetValue(key, out var l) ? l : f.Label;
+                var box = new TextBox { Text = s.FanNames.TryGetValue(key, out var n) ? n : "", Watermark = original, Width = 220, MaxLength = 24 };
+                void Save() { string v = box.Text?.Trim() ?? ""; if ((s.FanNames.TryGetValue(key, out var o) ? o : "") == v) return; Change(x => { if (v.Length == 0) x.FanNames.Remove(key); else x.FanNames[key] = v; }); }
+                box.LostFocus += (_, _) => Save();
+                box.KeyDown += (_, e) => { if (e.Key == Key.Enter) Save(); };
+                var label = Text(original, 13, Ink); label.VerticalAlignment = VerticalAlignment.Center;
+                var row = new DockPanel { Height = 34 }; DockPanel.SetDock(box, Dock.Right); row.Children.Add(box); row.Children.Add(label);
+                names.Children.Add(row);
+            }
+            p.Children.Add(Box(names));
+        }
         return p;
     }
 
@@ -409,32 +484,95 @@ public sealed class SettingsWindow : Window
     }
 
     // ---------------------------------------------------------------- Animation
+    // The switches, grouped: one bar for the motion as a whole (on/off, quick choice, speed, hero motion), then two
+    // cards side by side, effects that follow the values and short effects on events, each with a switch for the
+    // whole card. The quick choice is marked only while the switches match it exactly.
+    private static readonly (string Icon, string Colour, string Title, string Hint, Func<VitraSettings, bool> Get, Action<VitraSettings, bool> Set)[] TempEffects =
+    {
+        ("♨", "#DDE6F0", "Steam", "over hot liquids, from about 72 °C", x => x.FxSteam, (x, v) => x.FxSteam = v),
+        ("❄", "#C8EBFF", "Frost", "glasses mist up and get ice glints below 35 °C", x => x.FxFrost, (x, v) => x.FxFrost = v),
+        ("✦", "#FFC85A", "Sparks", "sparks and flicker at full load, from 88 %; rising sparks, embers and dust", x => x.FxSparks, (x, v) => x.FxSparks = v),
+        ("◈", "#E8C878", "3D motion", "floating and a slow sway in 3D: Luxury 3D, Ringed Planets, Geode, Jellyfish", x => x.Fx3DMotion, (x, v) => x.Fx3DMotion = v),
+        ("☄", "#9AD0FF", "Comets", "comets on orbit rings: Luxury 3D, Ringed Planets, Vortex Tubes", x => x.FxOrbits, (x, v) => x.FxOrbits = v),
+        ("✺", "#FFE9A8", "Soft glow", "the liquid glows softly and lights the floor under the glass", x => x.FxGlow, (x, v) => x.FxGlow = v),
+        ("≋", "#FFAA6E", "Heat shimmer", "the air shimmers above hot glasses, from about 80 °C", x => x.SmartShimmer, (x, v) => x.SmartShimmer = v),
+        ("∘", "#DCF0FF", "Bubbles by load", "more bubbles under load, never faster", x => x.SmartBubbles, (x, v) => x.SmartBubbles = v),
+    };
+    private static readonly (string Icon, string Colour, string Title, string Hint, Func<VitraSettings, bool> Get, Action<VitraSettings, bool> Set)[] EventEffects =
+    {
+        ("∿", "#78C8FF", "Slosh", "the liquid swings and splashes when a value jumps", x => x.FxSlosh && x.SmartPhysics, (x, v) => { x.FxSlosh = v; x.SmartPhysics = v; }),
+        ("◉", "#C8AAFF", "Light pulse", "a load spike: a ring of light runs up the liquid", x => x.SmartPulse, (x, v) => x.SmartPulse = v),
+        ("●", "#3C64FF", "Ink", "the temperature changes by 5 °C or more: the new colour spreads like ink", x => x.SmartInk, (x, v) => x.SmartInk = v),
+        ("❆", "#DCF0FF", "Freeze", "below 32 °C the liquid slowly freezes over", x => x.SmartFreeze, (x, v) => x.SmartFreeze = v),
+        ("⇈", "#FFB070", "Boil over", "at the alarm limit the liquid foams up and spills over", x => x.SmartBoilOver, (x, v) => x.SmartBoilOver = v),
+        ("⤓", "#78C8FF", "Fill at start", "when Sentinel starts the glasses fill up, needles sweep and counters roll up", x => x.SmartBootFill, (x, v) => x.SmartBootFill = v),
+    };
+    /// <summary>The quick choices: which effects each one turns on (hero motion and speed stay as they are).</summary>
+    private static readonly (string Label, string[] On)[] AnimPresets =
+    {
+        ("Quiet", Array.Empty<string>()),
+        ("Normal", new[] { "Steam", "Frost", "Bubbles by load", "3D motion", "Comets", "Soft glow", "Slosh", "Boil over", "Fill at start" }),
+        ("Everything", TempEffects.Concat(EventEffects).Select(e => e.Title).ToArray()),
+    };
+
     private Control AnimationPage()
     {
+        var all = TempEffects.Concat(EventEffects).ToArray();
         var p = new StackPanel { Spacing = 12 };
-        p.Children.Add(Heading("Animation", "Bubbles, waves, glitter and flowing network pipes. The animation rests while a game or video fills the monitor.", () => Change(v => { var d = new VitraSettings(); v.Animation = true; v.IntervalMs = 1000; v.FxSlosh = d.FxSlosh; v.FxSteam = d.FxSteam; v.FxFrost = d.FxFrost; v.FxSparks = d.FxSparks; v.FxHeroMotion = d.FxHeroMotion; v.SmartEffects = d.SmartEffects; v.SmartPhysics = d.SmartPhysics; v.SmartPulse = d.SmartPulse; v.SmartInk = d.SmartInk; v.SmartFreeze = d.SmartFreeze; v.SmartBoilOver = d.SmartBoilOver; v.SmartBootFill = d.SmartBootFill; v.SmartDownload = d.SmartDownload; v.SmartShimmer = d.SmartShimmer; v.SmartCaustics = d.SmartCaustics; v.SmartBubbles = d.SmartBubbles; }, true)));
-        p.Children.Add(Option("Animation", null, Toggle(s.Animation, v => Change(x => x.Animation = v))));
-        bool all = s.FxSlosh && s.FxSteam && s.FxFrost && s.FxSparks && s.FxHeroMotion, none = !s.FxSlosh && !s.FxSteam && !s.FxFrost && !s.FxSparks && !s.FxHeroMotion;
-        p.Children.Add(Option("Effects", all ? "All effects on" : none ? "All effects off" : "Some effects on – set each one below", Toggle(!none, v => Change(x => { x.FxSlosh = v; x.FxSteam = v; x.FxFrost = v; x.FxSparks = v; x.FxHeroMotion = v; }, true))));
-        p.Children.Add(Option("Slosh", "The liquid swings when a value jumps", Toggle(s.FxSlosh, v => Change(x => x.FxSlosh = v, true))));
-        p.Children.Add(Option("Steam", "Steam over liquids, heat glow on the other designs, from about 72 °C", Toggle(s.FxSteam, v => Change(x => x.FxSteam = v, true))));
-        p.Children.Add(Option("Frost", "Glasses mist up and freeze, other designs get ice glints, when the PC is cool (below 35 °C)", Toggle(s.FxFrost, v => Change(x => x.FxFrost = v, true))));
-        p.Children.Add(Option("Hero motion", "The big graphic moves its own way: waves, boiling, vortex, flowing coolant, spilling fog", Toggle(s.FxHeroMotion, v => Change(x => x.FxHeroMotion = v, true))));
-        p.Children.Add(Option("Sparks", "Sparks, flicker and sparkle at full load (from 88 %)", Toggle(s.FxSparks, v => Change(x => x.FxSparks = v, true))));
-        p.Children.Add(Option("Smart effects", s.SmartEffects ? "Short effects when something happens, and quiet ones that follow the values – set each one below" : "Off", Toggle(s.SmartEffects, v => Change(x => x.SmartEffects = v, true))));
-        if (s.SmartEffects)
+        p.Children.Add(Heading("Animation", "Bubbles, waves and flowing coolant. The animation rests while a game or video fills the monitor.", () => Change(v =>
         {
-            p.Children.Add(Option("   Liquid physics", "A value jumps: the liquid sloshes and splashes", Toggle(s.SmartPhysics, v => Change(x => x.SmartPhysics = v, true))));
-            p.Children.Add(Option("   Energy pulse", "A load spike: a ring of light runs up the liquid", Toggle(s.SmartPulse, v => Change(x => x.SmartPulse = v, true))));
-            p.Children.Add(Option("   Ink drop", "The temperature changes by 5 °C or more: the new colour spreads like ink", Toggle(s.SmartInk, v => Change(x => x.SmartInk = v, true))));
-            p.Children.Add(Option("   Freeze", "Below 32 °C the liquid slowly freezes over (instead of the light frost)", Toggle(s.SmartFreeze, v => Change(x => x.SmartFreeze = v, true))));
-            p.Children.Add(Option("   Boil-over", "At the alarm limit the liquid foams up and spills over (instead of the steam)", Toggle(s.SmartBoilOver, v => Change(x => x.SmartBoilOver = v, true))));
-            p.Children.Add(Option("   Boot fill", "At start the glasses are poured full", Toggle(s.SmartBootFill, v => Change(x => x.SmartBootFill = v, true))));
-            p.Children.Add(Option("   Download drops", "While downloading, drops fall into the first drive's glass", Toggle(s.SmartDownload, v => Change(x => x.SmartDownload = v, true))));
-            p.Children.Add(Option("   Heat shimmer", "From about 80 °C the air above the glasses shimmers", Toggle(s.SmartShimmer, v => Change(x => x.SmartShimmer = v, true))));
-            p.Children.Add(Option("   Caustic light", "Light through the liquid dances under the glass", Toggle(s.SmartCaustics, v => Change(x => x.SmartCaustics = v, true))));
-            p.Children.Add(Option("   Bubbles by load", "More and faster bubbles under load", Toggle(s.SmartBubbles, v => Change(x => x.SmartBubbles = v, true))));
+            var d = new VitraSettings(); v.Animation = true; v.AnimationTempo = d.AnimationTempo; v.IntervalMs = 1000; v.FxHeroMotion = d.FxHeroMotion; v.SoftDesignChange = d.SoftDesignChange; v.SmartEffects = true;
+            foreach (var e in all) e.Set(v, e.Get(d));
+        }, true)));
+
+        // the bar: animation on/off, quick choice, speed, hero motion
+        string? preset = AnimPresets.FirstOrDefault(q => all.All(e => e.Get(s) == q.On.Contains(e.Title))).Label;
+        Control Cell(string label, Control c) => new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 34, 6), Children = { Text(label, 13, Soft, FontWeight.SemiBold), c } };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
+        bar.Children.Add(Cell("Animation", Toggle(s.Animation, v => Change(x => x.Animation = v))));
+        bar.Children.Add(Cell("Quick choice", Choice(AnimPresets.Select(q => (q.Label, q.Label)), preset ?? "", v => Change(x =>
+        {
+            var on = AnimPresets.First(q => q.Label == v).On; x.SmartEffects = true;
+            foreach (var e in all) e.Set(x, on.Contains(e.Title));
+        }, true))));
+        bar.Children.Add(Cell("Speed", Choice(new[] { ("Slow", "slowest"), ("Calm", "slow"), ("Normal", "normal"), ("Fast", "fast") }, s.AnimationTempo, v => Change(x => x.AnimationTempo = v, true))));
+        bar.Children.Add(Cell("Hero motion", Toggle(s.FxHeroMotion, v => Change(x => x.FxHeroMotion = v, true))));
+        bar.Children.Add(Cell("Soft design change", Toggle(s.SoftDesignChange, v => Change(x => x.SoftDesignChange = v))));
+        p.Children.Add(Box(bar, 18));
+
+        // two cards side by side
+        Control GroupCard(string title, string hint, (string Icon, string Colour, string Title, string Hint, Func<VitraSettings, bool> Get, Action<VitraSettings, bool> Set)[] items)
+        {
+            var list = new StackPanel { Spacing = 10 };
+            bool any = items.Any(e => e.Get(s));
+            var groupSwitch = Toggle(any, v => Change(x => { x.SmartEffects = true; foreach (var e in items) e.Set(x, v); }, true));
+            var head = new DockPanel();
+            DockPanel.SetDock(groupSwitch, Dock.Right); groupSwitch.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(groupSwitch);
+            var ht = Text(hint, 12, Soft); ht.TextWrapping = TextWrapping.Wrap;
+            head.Children.Add(new StackPanel { Spacing = 3, Children = { Text(title, 16, Ink, FontWeight.Bold), ht } });
+            list.Children.Add(head);
+            list.Children.Add(new Border { Height = 1, Background = Edge, Margin = new Thickness(0, 2, 0, 2) });
+            foreach (var e in items)
+            {
+                var row = new DockPanel();
+                var icon = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(8), Background = Brush("#1C2028"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = e.Icon, FontSize = 15, Foreground = Brush(e.Colour), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
+                var t = Toggle(e.Get(s), v => Change(x => { x.SmartEffects = true; e.Set(x, v); }, true));
+                t.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(t, Dock.Right); row.Children.Add(t);
+                var h = Text(e.Hint, 12, Soft); h.TextWrapping = TextWrapping.Wrap;
+                row.Children.Add(new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { Text(e.Title, 14, Ink, FontWeight.SemiBold), h } });
+                list.Children.Add(row);
+            }
+            var box = Box(list, 18); box.BorderBrush = Edge; box.VerticalAlignment = VerticalAlignment.Top;
+            return new Border { BorderBrush = GoldB, BorderThickness = new Thickness(0, 3, 0, 0), CornerRadius = new CornerRadius(12), Child = box, VerticalAlignment = VerticalAlignment.Top };
         }
+        var cards = new Grid { ColumnDefinitions = new ColumnDefinitions("*,14,*") };
+        var c1 = GroupCard("Temperature & load", "Effects that follow your values", TempEffects);
+        var c2 = GroupCard("Events", "Short effects when something happens", EventEffects);
+        Grid.SetColumn(c1, 0); Grid.SetColumn(c2, 2); cards.Children.Add(c1); cards.Children.Add(c2);
+        p.Children.Add(cards);
+
         p.Children.Add(Option("Sensor update", "How often the values are read", Choice(new[] { ("0.5 s", 500), ("1 s", 1000), ("2 s", 2000) }, s.IntervalMs, v => Change(x => x.IntervalMs = v, true))));
         return p;
     }

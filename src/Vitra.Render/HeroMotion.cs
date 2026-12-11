@@ -26,9 +26,9 @@ internal sealed class HeroMotion
     private float S(string key, float fallback) => surfaces.TryGetValue(key, out var y) ? Ay + y * Su : fallback;
     private SKColor LiqCol(string key) => colours.TryGetValue(key, out var col) ? col : new SKColor(255, 170, 60);
 
-    public static readonly HashSet<string> Heroes = new() { "flask", "res", "ln2", "icebath", "impeller", "hptower", "glassrad", "cryochamber", "ramliquid", "chiller", "cryodewar", "gpuglass", "twinpots", "dryice",
-        "tank", "hardline", "pots", "lake", "drop", "drip", "coolingtower", "still", "utube", "cyhorizontal", "liqfans", "vapor", "ln2pour", "cascade", "peltier", "roundflask",
-        "blocks", "tower", "distro", "tubes", "helix", "jars", "measure", "flowmeter", "vase", "bottle", "helixpair", "galileo", "condenser", "ice", "cryotanks", "doublewall" };
+    public static readonly HashSet<string> Heroes = new() { "flask", "res", "ln2", "impeller", "hptower", "glassrad", "cryochamber", "ramliquid", "chiller", "cryodewar", "gpuglass", "twinpots", "dryice",
+        "tank", "hardline", "pots", "lake", "drop", "drip", "coolingtower", "still", "utube", "cyhorizontal", "liqfans", "vapor", "ln2pour", "peltier", "roundflask",
+        "blocks", "tower", "distro", "tubes", "helix", "jars", "measure", "flowmeter", "vase", "bottle", "helixpair", "galileo", "condenser", "ice", "doublewall" };
     /// <summary>Heroes that need the live colour of their liquid.</summary>
     public static readonly HashSet<string> Colours = new() { "utube" };
     /// <summary>Heroes whose liquid surfaces get a live wave cap.</summary>
@@ -137,7 +137,7 @@ internal sealed class HeroMotion
             {
                 float sf = S(K(sd), 199), h = Hh(sd);
                 Boil(cx, sf, 44, 7, 8 + (int)(18 * h), sd * 7);
-                Bubbles(cx - 40, cx + 40, 250, sf + 3, 6 + (int)(12 * h), sd * 19, 30 + 15 * h, 4.5f, 200);
+                Bubbles(cx - 40, cx + 40, 250, sf + 3, 6 + (int)(12 * h), sd * 19, 36, 4.5f, 200);
                 Steam(cx, 166, -90, 4 + (int)(12 * h), sd * 11, 30, (byte)(50 + 100 * h), 60);
                 Parts(cx + 50, 172, 18, -50, 0, 4, 6, sd * 23, 1.2f, 3, 12, 170, SKColors.White, 2);
             }
@@ -160,20 +160,6 @@ internal sealed class HeroMotion
             break;
         }
         case "drop":
-            foreach (var (cx, surf0, sd) in new[] { (118f, 192f, 1), (262f, 174f, 2) })
-            {
-                float surf = S(K(sd), surf0);
-                float per = 1.8f, ph = (t + sd * .6f) / per, k = ph % 1f;
-                using var dp = new SKPaint { IsAntialias = true, Color = new SKColor(220, 240, 255, 230) };
-                if (k < .35f) { float f = k / .35f; float yy = 62 + (surf - 62) * f * f; var q = P(cx, yy); using var dr = new SKPath(); dr.MoveTo(q.X, q.Y - U(5)); dr.CubicTo(q.X + U(3), q.Y - U(1), q.X + U(3), q.Y + U(3), q.X, q.Y + U(3)); dr.CubicTo(q.X - U(3), q.Y + U(3), q.X - U(3), q.Y - U(1), q.X, q.Y - U(5)); c.DrawPath(dr, dp); }
-                else
-                {
-                    float q = (k - .35f) / .65f;
-                    using var rp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = U(.6f) };
-                    for (int rr = 0; rr < 3; rr++) { float rad = (q - rr * .15f) * 40; if (rad <= 0) continue; rp.Color = new SKColor(255, 255, 255, (byte)(210 * (1 - q))); var o = P(cx, surf); c.DrawOval(o.X, o.Y, U(rad), U(rad * .22f), rp); }
-                    if (q < .4f) for (int j = 0; j < 6; j++) { float a = MathF.PI * (1.15f + .7f * j / 5f), f = q / .4f; dp.Color = new SKColor(235, 248, 255, (byte)(230 * (1 - f))); c.DrawCircle(P(cx + MathF.Cos(a) * 14 * f, surf + MathF.Sin(a) * 16 * f + 22 * f * f), U(1.3f), dp); }
-                }
-            }
             break;
         case "drip":
             foreach (var (cx, sd) in new[] { (118f, 1), (262f, 2) })
@@ -208,9 +194,6 @@ internal sealed class HeroMotion
                     float pos = ((t * .45f + j / 4f) % 1f) * (pp.Length - 1); int i0 = (int)pos; float f = pos - i0; var a = pp[i0]; var b = pp[Math.Min(i0 + 1, pp.Length - 1)];
                     var q = P(a.Item1 + (b.Item1 - a.Item1) * f, a.Item2 + (b.Item2 - a.Item2) * f); dp.Shader = SKShader.CreateRadialGradient(q, U(5), new[] { new SKColor(255, 230, 180, 220), new SKColor(255, 160, 60, 0) }, SKShaderTileMode.Clamp); c.DrawCircle(q, U(5), dp);
                 }
-                float dk = (t * 1.2f + sd * .4f) % 1f; using var drp = new SKPaint { IsAntialias = true, Color = new SKColor(255, 220, 150, 230) };
-                if (dk < .5f) c.DrawCircle(P(fx, 212 + 26 * (dk / .5f) * (dk / .5f)), U(1.6f), drp);
-                else { using var rp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = U(.5f), Color = new SKColor(255, 240, 210, (byte)(220 * (1 - (dk - .5f) / .5f))) }; var o = P(fx, 240); float q = (dk - .5f) / .5f; c.DrawOval(o.X, o.Y, U(3 + 14 * q), U(1 + 3 * q), rp); }
                 Bubbles(fx - 14, fx + 14, 268, 244, 8, sd * 13, 20, 1.8f);
             }
             break;
@@ -242,7 +225,7 @@ internal sealed class HeroMotion
                 var o = P(cx, 185); using var gp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = U(3) };
                 for (int j = 0; j < 3; j++)
                 {
-                    float a0 = (t * (140 + 60 * sd) + j * 120) % 360; var rr = new SKRect(o.X - U(62), o.Y - U(62), o.X + U(62), o.Y + U(62));
+                    float a0 = (t * 180 + j * 120) % 360; var rr = new SKRect(o.X - U(62), o.Y - U(62), o.X + U(62), o.Y + U(62));
                     gp.Shader = SKShader.CreateSweepGradient(o, new[] { new SKColor(255, 240, 150, 0), new SKColor(255, 240, 150, 220), new SKColor(255, 240, 150, 0) }, new[] { 0f, .08f, .1f }); c.Save(); c.RotateDegrees(a0, o.X, o.Y); c.DrawArc(rr, 0, 36, false, gp); c.Restore();
                 }
                 using var bs = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = U(.45f), Color = new SKColor(255, 255, 255, 210) };
@@ -267,23 +250,6 @@ internal sealed class HeroMotion
             for (int i = 0; i < 16; i++) { float lf = .6f, k = ((t + H01(i) * lf) % lf) / lf, a = MathF.PI * (1.05f + .9f * H01(i + 3)), sp = 10 + 16 * H01(i + 5); dp.Color = new SKColor(225, 245, 255, (byte)(230 * (1 - k))); c.DrawCircle(P(221 + MathF.Cos(a) * sp * k, 160 + MathF.Sin(a) * sp * k + 25 * k * k), U(1.1f), dp); }
             Parts(215, 156, -10, -30, 0, 16, 16, 7, 1.8f, 6, 22, 170, new SKColor(220, 238, 255));
             Parts(140, 168, -14, 95, 25, 6, 12, 19, 2.6f, 6, 22, 140, new SKColor(220, 238, 255));
-            break;
-        }
-        case "cascade":
-        {
-            float grow = .45f + .35f * MathF.Sin(t * .5f);
-            using var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = U(.35f), StrokeCap = SKStrokeCap.Round, Color = new SKColor(240, 250, 255, 200) };
-            for (int i = 0; i < 40; i++)
-            {
-                float side = i % 4, f = H01(i + 3), d = H01(i + 9) * 30 * grow, cx = side switch { 0 => 70 + d, 1 => 185 - d, 2 => 70 + 115 * f, _ => 70 + 115 * f }, cy = side switch { 0 or 1 => 116 + 115 * f, 2 => 116 + d, _ => 231 - d }, rr = 1.5f + 2.5f * H01(i + 5);
-                for (int k = 0; k < 6; k++) { float a = k * MathF.PI / 3 + i; c.DrawLine(P(cx, cy), P(cx + MathF.Cos(a) * rr, cy + MathF.Sin(a) * rr), fr); }
-            }
-            Glints(70, 185, 116, 231, 16, 5, SKColors.White);
-            Parts(128, 236, 0, 25, 0, 90, 12, 13, 2.6f, 6, 20, 110, new SKColor(220, 238, 255));
-            using var gp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
-            for (int j = 0; j < 4; j++) { float k = (t * .8f + j / 4f) % 1f; var q = P(226 + 80 * k, 123.5f); gp.Shader = SKShader.CreateRadialGradient(q, U(5), new[] { new SKColor(200, 240, 255, 230), new SKColor(120, 200, 255, 0) }, SKShaderTileMode.Clamp); c.DrawOval(q.X, q.Y, U(5), U(1.8f), gp); }
-            using var ap = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = U(.5f) };
-            for (int k = 0; k < 3; k++) { float q = (t * .7f + k / 3f) % 1f; ap.Color = new SKColor(180, 230, 255, (byte)(120 * (1 - q))); c.DrawCircle(P(266.7f, 224), U(22 + 20 * q), ap); }
             break;
         }
         case "peltier":
@@ -315,7 +281,6 @@ internal sealed class HeroMotion
                 for (int i = 0; i < 6; i++) { using var pth = new SKPath(); float y0 = top + 6 + i * (bot - top - 8) / 6; for (float ux = x0; ux <= x1; ux += 2) { var q = P(ux, y0 + 3 * MathF.Sin(ux * .12f - t * 4 + i)); if (ux == x0) pth.MoveTo(q); else pth.LineTo(q); } sp.Shader = SKShader.CreateLinearGradient(P(x0 + ((t * 60 + i * 30) % (x1 - x0 + 60)) - 60, 0), P(x0 + ((t * 60 + i * 30) % (x1 - x0 + 60)), 0), new[] { new SKColor(255, 255, 255, 0), new SKColor(255, 255, 255, 120), new SKColor(255, 255, 255, 0) }, SKShaderTileMode.Clamp); c.DrawPath(pth, sp); }
                 c.Restore();
                 Bubbles(x0 + 4, x1 - 4, bot - 2, top + 3, 12, sd * 9, 30, 2f);
-                Parts(px, top - 4, 0, 12, 0, 3, 8, sd * 5, .6f, 1.5f, 3.5f, 220, SKColors.White, 0);
             }
             break;
         case "tower":
@@ -446,8 +411,6 @@ internal sealed class HeroMotion
                 Parts(cx + 40, 146, -30, -10, 0, 4, 8, sd * 5, 1.4f, 3, 9, 160, new SKColor(240, 240, 248), 2);
                 using var dp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
                 for (int j = 0; j < 5; j++) { float k = (t * .3f + j / 5f) % 1f, yy = 125 + 120 * k, a = k * 7 * 6.28f; var q = P(cx + 16 * MathF.Cos(a), yy + 3 * MathF.Sin(a)); dp.Shader = SKShader.CreateRadialGradient(q, U(3.5f), new[] { col.WithAlpha(230), col.WithAlpha(0) }, SKShaderTileMode.Clamp); c.DrawCircle(q, U(3.5f), dp); }
-                float dk = (t * .9f + sd * .3f) % 1f; using var drp = new SKPaint { IsAntialias = true, Color = new SKColor(230, 240, 255, (byte)(230 * (1 - dk))) };
-                c.DrawCircle(P(cx - 40 + 6 * dk, 252 + 30 * dk * dk), U(1.6f), drp);
             }
             break;
         case "ice":
@@ -463,21 +426,6 @@ internal sealed class HeroMotion
                 Bubbles(cx - 26, cx + 26, 278, 192, 8, sd * 3, 22, 1.5f);
             }
             break;
-        case "cryotanks":
-        {
-            float[] xs = { 101, 190, 278 };
-            for (int i = 0; i < 3; i++)
-            {
-                bool on = ((t * .5f + i * .33f) % 1f) < .35f;
-                if (on) foreach (float side in new[] { -1f, 1f }) Parts(xs[i] + side * 6, 103, side * 45, -12, 0, 2, 12, i * 13 + (int)side * 3 + 5, .9f, 2, 12, 210, new SKColor(230, 242, 255), 2.5f);
-                using var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = U(.35f), StrokeCap = SKStrokeCap.Round, Color = new SKColor(240, 250, 255, 200) };
-                float grow = .3f + .2f * MathF.Sin(t * .4f + i);
-                for (int j = 0; j < 14; j++) { float cx = xs[i] - 26 + 52 * H01(j + i * 17), cy = 298 - 180 * grow * H01(j + 5 + i), rr = 1.5f + 2.2f * H01(j + 9); for (int k = 0; k < 6; k++) { float a = k * MathF.PI / 3 + j; c.DrawLine(P(cx, cy), P(cx + MathF.Cos(a) * rr, cy + MathF.Sin(a) * rr), fr); } }
-                Glints(xs[i] - 28, xs[i] + 28, 130, 298, 6, i * 7, SKColors.White);
-            }
-            Parts(190, 300, 0, -6, 0, 240, 14, 41, 3f, 10, 26, 100, new SKColor(215, 235, 255));
-            break;
-        }
         case "doublewall":
         {
             using var gp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
@@ -489,7 +437,7 @@ internal sealed class HeroMotion
                 foreach (var (cx, f, h, sd) in new[] { (118f, ft("cpu.temp"), hc, 1), (262f, ft("gpu.temp"), hg, 2) })
                 {
                     float surf = 244 - 99 * f;
-                    Bubbles(cx - 45, cx + 45, 244, surf, 6 + (int)(20 * h), sd * 30, 30 + 30 * h, 3.6f, 200, yy => Math.Max(6, 7 + (yy - 118) * .33f));
+                    Bubbles(cx - 45, cx + 45, 244, surf, 6 + (int)(20 * h), sd * 30, 40, 3.6f, 200, yy => Math.Max(6, 7 + (yy - 118) * .33f));
                     Steam(cx, 104, -75, 4 + (int)(10 * h), sd * 13, 26, (byte)(40 + 110 * h), 6);
                     if (h > .4f) Parts(cx, 106, 0, -40, 0, 3, 6, sd * 77, .7f, 2, 7, (byte)(200 * (h - .4f) / .6f), SKColors.White, 1.2f);
                 }
@@ -501,7 +449,7 @@ internal sealed class HeroMotion
                     using var sw = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.8f, U(.7f)), StrokeCap = SKStrokeCap.Round, Color = new SKColor(255, 255, 255, 110) };
                     for (int k = 0; k < 7; k++)
                     {
-                        float yy = surf + 8 + (244 - surf - 8) * k / 6f, ang = (t * (120 + 260 * ld) + k * 47 + sd * 90) % 360;
+                        float yy = surf + 8 + (244 - surf - 8) * k / 6f, ang = (t * 220 + k * 47 + sd * 90) % 360;
                         var a = P(cx - 21, yy - 3.5f); var b = P(cx + 21, yy + 3.5f); c.DrawArc(new SKRect(a.X, a.Y, b.X, b.Y), ang, 110, false, sw);
                     }
                     Bubbles(cx - 4, cx + 4, 248, surf + 2, 8 + (int)(10 * ld), sd * 50, 40 + 40 * ld, 2.2f);
@@ -513,26 +461,9 @@ internal sealed class HeroMotion
                 foreach (float side in new[] { -1f, 1f }) Parts(172 + side * 46, 110, side * 25, 150, 40, 10, 14, (int)(side * 9 + 20), 2.6f, 5, 24, 150, Mist);
                 Parts(172, 278, 0, -6, 0, 200, 14, 61, 3f, 12, 30, 110, Mist);
                 break;
-            case "icebath":
-            {
-                float[] cubes = { 101, 140, 173, 207, 240, 276 };
-                using var rp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.8f, U(.5f)) };
-                for (int i = 0; i < cubes.Length; i++)
-                    for (int k = 0; k < 2; k++)
-                    {
-                        float q = (t * .55f + H01(i) + k * .5f) % 1f; var o = P(cubes[i], 161); rp.Color = new SKColor(220, 245, 255, (byte)(200 * (1 - q)));
-                        c.DrawOval(o.X, o.Y, U(6 + 20 * q), U(1.5f + 4 * q), rp);
-                    }
-                using var sh = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.7f, U(.4f)), Color = new SKColor(255, 255, 255, 110) };
-                for (int k = 0; k < 4; k++) { using var pth = new SKPath(); for (float ux = 84; ux <= 294; ux += 2) { var q = P(ux, 165 + k * 22 + 2 * MathF.Sin(ux * .08f + t * 2.4f + k)); if (ux == 84) pth.MoveTo(q); else pth.LineTo(q); } c.DrawPath(pth, sh); }
-                Bubbles(90, 290, 262, 166, 18, 5, 22, 1.5f, 150);
-                Parts(189, 150, 0, -30, 0, 200, 16, 7, 3f, 8, 24, 70, new SKColor(220, 240, 255));
-                Glints(84, 294, 160, 255, 14, 9, SKColors.White);
-                break;
-            }
             case "impeller":
             {
-                var o = P(187, 191); float spd = 1.2f + 5.5f * cl;
+                var o = P(187, 191); const float spd = 2.5f;
                 using var sp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = Math.Max(.8f, U(.8f)) };
                 using var sg = SKShader.CreateRadialGradient(o, U(90), new[] { new SKColor(150, 230, 255, 0), new SKColor(150, 230, 255, 150) }, SKShaderTileMode.Clamp); sp.Shader = sg;
                 for (int i = 0; i < 18; i++)
@@ -564,19 +495,19 @@ internal sealed class HeroMotion
             case "glassrad":
             {
                 using var fp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
-                foreach (var (x0, f, sp, sd) in new[] { (62f, ft("cpu.temp"), cl, 1), (199f, ft("gpu.temp"), gl, 2) })
+                foreach (var (x0, f, _, sd) in new[] { (62f, ft("cpu.temp"), cl, 1), (199f, ft("gpu.temp"), gl, 2) })
                 {
                     float x1 = x0 + 6 + (sd == 1 ? 116 : 115) * f;
                     for (int i = 0; i < 9; i++)
                     {
-                        float k = (t * (.25f + .7f * sp) + i / 9f) % 1f, ux = x0 + (x1 - x0) * k; var q = P(ux, 139);
+                        float k = (t * .5f + i / 9f) % 1f, ux = x0 + (x1 - x0) * k; var q = P(ux, 139);
                         using var gsh = SKShader.CreateRadialGradient(q, U(4), new[] { new SKColor(255, 255, 255, 220), new SKColor(255, 255, 255, 0) }, SKShaderTileMode.Clamp); fp.Shader = gsh;
                         c.DrawOval(q.X, q.Y, U(4), U(1.6f), fp);
                     }
                 }
                 using var ap = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.8f, U(.5f)) };
                 foreach (var (cx, sd) in new[] { (101f, 0), (189f, 1), (278f, 2) })
-                    for (int k = 0; k < 3; k++) { float q = (t * (.4f + .6f * cl) + k / 3f + sd * .2f) % 1f; var o = P(cx, 208); ap.Color = new SKColor(180, 230, 255, (byte)(120 * (1 - q))); c.DrawCircle(o, U(28 + 26 * q), ap); }
+                    for (int k = 0; k < 3; k++) { float q = (t * .6f + k / 3f + sd * .2f) % 1f; var o = P(cx, 208); ap.Color = new SKColor(180, 230, 255, (byte)(120 * (1 - q))); c.DrawCircle(o, U(28 + 26 * q), ap); }
                 break;
             }
             case "cryochamber":
@@ -603,7 +534,7 @@ internal sealed class HeroMotion
                 using var gp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
                 for (int j = 0; j < 3; j++)
                 {
-                    float pos = ((t * (.15f + .4f * cl) + j / 3f) % 1f) * (pts.Count - 1); int i0 = (int)pos; float f = pos - i0; var a = pts[i0]; var b = pts[Math.Min(i0 + 1, pts.Count - 1)]; var q = new SKPoint(a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f);
+                    float pos = ((t * .35f + j / 3f) % 1f) * (pts.Count - 1); int i0 = (int)pos; float f = pos - i0; var a = pts[i0]; var b = pts[Math.Min(i0 + 1, pts.Count - 1)]; var q = new SKPoint(a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f);
                     using var gsh = SKShader.CreateRadialGradient(q, U(9), new[] { new SKColor(170, 240, 255, 230), new SKColor(80, 200, 255, 0) }, SKShaderTileMode.Clamp); gp.Shader = gsh; c.DrawCircle(q, U(9), gp);
                 }
                 using var dp = new SKPaint { IsAntialias = true, Color = new SKColor(235, 248, 255, 220) };
@@ -643,7 +574,7 @@ internal sealed class HeroMotion
                 using var gp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus };
                 for (int j = 0; j < 22; j++)
                 {
-                    float d = (t * (50 + 130 * gl) + j * tot / 22f) % tot; var q = At(d); bool pulse = j % 5 == 0;
+                    float d = (t * 110 + j * tot / 22f) % tot; var q = At(d); bool pulse = j % 5 == 0;
                     using var gsh = SKShader.CreateRadialGradient(q, U(pulse ? 9 : 4), new[] { new SKColor(220, 255, 220, pulse ? (byte)240 : (byte)170), new SKColor(80, 255, 120, 0) }, SKShaderTileMode.Clamp); gp.Shader = gsh; c.DrawCircle(q, U(pulse ? 9 : 4), gp);
                 }
                 break;

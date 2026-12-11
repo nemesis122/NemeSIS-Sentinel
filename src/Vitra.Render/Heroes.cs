@@ -119,7 +119,7 @@ public static class Heroes
                 }
                 float lvlPct = 0.25f + 0.75f * pct, top = y + 6, hh = h - 22;
                 g.Capsule(cx - tw / 2, top, tw, hh, lvlPct, col, LiquidEffect.Bubbles);
-                float lvl = top + hh - (hh - 6) * lvlPct, speed = 40 + pct * 80;
+                float lvl = top + hh - (hh - 6) * lvlPct, speed = 70;
                 c.Save(); c.ClipRoundRect(new SKRoundRect(new SKRect(cx - tw / 2 + 3, lvl, cx + tw / 2 - 3, top + hh - 3), tw / 2 - 3), antialias: true);
                 using (var ring = Glass.LinePaint(new SKColor(255, 255, 255, 180), 1))
                 using (var fillb = Glass.FillPaint(new SKColor(255, 255, 255, 30)))

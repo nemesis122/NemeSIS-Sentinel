@@ -85,8 +85,8 @@
    "font": "Space Grotesk",
    "weight": 700,
    "anchor": "middle",
-   "fill": "#2a2116",
-   "halo": false
+   "fill": "#eef3f8",
+   "halo": true
   },
   {
    "text": "71\u00b0",
@@ -96,8 +96,8 @@
    "font": "Space Grotesk",
    "weight": 700,
    "anchor": "middle",
-   "fill": "#2a2116",
-   "halo": false
+   "fill": "#eef3f8",
+   "halo": true
   }
  ]
 }

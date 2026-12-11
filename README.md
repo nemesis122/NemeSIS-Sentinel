@@ -1,14 +1,18 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 147 designs – 89 of them in real 3D glass, water and light, 15 Lumen classics, 14 NemeSIS originals – hero motion, smart effects, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 211 designs in 8 groups – Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.1.0-Living-Glass.zip`
+**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.2.0-Liquid-Luxury.zip`
 
 ## Features
 
-- **147 designs, 89 in real 3D** – glass cylinders, reservoirs, flasks, tubes, crystals, cooling towers, server racks, waterblocks, nixie tubes, mainboard, LN2 pots, cryo hardware and more. Search and favourites in the design grid.
+- **211 designs in 8 groups** – 36 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 61 real 3D, 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
+- **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
+- **Essentials** – only the key values, really large.
+- **Phone view** – the sidebar live in your phone's browser over your own Wi-Fi (off until you switch it on).
+- **Soft design change** and a **full screen dashboard**.
 - **Hero motion** – 48 designs move their own way: waves in the glasses, boiling flasks, a vortex in the pump, coolant flowing through tubes, LN2 fog spilling over the rim, frost creeping up the dewar … live with the real values.
 - **Smart effects** – short effects when something happens: the liquid sloshes when a value jumps, a ring of light runs up on a load spike, a big temperature change spreads like ink, cold glasses freeze over, the liquid boils over at the alarm limit, the glasses are poured full at start, downloads drop into the drive glass; plus heat shimmer, caustic light and bubbles by load. One effect per glass at a time, each one switchable.
 - **14 NemeSIS originals** – thermometers, oscilloscope, energy blades, car dashboard, aurora, fireflies, rain window, Jacob's ladder, waterfall, spectrum ring, galaxy, storm, liquid orb and ocean.
@@ -23,6 +27,12 @@
 - **Colours** – value and label colours, colourful or NemeSIS gold/blue, optional colour by temperature (cold blue → hot red).
 - **Sensors** – LibreHardwareMonitor + OpenHardwareMonitor merged, optional AIDA64 or HWiNFO. CPU, GPU (incl. second GPU and iGPU), fans, board, RAM, drives, network – every sensor switchable.
 - Hide in full screen, opacity, always on top, reserve space, start with Windows (as administrator, without a UAC prompt).
+
+![Liquid Luxury](docs/images/liquid-luxury.png)
+
+![New designs](docs/images/new-designs.png)
+
+![Essentials and phone view](docs/images/essentials-phone.png)
 
 ![Lumen classics](docs/images/lumen-classics.png)
 

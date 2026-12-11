@@ -71,7 +71,7 @@ public static class Backdrop
         float dt = float.IsNaN(ck.Last) ? 0 : t - ck.Last; ck.Last = t;
         if (dt < 0 || dt > 1) dt = 0;
         if (ck.Travel == 0 && ck.Phase == 0) { ck.Travel = t * .6; ck.Phase = t * 1.6; }
-        ck.Travel += dt * (.25 + 1.6 * energy); ck.Phase += dt * (.8 + 3.2 * energy);
+        ck.Travel += dt * .6; ck.Phase += dt * 1.6; // a steady pace: the load shows in how much there is, not how fast it moves
         double travel = ck.Travel, phase = ck.Phase;
         var all = new SKRect(0, 0, w, h);
         switch (kind)

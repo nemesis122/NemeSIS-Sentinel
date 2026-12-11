@@ -124,6 +124,8 @@ public sealed class Ink
     private readonly SKCanvas canvas;
     public string Owner = "";
     public float Scale = 1;
+    /// <summary>Where the current drawing origin is, in picture units (for the layout check when a part is moved).</summary>
+    public SKPoint Offset;
     public Ink(SKCanvas canvas) { this.canvas = canvas; }
 
     private static readonly Dictionary<(SKTypeface, float), float> digitWidth = new();
@@ -183,7 +185,7 @@ public sealed class Ink
         }
         f.GetFontMetrics(out var m);
         var box = new SKRect(x0, y + m.Ascent * 0.78f, x0 + w, y + m.Descent * 0.5f);
-        Boxes.Add(new TextBox(text, new SKRect(box.Left * Scale, box.Top * Scale, box.Right * Scale, box.Bottom * Scale), size * Scale, Owner));
+        Boxes.Add(new TextBox(text, new SKRect(box.Left * Scale + Offset.X, box.Top * Scale + Offset.Y, box.Right * Scale + Offset.X, box.Bottom * Scale + Offset.Y), size * Scale, Owner));
         return w;
     }
 }

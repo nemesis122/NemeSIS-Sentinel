@@ -245,7 +245,7 @@ public static class Fx
     private static readonly HashSet<string> liquidShapes = new() { "cylinder", "capsule", "testtube", "bubblecolumn", "rainbow", "bubbler", "swanneck", "fizz", "hydrometer", "reservoir", "rotameter", "pumphead", "gpublock", "distro" };
     private static readonly HashSet<string> hardware = new() { "rig", "nvme", "fanhero", "chipdome" };
     /// <summary>True when the design shows a liquid that can slosh, steam, frost and spark.</summary>
-    public static bool HasLiquid(Design d) => d.Is3D() ? Baked.HasLiquid(d.Hero) : d.IsLumen() ? LumenArt.Liquids.Contains(d.Hero) : liquidShapes.Contains(d.Hero);
+    public static bool HasLiquid(Design d) => d.Is3D() ? Baked.HasLiquid(d.Hero) : d.IsLumen() || d.IsGlassTech() ? LumenArt.Liquids.Contains(d.Hero) : liquidShapes.Contains(d.Hero);
 
     /// <summary>Effects for the classic shapes without liquid: heat glow and shimmer, ice glints, sparkle
     /// (sparks for hardware), a melting iceberg.</summary>

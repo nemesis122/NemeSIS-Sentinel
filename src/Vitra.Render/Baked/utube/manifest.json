@@ -46,9 +46,9 @@
    "glow": false
   },
   {
-   "text": "62\u00b0",
+   "text": "62°",
    "x": 88,
-   "y": 266,
+   "y": 293,
    "size": 22,
    "font": "Space Grotesk",
    "weight": 700,
@@ -70,9 +70,9 @@
    "glow": false
   },
   {
-   "text": "71\u00b0",
+   "text": "71°",
    "x": 268,
-   "y": 266,
+   "y": 293,
    "size": 22,
    "font": "Space Grotesk",
    "weight": 700,
@@ -83,5 +83,7 @@
   }
  ],
  "sliders": [],
- "balls": []
+ "balls": [],
+ "artK": 0.88,
+ "artY": 40
 }

@@ -39,7 +39,7 @@ public class SensorTests
         Assert.Equal(on.GpuRows.Count - 1, off.GpuRows.Count);
         Assert.Empty(off.Cores);
         Assert.NotNull(off.Net);
-        Assert.Equal(on.Fans.Count, off.Fans.Count);
+        Assert.Equal(on.AllFans.Count, off.AllFans.Count);
         Assert.Equal(on.Drives.Count, off.Drives.Count);
     }
 
@@ -51,7 +51,7 @@ public class SensorTests
         {
             string expected = f.Key.Split('.')[0] switch
             {
-                "cpu" => "CPU", "gpu" => "GPU", "igpu" => "iGPU", "gpu2" => "Second GPU", "fan" => "Fans", "ram" => "Memory",
+                "cpu" => "CPU", "gpu" => "GPU", "igpu" => "iGPU", "gpu2" => "Second GPU", "fan" => f.Key == "fan.gpu" ? "GPU" : f.Key == "fan.gpu2" ? "Second GPU" : "CPU", "ram" => "Memory",
                 "drive" => "Drives", "net" => "Network", "board" => "Board", _ => "?"
             };
             Assert.True(expected == f.Section, $"{f.Key} is in {f.Section}");
@@ -62,7 +62,10 @@ public class SensorTests
     public void Fans_at_zero_rpm_are_shown_and_second_gpu_and_igpu_are_off_by_default()
     {
         var r = Build(new VitraSettings(), "two-gpus");
-        Assert.Contains(r.Fans, f => f.Rpm == 0);
+        Assert.Contains(r.AllFans, f => f.Rpm == 0);
+        // every fan sits in its section as a plain "Fan" row: the graphics card fan in the GPU panel, at 0 rpm as a number
+        Assert.Contains(r.GpuRows, x => x.Key == "fan.gpu" && x.Label == "Fan");
+        Assert.Empty(r.Fans);
         Assert.Empty(r.Gpu2Rows);
         Assert.Contains(r.Found, f => f.Key == "gpu2");
         Assert.Empty(r.IgpuRows);
@@ -85,11 +88,24 @@ public class SensorTests
     }
 
     [Fact]
-    public void Board_temperatures_and_voltage_are_off_by_default()
+    public void Hardware_names_can_be_hidden()
+    {
+        var r = Build(new VitraSettings { ShowHardwareNames = false }, "amd-nvidia");
+        Assert.Equal("", r.CpuName); Assert.Equal("", r.GpuName); Assert.Equal("", r.Cpu!.Name);
+        Assert.NotEqual("", Build(new VitraSettings(), "amd-nvidia").CpuName);
+    }
+
+    [Fact]
+    public void Board_temperatures_are_off_and_voltage_on_by_default()
     {
         var r = Build(new VitraSettings(), "many-sensors");
-        Assert.Empty(r.Board);
-        Assert.DoesNotContain(r.CpuRows, x => x.Key == "cpu.voltage");
+        Assert.DoesNotContain(r.Board, x => x.Key.StartsWith("board."));
+        Assert.Contains(r.CpuRows, x => x.Key == "cpu.voltage");
+        // an older settings file that had the voltage off by default gets it on once
+        var old = new VitraSettings { Migrated = 0 }; old.Sensors["cpu.voltage"] = false; old.Clamp();
+        Assert.True(old.IsOn("cpu.voltage")); Assert.Equal(2, old.Migrated);
+        Assert.Equal("black", new VitraSettings().Background);
+        var dark = new VitraSettings { Migrated = 1, Background = "dark" }; dark.Clamp(); Assert.Equal("black", dark.Background);
     }
 
     [Fact]
@@ -118,15 +134,21 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_147_designs_exist_with_unique_ids()
+    public void All_211_designs_exist_with_unique_ids()
     {
-        Assert.Equal(147, Designs.All.Count);
-        Assert.Equal(147, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(89, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(211, Designs.All.Count);
+        Assert.Equal(211, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(61, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
-        Assert.Equal(14, Designs.All.Count(d => d.IsOriginal()));
+        Assert.Equal(11, Designs.All.Count(d => d.IsOriginal()));
         Assert.All(Designs.All.Where(d => d.IsOriginal()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
+        Assert.Equal(9, Designs.All.Count(d => d.Family == "Aurora Glass"));
+        Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
+        Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
+        Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
+        Assert.Equal(209, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(36, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 
     [Fact]

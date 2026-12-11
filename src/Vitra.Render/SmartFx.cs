@@ -58,7 +58,7 @@ public static class SmartFx
         }
         else { st.Freeze = Clamp01(st.Freeze - dt / 2f); st.Boil = Clamp01(st.Boil - dt / 1.2f); }
         st.FillSlow += (fill - st.FillSlow) * a1; st.LoadSlow += (load - st.LoadSlow) * a1;
-        st.Phase += dt * (float)(.5 + 1.4 * Math.Clamp(load, 0, 1));
+        st.Phase += dt; // a steady pace: the load shows in how many bubbles there are, not how fast they rise
         return st;
     }
 
@@ -224,45 +224,9 @@ public static class SmartFx
         }
     }
 
-    /// <summary>Caustic light: the liquid's colour dancing on the floor under the glass.</summary>
-    public static void Caustics(SKCanvas c, Glass g, float t, int seed)
-    {
-        float u = g.U;
-        foreach (var (L, R) in g.Runs)
-        {
-            float cx = (L + R) / 2, rx = (R - L) * .7f, ry = Math.Max(3 * u, rx * .18f), cy = g.Rect.Bottom + ry * .6f;
-            c.Save(); using (var cp = new SKPath()) { cp.AddOval(new SKRect(cx - rx, cy - ry, cx + rx, cy + ry)); c.ClipPath(cp, antialias: true); }
-            using var cl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.8f, .7f * u), BlendMode = SKBlendMode.Plus, Color = Palette.Mix(g.Colour, SKColors.White, .4).WithAlpha(85) };
-            for (int i = 0; i < 6; i++)
-            {
-                using var p = new SKPath();
-                for (float x = cx - rx; x <= cx + rx; x += Math.Max(1, u)) { float y = cy - ry + i * ry * .4f + ry * .25f * MathF.Sin((x - cx) / u * .18f + t * 2.2f + i * 1.3f + seed); if (p.IsEmpty) p.MoveTo(x, y); else p.LineTo(x, y); }
-                c.DrawPath(p, cl);
-            }
-            using var gl = new SKPaint { BlendMode = SKBlendMode.Plus, Shader = SKShader.CreateRadialGradient(new SKPoint(cx, cy), rx, new[] { g.Colour.WithAlpha(60), g.Colour.WithAlpha(0) }, SKShaderTileMode.Clamp) };
-            c.DrawOval(cx, cy, rx, ry, gl);
-            c.Restore();
-        }
-    }
-
-    /// <summary>Bubbles follow the load: more and faster bubbles under load (1 = unchanged).</summary>
+    /// <summary>Bubbles follow the load: more bubbles under load, always at the same calm pace (1 = unchanged).</summary>
     public static (float Count, float Speed) BubbleScale(double load, VitraSettings s)
-        => s.SmartEffects && s.SmartBubbles && s.Animation ? ((float)(.35 + 1.3 * Math.Clamp(load, 0, 1)), (float)(.5 + 1.4 * Math.Clamp(load, 0, 1))) : (1, 1);
-
-    /// <summary>Download drops: while data comes in, drops fall into the system drive's glass.</summary>
-    public static void DownloadDrop(SKCanvas c, float cx, float top, float level, float width, SKColor col, double downFill, string? label, float t, Ink ink)
-    {
-        if (downFill < .01) return;
-        float per = (float)(1.6 - 1.0 * Math.Clamp(downFill, 0, 1)), k = (t % per) / per, u = Math.Max(1, width / 30f);
-        using var dp = new SKPaint { IsAntialias = true, Color = Palette.Mix(col, SKColors.White, .3) };
-        float start = top - 16 * u;
-        if (k < .35f) { float f = k / .35f; c.DrawCircle(cx, start + (level - start) * f * f, 1.8f * u, dp); return; }
-        float q = (k - .35f) / .65f;
-        using var rp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.8f, .5f * u), Color = new SKColor(255, 255, 255, (byte)(200 * (1 - q))) };
-        c.DrawOval(cx, level + u, width * .2f + width * .2f * q, 1.2f * u + 1.5f * u * q, rp);
-        if (q < .35f) for (int j = 0; j < 5; j++) { float a = MathF.PI * (1.15f + .7f * j / 4f), f = q / .35f; dp.Color = Palette.Mix(col, SKColors.White, .3).WithAlpha((byte)(230 * (1 - f))); c.DrawCircle(cx + MathF.Cos(a) * 6 * u * f, level + MathF.Sin(a) * 7 * u * f + 7 * u * f * f, .9f * u, dp); }
-        if (label != null && q < .8f) ink.Text("+" + label, cx + width * .5f + 4, level - 8 - 14 * q, Fonts.LabelBold, 11, Palette.Mix(col, SKColors.White, .5).WithAlpha((byte)(255 * (1 - q / .8f))));
-    }
+        => s.SmartEffects && s.SmartBubbles && s.Animation ? ((float)(.35 + 1.3 * Math.Clamp(load, 0, 1)), 1f) : (1, 1);
 
     /// <summary>Heat shimmer: the hero, drawn a second time through a moving displacement map over the area above
     /// the hot glasses. k = 0..1 how hot.</summary>
