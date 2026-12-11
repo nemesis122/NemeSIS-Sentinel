@@ -132,7 +132,7 @@ public sealed class SettingsWindow : Window
     {
         current = name;
         nav.Children.Clear();
-        foreach (string n in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Warnings", "Animation", "About" })
+        foreach (string n in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Warnings", "Animation", "Extras", "About" })
         {
             bool on = n == name;
             var dotc = new Border { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center, CornerRadius = new CornerRadius(4), Background = on ? GoldB : Brush("#2A323C") };
@@ -155,6 +155,7 @@ public sealed class SettingsWindow : Window
             "Colours" => ColoursPage(),
             "Warnings" => WarningsPage(),
             "Animation" => AnimationPage(),
+            "Extras" => ExtrasPage(),
             _ => AboutPage(),
         };
     }
@@ -216,10 +217,7 @@ public sealed class SettingsWindow : Window
     {
         bool selected = s.Design == d.Id, star = s.Favourites.Contains(d.Id);
         var img = new Image { Width = 172, Height = 156, Stretch = Stretch.UniformToFill, Source = Thumb(d) };
-        // designs that are new since the last release carry a small mark
         var picture = new Panel { Children = { img } };
-        if (d.Family is "Luxury 3D" or "All values" or "Glass tech" or "Aurora Glass")
-            picture.Children.Add(new Border { Background = GoldB, CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 2), Margin = new Thickness(0, 8, 8, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Child = Text("NEW", 10, Brush("#1A1204"), FontWeight.Bold) });
         var starBtn = new Button { Content = "★", Foreground = star ? Brush("#FFC940") : Brush("#3A434E"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 0), FontSize = 16 };
         starBtn.Click += (_, e) => { e.Handled = true; Change(v => { if (!v.Favourites.Remove(d.Id)) v.Favourites.Add(d.Id); }, true); };
         var name = new DockPanel { Margin = new Thickness(10, 8, 6, 8) };
@@ -320,9 +318,6 @@ public sealed class SettingsWindow : Window
         }
         if (!s.Fullscreen) Add(Option("Reserve space", "Windows keep clear of Sentinel. Off: desktop icons stay where they are.", Toggle(s.ReserveSpace, v => Change(x => x.ReserveSpace = v))));
         Add(Option("Hide in full screen", "Games and videos on this monitor", Toggle(s.HideInFullscreen, v => Change(x => x.HideInFullscreen = v))));
-        Add(Option("Phone view", !s.PhoneView ? "The sidebar in your phone's browser, over your own Wi-Fi. Off: nothing is reachable."
-            : controller.PhoneFailed ? $"Could not start: {controller.PhoneAddress}"
-            : $"Open {controller.PhoneAddress} in your phone's browser (same Wi-Fi). Windows may ask once to allow it.", Toggle(s.PhoneView, v => Change(x => x.PhoneView = v, true))));
         if (!s.Fullscreen) Add(Option("Always on top", null, Toggle(s.Topmost, v => Change(x => x.Topmost = v))));
         Add(Option("Start with Windows", "As administrator, without a UAC prompt at login", Toggle(Platform.AutostartEnabled, v => { if (!Platform.SetAutostart(v)) Show(current); })));
         Add(Option("Always as administrator", "Windows asks once, then Sentinel starts as administrator without a prompt – needed for all CPU and board values", Toggle(s.AlwaysAdmin, v => { Change(x => x.AlwaysAdmin = v); if (v && !Platform.IsAdministrator && !controller.Demo) { Platform.RestartElevated(); } })));
@@ -521,7 +516,7 @@ public sealed class SettingsWindow : Window
         var p = new StackPanel { Spacing = 12 };
         p.Children.Add(Heading("Animation", "Bubbles, waves and flowing coolant. The animation rests while a game or video fills the monitor.", () => Change(v =>
         {
-            var d = new VitraSettings(); v.Animation = true; v.AnimationTempo = d.AnimationTempo; v.IntervalMs = 1000; v.FxHeroMotion = d.FxHeroMotion; v.SoftDesignChange = d.SoftDesignChange; v.SmartEffects = true;
+            var d = new VitraSettings(); v.Animation = true; v.AnimationTempo = d.AnimationTempo; v.IntervalMs = 1000; v.FxHeroMotion = d.FxHeroMotion; v.SoftDesignChange = d.SoftDesignChange; v.DesignSweep = d.DesignSweep; v.SmartEffects = true;
             foreach (var e in all) e.Set(v, e.Get(d));
         }, true)));
 
@@ -538,6 +533,7 @@ public sealed class SettingsWindow : Window
         bar.Children.Add(Cell("Speed", Choice(new[] { ("Slow", "slowest"), ("Calm", "slow"), ("Normal", "normal"), ("Fast", "fast") }, s.AnimationTempo, v => Change(x => x.AnimationTempo = v, true))));
         bar.Children.Add(Cell("Hero motion", Toggle(s.FxHeroMotion, v => Change(x => x.FxHeroMotion = v, true))));
         bar.Children.Add(Cell("Soft design change", Toggle(s.SoftDesignChange, v => Change(x => x.SoftDesignChange = v))));
+        bar.Children.Add(Cell("Sweep on design change", Toggle(s.DesignSweep, v => Change(x => x.DesignSweep = v))));
         p.Children.Add(Box(bar, 18));
 
         // two cards side by side
@@ -578,6 +574,48 @@ public sealed class SettingsWindow : Window
     }
 
     // ---------------------------------------------------------------- About
+    /// <summary>Extras: the phone view with a QR code to scan.</summary>
+    private Control ExtrasPage()
+    {
+        var p = new StackPanel { Spacing = 12 };
+        p.Children.Add(Heading("Extras", "The sidebar on your phone – over your own Wi-Fi, no app.", () => Change(x => { var d = new VitraSettings(); x.PhoneView = d.PhoneView; x.PhonePort = d.PhonePort; }, true)));
+        p.Children.Add(Option("Phone view", "Off: nothing is reachable. On: phones in your Wi-Fi can open the sidebar. Only the picture is sent – nothing can be changed through it.",
+            Toggle(s.PhoneView, v => Change(x => x.PhoneView = v, true))));
+        p.Children.Add(Option("Port", "Change it only if another program uses this port", Choice(new[] { ("8765", 8765), ("8766", 8766), ("8080", 8080) }, s.PhonePort, v => Change(x => x.PhonePort = v, true))));
+        if (!s.PhoneView) return p;
+        string? address = controller.PhoneAddress;
+        if (!controller.PhoneFailed && address != null && address.Contains('<'))
+        {
+            var w = Text("This PC is not in a home network (no Wi-Fi or LAN address found). Connect it to your router, then the address and the QR code appear here.", 14, GoldB); w.TextWrapping = TextWrapping.Wrap;
+            p.Children.Add(Box(w, 18)); return p;
+        }
+        if (controller.PhoneFailed || address == null)
+        {
+            var w = Text(controller.PhoneFailed ? $"Could not start: {address}. Choose another port." : "Starting …", 14, GoldB); w.TextWrapping = TextWrapping.Wrap;
+            p.Children.Add(Box(w, 18)); return p;
+        }
+        // the QR code: dark modules on white, as every phone camera reads them
+        Control qr;
+        try
+        {
+            using var gen = new QRCoder.QRCodeGenerator();
+            using var data = gen.CreateQrCode(address, QRCoder.QRCodeGenerator.ECCLevel.M);
+            byte[] png = new QRCoder.PngByteQRCode(data).GetGraphic(10);
+            qr = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(10), Width = 240, Height = 240,
+                Child = new Image { Source = new Bitmap(new MemoryStream(png)), Stretch = Stretch.Uniform } };
+        }
+        catch (Exception e) { Platform.Log(e, "qr"); qr = Text("QR code not available", 13, Soft); }
+        var steps = new StackPanel { Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 0, 0) };
+        steps.Children.Add(Text("Scan with your phone", 20, Ink, FontWeight.SemiBold));
+        var addr = new SelectableTextBlock { Text = address, FontSize = 22, Foreground = GoldB, FontWeight = FontWeight.SemiBold };
+        steps.Children.Add(addr);
+        foreach (string line in new[] { "1.  Phone in the same Wi-Fi as this PC", "2.  Open the camera and point it at the code – or type the address", "3.  Add the page to the home screen for a full-screen sidebar", "Windows may ask once to allow Sentinel in your network: choose Private networks." })
+        { var t = Text(line, 13, Soft); t.TextWrapping = TextWrapping.Wrap; steps.Children.Add(t); }
+        var row = new DockPanel(); DockPanel.SetDock(qr, Dock.Left); row.Children.Add(qr); row.Children.Add(steps);
+        p.Children.Add(Box(row, 20));
+        return p;
+    }
+
     private Control AboutPage()
     {
         var p = new StackPanel { Spacing = 14 };
@@ -590,7 +628,7 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Option("PawnIO button in the sidebar", "Shown while the driver is missing", Toggle(s.PawnIoHint, v => Change(x => x.PawnIoHint = v, true))));
         p.Children.Add(Option("Program file", Platform.ExePath, Text("", 1, Soft)));
         p.Children.Add(Option("Exit Sentinel", null, Button("Exit", controller.Exit)));
-        var credits = Text("Sensor libraries: LibreHardwareMonitor (MPL-2.0), Open Hardware Monitor driverless subset (MPL-2.0). Fonts: Inter and Space Grotesk (SIL OFL 1.1).", 11, Soft);
+        var credits = Text("Sensor libraries: LibreHardwareMonitor (MPL-2.0), Open Hardware Monitor driverless subset (MPL-2.0). QR codes: QRCoder (MIT). Fonts: Inter and Space Grotesk (SIL OFL 1.1).", 11, Soft);
         credits.TextWrapping = TextWrapping.Wrap;
         p.Children.Add(credits);
         return p;

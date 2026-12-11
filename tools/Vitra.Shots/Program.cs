@@ -29,18 +29,20 @@ foreach (int cols in !fullMode && edge == Edge.Right && (lower == "auto" || !all
 {
     var set = new VitraSettings { Design = id, Edge = edge, LowerPart = lower, Columns = cols, Fullscreen = fullMode, FullscreenLayout = fullMode ? fullLayout : "middle", Essentials = essMode };
     if (int.TryParse(Environment.GetEnvironmentVariable("OPACITY"), out int op)) set.Opacity = op;
+    if (Environment.GetEnvironmentVariable("IGPU") == "1") foreach (var k in new[] { "igpu.temp", "igpu.load", "igpu.power" }) set.Sensors[k] = true;
     if (lower != "auto" && lower == Designs.Get(id).Lower) continue;
     if (profile == "many-sensors") { set.Sensors["gpu2"] = true; foreach (var t in new[] { "board.system", "board.chipset", "board.vrm-mos", "cpu.voltage" }) set.Sensors[t] = true; }
     var builder = new ReadoutBuilder();
     Readout r = builder.Build(Profiles.Get(profile, 0), set);
     r = builder.Build(Profiles.Get(profile, 1), set);
+    // SWEEP=1: the moment of full scale after a design change
     if (Environment.GetEnvironmentVariable("NEEDSADMIN") == "1") r.NeedsAdmin = true;
     if (Environment.GetEnvironmentVariable("NEEDSDRIVER") == "1") r.NeedsDriver = true;
     int w = fullMode ? fullW : set.Horizontal ? 1920 : set.Width, h = fullMode ? fullH : set.Horizontal ? set.BarHeight * set.BarRows : 1080;
     int ss = fullMode ? 1 : 2;
     using var surface = SKSurface.Create(new SKImageInfo(w * ss, h * ss));
     surface.Canvas.Scale(ss);
-    var scene = new Scene(surface.Canvas, r, set, 1.3f, logo);
+    var scene = new Scene(surface.Canvas, r, set, 1.3f, logo) { HeroReadout = Environment.GetEnvironmentVariable("SWEEP") == "1" ? ReadoutBlend.Sweep(r, 1) : null };
     scene.Draw(w, h, "21:47");
     string name = fullMode ? $"{profile}-{id}-full-{fullLayout}-{fullW}" : $"{profile}-{id}-{edge.ToString().ToLower()}{(cols == 2 ? "-wide" : "")}{(lower == "auto" ? "" : "-" + lower)}{(essMode ? "-ess" : "")}";
     if (pngOnly == null || pngOnly.Any(name.Contains)) using (var img = surface.Snapshot()) using (var data = img.Encode(SKEncodedImageFormat.Png, 90)) File.WriteAllBytes(Path.Combine(output, name + ".png"), data.ToArray());

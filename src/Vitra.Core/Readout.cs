@@ -298,6 +298,28 @@ public static class ReadoutBlend
     }
     private static Hero? H(Hero? a, Hero? b, double k) => a == null || b == null ? b : b with { Temp = L(a.Temp, b.Temp, k), Fill = L(a.Fill, b.Fill, k) };
 
+    /// <summary>The sweep after a design change: every graphic goes to full scale and back. k = 0 shows the real
+    /// values, k = 1 full scale (99 °C, every bar full). The texts stay the real values, only the big temperatures follow.</summary>
+    public static Readout Sweep(Readout r, double k)
+    {
+        if (k <= 0) return r;
+        k = Math.Min(1, k);
+        IReadOnlyList<Row> R(IReadOnlyList<Row> rows) => rows.Select(x => x with { Fill = L(x.Fill, Math.Max(x.Fill, .99), k) }).ToList();
+        Hero? Hh(Hero? h) => h == null ? null : h with { Temp = h.Temp is double t ? Math.Round(L(t, Math.Max(t, 99), k)) : null, Fill = L(h.Fill, Math.Max(h.Fill, .99), k) };
+        return new Readout
+        {
+            Alarm = r.Alarm, NeedsAdmin = r.NeedsAdmin, NeedsDriver = r.NeedsDriver,
+            Cpu = Hh(r.Cpu), Gpu = Hh(r.Gpu), CpuName = r.CpuName, GpuName = r.GpuName,
+            CpuRows = R(r.CpuRows), Cores = r.Cores.Select(c => L(c, Math.Max(c, 99), k)).ToList(), GpuRows = R(r.GpuRows),
+            Gpu2Name = r.Gpu2Name, Gpu2Rows = R(r.Gpu2Rows), IgpuName = r.IgpuName, IgpuRows = R(r.IgpuRows),
+            Fans = r.Fans.Select(f => f with { Fill = L(f.Fill, Math.Max(f.Fill, .99), k) }).ToList(), AllFans = r.AllFans.Select(f => f with { Fill = L(f.Fill, Math.Max(f.Fill, .99), k) }).ToList(),
+            Ram = r.Ram == null ? null : r.Ram with { Fill = L(r.Ram.Fill, Math.Max(r.Ram.Fill, .99), k) }, RamTotal = r.RamTotal,
+            Drives = r.Drives.Select(d => d with { Fill = L(d.Fill, Math.Max(d.Fill, .99), k) }).ToList(),
+            Net = r.Net == null ? null : r.Net with { DownFill = L(r.Net.DownFill, Math.Max(r.Net.DownFill, .99), k), UpFill = L(r.Net.UpFill, Math.Max(r.Net.UpFill, .99), k) },
+            Board = R(r.Board), Found = r.Found, Limited = r.Limited, Source = r.Source,
+        };
+    }
+
     public static Readout Blend(Readout a, Readout b, double k)
     {
         if (k >= 1 || ReferenceEquals(a, b)) return b;

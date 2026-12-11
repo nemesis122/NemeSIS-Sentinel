@@ -25,12 +25,18 @@ void Shot(Window w, string name)
 }
 
 var settings = new SettingsWindow(controller);
-foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Warnings", "Animation", "About" })
+foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colours", "Warnings", "Animation", "Extras", "About" })
 {
     var nav = settings.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == page));
     nav?.Command?.Execute(null);
     nav?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
     Shot(settings, "settings-" + page.Split(' ')[0].ToLowerInvariant());
+    if (page == "Extras")
+    {
+        // switch the phone view on: the page shows the address and the QR code
+        var tg = settings.GetVisualDescendants().OfType<ToggleSwitch>().FirstOrDefault();
+        if (tg != null) { tg.IsChecked = true; for (int i = 0; i < 6; i++) Dispatcher.UIThread.RunJobs(); Shot(settings, "settings-extras-on"); tg.IsChecked = false; Dispatcher.UIThread.RunJobs(); }
+    }
     if (page == "Designs")
         foreach (var (y, n) in new[] { (900.0, 2), (2200.0, 3) })
         {
@@ -98,6 +104,17 @@ foreach (int cols in new[] { 1, 2 })
     var s2 = s.Copy(); s2.Design = "lux-liquid-orbs"; view.Apply(s2); view.Update(controller.LastReadout!);
     Thread.Sleep(300);
     Shot(win, "soft-change-middle"); Thread.Sleep(500); Shot(win, "soft-change-end"); win.Close();
+}
+// Sweep after a design change: pictures at .2 s, .4 s and .8 s
+{
+    var s = controller.Settings.Copy(); s.Animation = true; s.Design = "glass-cylinders"; s.SoftDesignChange = false;
+    var view = new GlassView(s); view.Apply(s); view.Update(controller.LastReadout!);
+    var win = new Window { Content = view, Width = 380, Height = 1080, Background = Avalonia.Media.Brushes.Black };
+    win.Show(); for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); win.CaptureRenderedFrame(); }
+    var s2 = s.Copy(); s2.Design = "lux-chronograph"; view.Apply(s2);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    foreach (int ms in new[] { 200, 400, 800, 1200 }) { while (sw.ElapsedMilliseconds < ms) Thread.Sleep(5); view.InvalidateVisual(); Shot(win, "sweep-" + ms); Console.WriteLine($"sweep shot {ms} at {sw.ElapsedMilliseconds} ms"); }
+    win.Close();
 }
 // Phone view: the server answers on this machine with the page, a picture, and "not found"
 {

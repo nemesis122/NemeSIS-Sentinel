@@ -26,7 +26,7 @@ public sealed partial class LumenHero
             {
                 float dt = t - st.T;
                 if (dt <= 0) v = st.Target == target ? st.V : target;
-                else if (dt < 3) { v = st.V + (target - st.V) * (1 - MathF.Exp(-Math.Min(dt, .25f) * 3.5f)); vel = (v - st.V) / Math.Min(dt, .25f); }
+                else if (dt < 3) { v = st.V + (target - st.V) * (1 - MathF.Exp(-Math.Min(dt, .25f) * (MathF.Abs(target - st.V) > 15 ? 12f : 3.5f))); vel = (v - st.V) / Math.Min(dt, .25f); }
             }
             // the start: needles sweep up, wheels roll up from zero (the rev counter goes to the limit and back first)
             float bq = t - .1f * i;

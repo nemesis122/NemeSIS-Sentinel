@@ -83,6 +83,8 @@ public sealed class VitraSettings
     public bool Essentials { get; set; }
     /// <summary>A new design fades in over the old one instead of jumping.</summary>
     public bool SoftDesignChange { get; set; } = true;
+    /// <summary>After a design change every graphic sweeps to full scale and back, like a dashboard self-test.</summary>
+    public bool DesignSweep { get; set; } = true;
     /// <summary>Phone view: the sidebar as a page for a phone's browser in the own network. Off until switched on.</summary>
     public bool PhoneView { get; set; }
     public int PhonePort { get; set; } = 8765;

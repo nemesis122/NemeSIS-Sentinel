@@ -67,6 +67,18 @@ public sealed class GlassView : Control
     // Soft design change: for a moment the old design is drawn too, and the new one fades in over it.
     private VitraSettings? fadeSettings; private Readout? fadeReadout; private double fadeAt;
     private const double FadeTime = .6;
+    // Sweep: after a design change every value goes to full scale and back in about one second (up .35 s, hold, down).
+    private double sweepAt = -10;
+    private const double SweepTime = 1.0;
+    private Readout? Swept(Readout? r)
+    {
+        if (r == null || !settings.Animation || Resting) return r;
+        double u = clock.Elapsed.TotalSeconds - sweepAt;
+        if (u < 0 || u >= SweepTime) return r;
+        static double E(double x) { x = Math.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+        double k = u < .35 ? 1 - Math.Pow(1 - u / .35, 3) : u < .45 ? 1 : 1 - E((u - .45) / (SweepTime - .45));
+        return ReadoutBlend.Sweep(r, k);
+    }
 
     public void Apply(VitraSettings s)
     {
@@ -74,6 +86,7 @@ public sealed class GlassView : Control
         if (s.SoftDesignChange && s.Animation && !Resting && readout != null && s.Design != settings.Design && sameShape)
         { fadeSettings = settings; fadeReadout = Shown(); fadeAt = clock.Elapsed.TotalSeconds; }
         else if (s.Design != settings.Design || !sameShape) { fadeSettings = null; fadeReadout = null; }
+        if (s.DesignSweep && s.Animation && !Resting && readout != null && s.Design != settings.Design) sweepAt = clock.Elapsed.TotalSeconds;
         settings = s;
         Animate(s.Animation);
         InvalidateVisual();
@@ -144,7 +157,7 @@ public sealed class GlassView : Control
 
     public override void Render(DrawingContext context)
     {
-        var shown = Shown();
+        var shown = Shown(); var heroShown = Swept(shown);
         if (shown == null) return;
         float fade = 1;
         if (fadeSettings != null)
@@ -152,14 +165,14 @@ public sealed class GlassView : Control
             double k = (clock.Elapsed.TotalSeconds - fadeAt) / FadeTime;
             if (k >= 1 || Resting) { fadeSettings = null; fadeReadout = null; } else fade = (float)(k * k * (3 - 2 * k));
         }
-        context.Custom(new Draw(new Rect(Bounds.Size), shown, settings, AnimClock(), DateTime.Now.ToString("HH:mm"), fadeSettings, fadeReadout, fade));
+        context.Custom(new Draw(new Rect(Bounds.Size), shown, settings, heroShown, AnimClock(), DateTime.Now.ToString("HH:mm"), fadeSettings, fadeReadout, fade));
     }
 
     private sealed class Draw : ICustomDrawOperation
     {
-        private readonly Readout r; private readonly VitraSettings s; private readonly float t; private readonly string time;
+        private readonly Readout r; private readonly Readout? heroR; private readonly VitraSettings s; private readonly float t; private readonly string time;
         private readonly VitraSettings? oldS; private readonly Readout? oldR; private readonly float fade;
-        public Draw(Rect bounds, Readout r, VitraSettings s, float t, string time, VitraSettings? oldS = null, Readout? oldR = null, float fade = 1) { Bounds = bounds; this.r = r; this.s = s; this.t = t; this.time = time; this.oldS = oldS; this.oldR = oldR; this.fade = fade; }
+        public Draw(Rect bounds, Readout r, VitraSettings s, Readout? heroR, float t, string time, VitraSettings? oldS = null, Readout? oldR = null, float fade = 1) { Bounds = bounds; this.r = r; this.heroR = ReferenceEquals(heroR, r) ? null : heroR; this.s = s; this.t = t; this.time = time; this.oldS = oldS; this.oldR = oldR; this.fade = fade; }
         public Rect Bounds { get; }
         public bool HitTest(Point p) => Bounds.Contains(p);
         public bool Equals(ICustomDrawOperation? other) => false;
@@ -184,7 +197,7 @@ public sealed class GlassView : Control
                     using var pn = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * fade)) };
                     canvas.SaveLayer(pn);
                 }
-                try { var sc = new Scene(canvas, r, s, t, Logo); sc.Draw((float)Bounds.Width, (float)Bounds.Height, time); lock (adminGate) adminRect = sc.AdminButton; }
+                try { var sc = new Scene(canvas, r, s, t, Logo) { HeroReadout = heroR }; sc.Draw((float)Bounds.Width, (float)Bounds.Height, time); lock (adminGate) adminRect = sc.AdminButton; }
                 finally { if (blend) canvas.Restore(); }
             }
             catch (Exception e) { Platform.Log(e, "draw"); }

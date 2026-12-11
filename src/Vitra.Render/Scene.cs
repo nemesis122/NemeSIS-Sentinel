@@ -17,7 +17,9 @@ public sealed class Scene
     private readonly Palette pal;
     private readonly VitraSettings set;
     private readonly Design design;
-    private readonly Readout r;
+    private Readout r;
+    /// <summary>Values for the big graphic at the top only (the sweep after a design change); the panels keep the real values.</summary>
+    public Readout? HeroReadout { get; set; }
     private readonly SKImage? logo;
     private string Lower => set.LowerFor(design);
     private bool GlassLower => Lower is "glass" or "rgb";
@@ -33,8 +35,8 @@ public sealed class Scene
     private float LumenPref(float iw) => Math.Clamp(iw * LumenArt.Height(design.Hero) / LumenArt.Width, 240, 440);
     /// <summary>Draws the real-3D or Lumen hero; false for the classic shapes.</summary>
     private bool DrawBigHero(SKRect b, float minText) => LumenOn
-        ? new LumenHero(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText)
-        : Hero3DOn && new Hero3D(C, r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
+        ? new LumenHero(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText)
+        : Hero3DOn && new Hero3D(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
     private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f) { Clear = pal.Opacity < .995f };
     private Parts3D? p3;
 
@@ -112,6 +114,7 @@ public sealed class Scene
     private int FansPerRow(float iw) => Math.Max(1, (int)((iw - 24 - (r.IgpuRows.Count > 0 ? 92 : 0)) / FanStep));
     private float FanPanelH(float iw)
     {
+        if (r.Fans.Count == 0 && r.IgpuRows.Count > 0 && !set.Horizontal) return RowsPanelH(r.IgpuRows.Count);
         if (FanList) return 34 + (int)Math.Ceiling(r.Fans.Count / (double)FanCols) * FanRowH + 4;
         int rows = r.Fans.Count == 0 ? 0 : (int)Math.Ceiling(r.Fans.Count / (double)FansPerRow(iw));
         return 30 + Math.Max(rows * 92, r.IgpuRows.Count > 0 ? r.IgpuRows.Count * 22 + 40 : 0) + 4;
@@ -451,8 +454,8 @@ public sealed class Scene
             case "header": HeaderBlock(b, clock); break;
             case "admin": AdminBlock(b); break;
             case "logo": LogoBlock(b, clock); break;
-            case "hero": HeroBlock(b); break;
-            case "hero3d": PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); DrawBigHero(LumenOn ? new SKRect(b.Left + 6, b.Top + 6, b.Right - 6, b.Bottom - 6) : new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); break;
+            case "hero": { var keep = r; if (HeroReadout != null) r = HeroReadout; try { HeroBlock(b); } finally { r = keep; } break; }
+            case "hero3d": { var keep = r; if (HeroReadout != null) r = HeroReadout; try { PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); DrawBigHero(LumenOn ? new SKRect(b.Left + 6, b.Top + 6, b.Right - 6, b.Bottom - 6) : new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); } finally { r = keep; } break; }
             case "notice": NoticeBlock(b); break;
             case "cpu": CpuBlock(b, true); break;
             case "gpu": RowsBlock(b, "GPU", Tone.Gpu, r.GpuRows, null); break;
@@ -743,6 +746,8 @@ public sealed class Scene
 
     private void FansBlock(SKRect b)
     {
+        // no fans here, only the integrated graphics: its rows like every other panel, without empty room for fans
+        if (r.Fans.Count == 0 && r.IgpuRows.Count > 0 && !set.Horizontal) { ink.Owner = "igpu"; RowsBlock(b, "iGPU", Tone.Igpu, r.IgpuRows, null); ink.Owner = "fans"; return; }
         PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Fan), pal.Opacity);
         bool igpu = r.IgpuRows.Count > 0;
         if (r.Fans.Count > 0) Heading(b.Left + 14, b.Top + 21, "FANS", Tone.Fan);

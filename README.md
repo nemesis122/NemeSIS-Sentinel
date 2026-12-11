@@ -11,8 +11,8 @@
 - **211 designs in 8 groups** – 36 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 61 real 3D, 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
-- **Phone view** – the sidebar live in your phone's browser over your own Wi-Fi (off until you switch it on).
-- **Soft design change** and a **full screen dashboard**.
+- **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi (off until you switch it on).
+- **Soft design change**, a **sweep to full scale** after every design change and a **full screen dashboard**.
 - **Hero motion** – 48 designs move their own way: waves in the glasses, boiling flasks, a vortex in the pump, coolant flowing through tubes, LN2 fog spilling over the rim, frost creeping up the dewar … live with the real values.
 - **Smart effects** – short effects when something happens: the liquid sloshes when a value jumps, a ring of light runs up on a load spike, a big temperature change spreads like ink, cold glasses freeze over, the liquid boils over at the alarm limit, the glasses are poured full at start, downloads drop into the drive glass; plus heat shimmer, caustic light and bubbles by load. One effect per glass at a time, each one switchable.
 - **14 NemeSIS originals** – thermometers, oscilloscope, energy blades, car dashboard, aurora, fireflies, rain window, Jacob's ladder, waterfall, spectrum ring, galaxy, storm, liquid orb and ocean.

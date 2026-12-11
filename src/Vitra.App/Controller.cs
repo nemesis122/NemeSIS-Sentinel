@@ -173,6 +173,7 @@ public sealed class Controller
         settings = s;
         Save();
         window?.Apply(s);
+        if (s.PhoneView) phone ??= new PhoneServer(() => LastReadout, () => settings);
         phone?.Apply(s.PhoneView, s.PhonePort);
         if (Last != null) { LastReadout = builder.Build(Last, s); LastReadout.Alarm = s.Alarm ? alarm.Active : null; LastReadout.NeedsAdmin = NeedsAdmin; LastReadout.NeedsDriver = NeedsDriver; window?.View.Update(LastReadout); }
         timer.Interval = TimeSpan.FromMilliseconds(s.IntervalMs);

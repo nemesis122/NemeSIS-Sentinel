@@ -15,4 +15,17 @@ public class BlendTests
         Assert.Equal(800, m.Fans[0].Rpm, 3);
         Assert.Same(b, ReadoutBlend.Blend(a, b, 1));
     }
+    [Fact]
+    public void Sweep_goes_to_full_scale_and_keeps_the_texts()
+    {
+        var set = new VitraSettings(); var rb = new ReadoutBuilder();
+        rb.Build(Vitra.Render.Profiles.Get("amd-nvidia", 0), set); var r = rb.Build(Vitra.Render.Profiles.Get("amd-nvidia", 1), set);
+        Assert.Same(r, ReadoutBlend.Sweep(r, 0));
+        var full = ReadoutBlend.Sweep(r, 1);
+        Assert.Equal(99, full.Cpu!.Temp);
+        Assert.Equal(.99, full.Cpu.Fill, 3);
+        Assert.All(full.CpuRows, x => Assert.True(x.Fill >= .99));
+        Assert.Equal(r.CpuRows.Select(x => x.Value), full.CpuRows.Select(x => x.Value));
+        Assert.Equal(r.Drives.Count, full.Drives.Count);
+    }
 }
