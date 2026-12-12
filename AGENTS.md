@@ -22,6 +22,7 @@ Rules for anyone working on this project, people and AI tools alike.
 ## How the designs are made
 - **Luxury 3D** (`src/Vitra.Render/Lux*`, `NewIdeas.cs`): drawn live with SkiaSharp.
 - **Real 3D** (`tools/bake3d`, three.js): pre-rendered into webp layers plus a manifest in `src/Vitra.Render/Baked/<hero>`.
+- **Path-traced 3D** (`tools/bake-cycles`, Blender Cycles): same baked format; moving parts are listed under `parts` in the manifest and moved by the app in the picture plane only (see its README).
   The app moves the layers only in the picture plane: fill slots, rotors, sliders, digits, bars, plasma, lava, pulses, hubs, balls.
 - **Live effects** on top of every design: steam, frost, sparks from 88 % load, comets, soft glow, heat shimmer, bubbles,
   slosh/splash/pulse/freeze/boil-over, fill at start, soft design change, colour by temperature.

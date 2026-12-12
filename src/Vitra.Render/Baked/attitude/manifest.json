@@ -1,0 +1,89 @@
+{
+ "hero": "attitude",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "62°",
+   "x": 88,
+   "y": 292,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "GPU",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "71°",
+   "x": 268,
+   "y": 292,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  }
+ ],
+ "parts": [
+  {
+   "kind": "sway",
+   "img": "ball0",
+   "slot": "cpu.load",
+   "x": 34.5,
+   "y": 118.0,
+   "w": 107.0,
+   "h": 110.0,
+   "r": 60,
+   "ry": 58,
+   "cx": 88.0,
+   "cy": 173.04
+  },
+  {
+   "kind": "sway",
+   "img": "ball1",
+   "slot": "gpu.load",
+   "x": 214.5,
+   "y": 118.0,
+   "w": 107.0,
+   "h": 110.0,
+   "r": 60,
+   "ry": 58,
+   "cx": 268.0,
+   "cy": 173.04
+  },
+  {
+   "kind": "over",
+   "img": "front",
+   "slot": "",
+   "x": 40.0,
+   "y": 169.5,
+   "w": 276.0,
+   "h": 7.0
+  }
+ ]
+}

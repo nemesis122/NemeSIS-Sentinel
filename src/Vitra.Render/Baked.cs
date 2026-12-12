@@ -27,6 +27,8 @@ public sealed class BakedManifest
     public List<BBall> balls { get; set; } = new();
     public List<BBox> pulses { get; set; } = new();
     public List<BHub> hubs { get; set; } = new();
+    /// <summary>Moving parts of the path-traced designs (tools/bake-cycles), drawn in list order.</summary>
+    public List<BPart> parts { get; set; } = new();
     /// <summary>Draw the picture this much smaller (0 = full size), shrunk towards the line artY, so the values at the
     /// bottom stand below it instead of on its base.</summary>
     public float artK { get; set; }
@@ -41,6 +43,11 @@ public sealed class BPlasma { public float cx { get; set; } public float cy { ge
 public sealed class BLava { public float cx { get; set; } public float y0 { get; set; } public float y1 { get; set; } public float r0 { get; set; } public float r1 { get; set; } public string wax { get; set; } = "#ffffff"; public string slot { get; set; } = ""; }
 /// <summary>A round plate behind a value in the middle of a dial or fan, big enough for the value.</summary>
 public sealed class BHub { public float cx { get; set; } public float cy { get; set; } public float r { get; set; } public string color { get; set; } = "#ffffff"; }
+/// <summary>A moving part of a path-traced design. kind: spin (turns at speed °/s round cx,cy), turn (needle: a0 + sweep × value),
+/// arc (shown inside a pie that ends at a0 and spans a1 + sweep × value degrees, radius r), sway (banks and pitches with the
+/// load, clipped to an oval r × ry), flame (grows up with the value), seek (a drive arm hopping between tracks), blink (an LED
+/// flickering with the load), screen (a live CRT picture in the box), over (glass and hubs in front of the moving parts).</summary>
+public sealed class BPart : BBox { public string kind { get; set; } = "spin"; public float cx { get; set; } public float cy { get; set; } public float a0 { get; set; } public float a1 { get; set; } public float sweep { get; set; } public float speed { get; set; } = 80; public float r { get; set; } public float ry { get; set; } public string label { get; set; } = ""; }
 public sealed class BSlider : BBox { public float dx { get; set; } public float dy { get; set; } public float phase { get; set; } }
 public sealed class BBall : BBox { public int index { get; set; } public int count { get; set; } = 4; public bool still { get; set; } }
 public sealed class BText { public string text { get; set; } = ""; public float x { get; set; } public float y { get; set; } public float size { get; set; } public string font { get; set; } = ""; public int weight { get; set; } public string anchor { get; set; } = "start"; public string fill { get; set; } = "#eef3f8"; public bool halo { get; set; } public bool glow { get; set; } }
@@ -286,7 +293,7 @@ internal sealed class Hero3D
             // rack: hot air over the cabinet
             if (m.bars.Count > 0) { var br = m.bars.Select(b => R(b.x, b.y, b.w, b.h)).Aggregate((a, b) => SKRect.Union(a, b)); var (h, _, _) = Side(m.w / 2 - 1); Fx.Haze(c, br, h, time, 3); }
             // designs with nothing of their own to show: glow, ice glints and sparkle per side
-            bool own = m.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0) || m.rotors.Count + m.digits.Count + m.plasma.Count + m.filaments.Count + m.bars.Count + m.balls.Count + m.pulses.Count + m.zones.Count + m.lava.Count > 0 || m.slots.Any(x => x.nobub || x.sweep > 0);
+            bool own = m.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0) || m.rotors.Count + m.digits.Count + m.plasma.Count + m.filaments.Count + m.bars.Count + m.balls.Count + m.pulses.Count + m.zones.Count + m.lava.Count + m.parts.Count > 0 || m.slots.Any(x => x.nobub || x.sweep > 0);
             if (!own)
                 for (int k = 0; k < 2; k++)
                 {
@@ -578,6 +585,106 @@ internal sealed class Hero3D
             }
         }
 
+        // moving parts of the path-traced designs (needles, wheels, mercury, horizon, flame, drive arm, LEDs, CRT picture)
+        void Part(BPart p)
+        {
+            if (p.kind != "screen" && !img.TryGetValue(p.img, out _)) return;
+            img.TryGetValue(p.img, out var im);
+            int k = p.cx > m.w / 2 || (p.cx == 0 && p.x + p.w / 2 > m.w / 2) ? 1 : 0;
+            float v = (float)Math.Clamp(Fill(p.slot), 0, 1), load = (float)Math.Clamp(Fill(k == 0 ? "cpu.load" : "gpu.load"), 0, 1);
+            var dst = R(p.x, p.y, p.w, p.h); var cen = new SKPoint(ox + p.cx * s, oy + p.cy * s);
+            void Turned(float deg, SKPaint? paint = null) { c.Save(); c.RotateDegrees(deg, cen.X, cen.Y); c.DrawImage(im!, dst, paint ?? hq); c.Restore(); }
+            switch (p.kind)
+            {
+                case "spin": Turned(time * p.speed); break;
+                case "turn":
+                {
+                    float jit = animate ? MathF.Sin(time * 23 + p.cx) * (.4f + 1.6f * load) : 0;
+                    Turned(p.a0 + p.sweep * v + jit); break;
+                }
+                case "arc":
+                {
+                    float span = p.a1 + p.sweep * v;
+                    using var pie = new SKPath(); var ov = new SKRect(cen.X - p.r * s, cen.Y - p.ry * s, cen.X + p.r * s, cen.Y + p.ry * s);
+                    pie.MoveTo(cen); pie.ArcTo(ov, p.a0 - span, span, false); pie.Close();
+                    c.Save(); c.ClipPath(pie, antialias: true); c.DrawImage(im!, dst, hq); c.Restore(); break;
+                }
+                case "sway":
+                {
+                    float bank = animate ? (8 + 28 * load) * MathF.Sin(time * .7f + k) : 0, pitch = animate ? (.03f + .1f * load) * MathF.Sin(time * .45f + 1 + k) * 60 * s : 0;
+                    c.Save(); c.ClipPath(Oval(cen, p.r * s, p.ry * s), antialias: true);
+                    c.Translate(0, pitch); Turned(bank); c.Restore(); break;
+                }
+                case "flame":
+                {
+                    float sc = .5f + .9f * v + (animate ? .08f * MathF.Sin(time * 13 + k) : 0);
+                    var fr = new SKRect(dst.Left, dst.Bottom - dst.Height * sc, dst.Right, dst.Bottom);
+                    using var fp = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = lumF };
+                    c.DrawImage(im!, fr, fp); break;
+                }
+                case "seek":
+                {
+                    const float sp = 2.2f; float q = animate ? time * sp + k * 17 : 0, st0 = MathF.Floor(q), u = Math.Min(1, (q - st0) * 4);
+                    float a = Glass.Rnd((int)st0 + k * 7919), b = Glass.Rnd((int)st0 - 1 + k * 7919), pos = b + (a - b) * (1 - (1 - u) * (1 - u));
+                    // more load, wider seeks
+                    Turned((pos - .5f) * (10 + 14 * load)); break;
+                }
+                case "blink":
+                {
+                    bool on = !animate || Glass.Rnd((int)(time * 12) + k * 101) < .3f + .6f * load;
+                    if (!on) break;
+                    using var lp = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = lumF };
+                    c.DrawImage(im!, dst, lp); break;
+                }
+                case "screen": Screen(p, dst, k, v, load); break;
+                default: c.DrawImage(im!, dst, hq); break;
+            }
+        }
+        static SKPath Oval(SKPoint c0, float rx, float ry) { var o = new SKPath(); o.AddOval(new SKRect(c0.X - rx, c0.Y - ry, c0.X + rx, c0.Y + ry)); return o; }
+        void Screen(BPart p, SKRect dst, int k, float v, float load)
+        {
+            // a small green-phosphor style CRT: label, temperature, load bar, scanlines and a rolling bar
+            double? temp = k == 0 ? r.Cpu?.Temp : r.Gpu?.Temp;
+            var col = k == 0 ? new SKColor(255, 214, 120) : new SKColor(110, 220, 255);
+            var hot = Side(p.x + p.w / 2).Hot; if (hot > 0) col = Palette.Mix(col, new SKColor(255, 90, 60), hot);
+            float w = dst.Width, h = dst.Height;
+            using var clip = new SKPath(); clip.AddRoundRect(dst, 9 * s, 9 * s);
+            c.Save(); c.ClipPath(clip, antialias: true);
+            using (var bg = new SKPaint { Shader = SKShader.CreateRadialGradient(new SKPoint(dst.MidX, dst.MidY), Math.Max(w, h) * .7f, new[] { new SKColor(10, 16, 12), new SKColor(2, 3, 3) }, SKShaderTileMode.Clamp) }) c.DrawRect(dst, bg);
+            float flick = animate && Glass.Rnd((int)(time * 31) + k) < .03f ? .7f : 1;
+            void Glowing(Action<SKPaint> draw)
+            {
+                using var g = new SKPaint { IsAntialias = true, Color = col.WithAlpha((byte)(150 * flick)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f * s), BlendMode = SKBlendMode.Plus };
+                using var f = new SKPaint { IsAntialias = true, Color = col.WithAlpha((byte)(255 * flick)) };
+                draw(g); draw(f);
+            }
+            string label = p.label.Length > 0 ? p.label : k == 0 ? "CPU" : "GPU", val = T0(temp) + "°";
+            using var lf = new SKFont(Fonts.Orbitron, h * .1f); using var vf = new SKFont(Fonts.Orbitron, h * .3f);
+            Glowing(pt => c.DrawText(label, dst.MidX - Ink.Measure(label, Fonts.Orbitron, h * .1f) / 2, dst.Top + h * .22f, lf, pt));
+            Glowing(pt => c.DrawText(val, dst.MidX - Ink.Measure(val, Fonts.Orbitron, h * .3f) / 2, dst.Top + h * .63f, vf, pt));
+            var box = new SKRect(dst.Left + w * .19f, dst.Top + h * .74f, dst.Right - w * .19f, dst.Top + h * .82f);
+            Glowing(pt => { pt.Style = SKPaintStyle.Stroke; pt.StrokeWidth = 1.2f * s; c.DrawRect(box, pt); });
+            float lv = animate ? load : .5f;
+            Glowing(pt => c.DrawRect(new SKRect(box.Left + 1.5f * s, box.Top + 1.5f * s, box.Left + 1.5f * s + (box.Width - 3 * s) * (.05f + .95f * lv), box.Bottom - 1.5f * s), pt));
+            using (var sl = new SKPaint { Color = new SKColor(0, 0, 0, 120), StrokeWidth = Math.Max(1, .7f * s) })
+                for (float y = dst.Top; y < dst.Bottom; y += 1.6f * s) c.DrawLine(dst.Left, y, dst.Right, y, sl);
+            if (animate) { float ry = dst.Top + (time * 30 * s) % (h + 16 * s) - 8 * s; using var rb = new SKPaint { Color = col.WithAlpha(22), BlendMode = SKBlendMode.Plus }; c.DrawRect(new SKRect(dst.Left, ry, dst.Right, ry + 5 * s), rb); }
+            using (var vig = new SKPaint { Shader = SKShader.CreateRadialGradient(new SKPoint(dst.MidX, dst.MidY), Math.Max(w, h) * .62f, new[] { SKColors.Transparent, SKColors.Transparent, new SKColor(0, 0, 0, 170) }, new[] { 0f, .7f, 1f }, SKShaderTileMode.Clamp) }) c.DrawRect(dst, vig);
+            c.Restore();
+        }
+        foreach (var p in m.parts.Where(p => p.kind != "over")) Part(p);
+        // heat and cold over the moving parts, once per side
+        if (cfg != null)
+            for (int k = 0; k < 2; k++)
+            {
+                var mine = m.parts.Where(p => p.kind is "spin" or "turn" or "arc" or "sway" && (p.cx > m.w / 2 ? 1 : 0) == k).ToList(); if (mine.Count == 0) continue;
+                var u = mine.Select(p => R(p.x, p.y, p.w, p.h)).Aggregate(SKRect.Union);
+                var (h, co, l) = Side(k == 0 ? m.w / 4 : m.w * .75f);
+                Fx.HeatGlow(c, u, h * .7, time, k); Fx.Haze(c, u, h, time, k);
+                if (co > 0) Fx.Frost(c, u, co, time, k, oval: true);
+                if (mine.Any(p => p.kind == "spin" && p.speed >= 400)) Fx.Sparks(c, u, u.Bottom - u.Height * .2f, l * .7, time, k * 5 + 2);
+            }
+
         // pulsing LED rings: a steady beat, stronger with the load
         foreach (var pu in m.pulses)
         {
@@ -590,6 +697,7 @@ internal sealed class Hero3D
             Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 5, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
         }
 
+        foreach (var p in m.parts.Where(p => p.kind == "over")) Part(p);
         if (motion && HeroMotion.Heroes.Contains(hero)) { c.Save(); c.ClipRect(area); c.SaveLayer(area, null); new HeroMotion(c, ox, oy, s, time, Fill, r.Cpu?.Temp, r.Gpu?.Temp, surfaces, colours).Draw(hero); TopFade(); c.Restore(); c.Restore(); }
         c.Save(); c.ClipRect(area); Extras(); c.Restore();
 

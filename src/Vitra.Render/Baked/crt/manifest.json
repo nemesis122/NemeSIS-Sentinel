@@ -1,0 +1,94 @@
+{
+ "hero": "crt",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "62°",
+   "x": 88,
+   "y": 292,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "GPU",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "71°",
+   "x": 268,
+   "y": 292,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  }
+ ],
+ "parts": [
+  {
+   "kind": "screen",
+   "img": "",
+   "slot": "cpu.temp",
+   "x": 35.0,
+   "y": 137.17,
+   "w": 106.0,
+   "h": 84.13000000000002
+  },
+  {
+   "kind": "screen",
+   "img": "",
+   "slot": "gpu.temp",
+   "x": 215.0,
+   "y": 137.17,
+   "w": 106.0,
+   "h": 84.13000000000002
+  },
+  {
+   "kind": "blink",
+   "img": "led0",
+   "slot": "cpu.load",
+   "x": 146.0,
+   "y": 230.5,
+   "w": 8.0,
+   "h": 8.0,
+   "cx": 150.0,
+   "cy": 234.5
+  },
+  {
+   "kind": "blink",
+   "img": "led1",
+   "slot": "gpu.load",
+   "x": 326.0,
+   "y": 230.5,
+   "w": 8.0,
+   "h": 8.0,
+   "cx": 330.0,
+   "cy": 234.5
+  }
+ ]
+}

@@ -1,0 +1,78 @@
+{
+ "hero": "jet",
+ "w": 356,
+ "h": 300,
+ "scale": 2,
+ "texts": [
+  {
+   "text": "CPU",
+   "x": 88,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#ff6a2a",
+   "halo": false
+  },
+  {
+   "text": "62°",
+   "x": 88,
+   "y": 292,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  },
+  {
+   "text": "GPU",
+   "x": 268,
+   "y": 26,
+   "size": 12.5,
+   "font": "Inter",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#2f7dff",
+   "halo": false
+  },
+  {
+   "text": "71°",
+   "x": 268,
+   "y": 292,
+   "size": 22,
+   "font": "Space Grotesk",
+   "weight": 700,
+   "anchor": "middle",
+   "fill": "#eef3f8",
+   "halo": true
+  }
+ ],
+ "parts": [
+  {
+   "kind": "spin",
+   "img": "fan0",
+   "slot": "",
+   "x": 30.5,
+   "y": 111.0,
+   "w": 115.0,
+   "h": 118.5,
+   "speed": 420,
+   "cx": 88.0,
+   "cy": 170.04
+  },
+  {
+   "kind": "spin",
+   "img": "fan1",
+   "slot": "",
+   "x": 210.5,
+   "y": 110.5,
+   "w": 115.0,
+   "h": 119.0,
+   "speed": 420,
+   "cx": 268.0,
+   "cy": 170.04
+  }
+ ]
+}

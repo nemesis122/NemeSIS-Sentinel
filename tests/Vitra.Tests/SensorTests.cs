@@ -134,11 +134,11 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_256_designs_exist_with_unique_ids()
+    public void All_263_designs_exist_with_unique_ids()
     {
-        Assert.Equal(256, Designs.All.Count);
-        Assert.Equal(256, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(61, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(263, Designs.All.Count);
+        Assert.Equal(263, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(68, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(11, Designs.All.Count(d => d.IsOriginal()));
@@ -147,7 +147,7 @@ public class SensorTests
         Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
         Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
-        Assert.Equal(254, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(261, Designs.All.Select(d => d.Name).Distinct().Count());
         Assert.Equal(81, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 
