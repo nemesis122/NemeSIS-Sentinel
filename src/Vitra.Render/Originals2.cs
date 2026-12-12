@@ -320,7 +320,15 @@ public sealed partial class LumenHero
             }
             orb.Close();
             Fill(orb, Rad(cx - R * .34f, cy - R * .41f, R * 1.58f, R * 1.58f, (Lighter(col, .6), 0), (col, .4f), (Darker(col, .6), 1)));
-            Oval(cx - R * .34f, cy - R * .49f, R * .27f, R * .15f, W(90));
+            // glossy 3D: darker rim, light coming back through the bottom, moving light inside, a sharp and a soft highlight
+            c.Save(); c.ClipPath(orb, antialias: true);
+            using (var rim = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(cx - R * .1f, cy - R * .15f), R * 1.25f, new[] { SKColors.Transparent, SKColors.Transparent, new SKColor(0, 0, 0, 130) }, new[] { 0, .62f, 1 }, SKShaderTileMode.Clamp) }) c.DrawRect(cx - R * 1.6f, cy - R * 1.6f, R * 3.2f, R * 3.2f, rim);
+            using (var back = new SKPaint { IsAntialias = true, Color = Lighter(col, .55).WithAlpha(150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, R * .12f) }) c.DrawOval(new SKRect(cx - R * .55f, cy + R * .55f, cx + R * .55f, cy + R * 1.0f), back);
+            using (var cau = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = Lighter(col, .7).WithAlpha(70), BlendMode = SKBlendMode.Screen })
+                for (int q = 0; q < 8; q++) { float qx = cx + R * .6f * MathF.Sin(t * .7f + q * 1.9f), qy = cy + R * .2f + R * .35f * MathF.Cos(t * .5f + q * 2.3f), qr = R * (.12f + .06f * MathF.Sin(t + q)); using var ap = new SKPath(); ap.AddArc(new SKRect(qx - qr, qy - qr * .6f, qx + qr, qy + qr * .6f), (t * 60 + q * 45) % 360, 130); c.DrawPath(ap, cau); }
+            c.Restore();
+            using (var soft = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 110), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, R * .08f) }) c.DrawOval(new SKRect(cx - R * .62f, cy - R * .68f, cx - R * .08f, cy - R * .32f), soft);
+            Oval(cx - R * .38f, cy - R * .52f, R * .12f, R * .07f, W(220));
             if (it != null) { Text(it.Value, cx, cy + (two ? 9 : 12), Fonts.Exo, two ? 28 : 36, Darker(col, .82)); Text(it.Caption, cx, cy + (two ? 24 : 30), Fonts.ExoSemi, 10.5f, Darker(col, .7)); }
         }
         BottomRow(items.Where(i => i != cpu && i != gpu).ToList(), 236);

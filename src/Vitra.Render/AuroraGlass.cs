@@ -73,6 +73,7 @@ public sealed partial class LumenHero
     /// <summary>A waving liquid surface closed down to bottom; draws with sh inside the current clip.</summary>
     private void Wave(float left, float right, float top, float bottom, SKShader sh, float amp, float seed)
     {
+        amp *= waveK;
         using var path = new SKPath(); path.MoveTo(left, bottom);
         for (float x = left; x <= right + 1; x += 2) path.LineTo(x, top + amp * MathF.Sin(x * .12f + t * 1.6f + seed) + amp * .6f * MathF.Sin(x * .26f - t * 1.1f));
         path.LineTo(right, bottom); path.Close();

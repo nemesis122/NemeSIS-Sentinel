@@ -213,8 +213,10 @@ public sealed partial class LumenHero
         texts.Add((text, x, y + tdy, tf, size, col, al, maxW, glow));
 
     /// <summary>A liquid with a waving surface inside clip, filled from bottom up to top (Lumen's ArtMotion.Liquid).</summary>
+    private float waveK = 1;
     private void Liquid(SKPath clip, SKRect box, float top, float bottom, SKColor col, float amp, Mo m)
     {
+        amp *= waveK;
         c.Save(); c.ClipPath(clip, antialias: true);
         using (var body = new SKPath())
         {
@@ -568,6 +570,8 @@ public sealed partial class LumenHero
     {
         float H = LumenArt.Height(heroId); if (H <= 0) return false;
         if (heroId.StartsWith("x-")) return DrawLux(heroId, b, minTextPx);
+        // living waves: the surfaces grow with the CPU load (calm at idle)
+        waveK = animate && set.FxHeroMotion ? .45f + 1.6f * (float)Math.Clamp(r.CpuRows.FirstOrDefault(x => x.Key == "cpu.load")?.Fill ?? .3, 0, 1) : 1;
         hero = heroId; liquid = LumenArt.Liquids.Contains(heroId); tdy = 0;
         bool all = heroId.StartsWith("v-"); lvCache.Clear(); vt = 1; vz = 1;
         var items = Items(); if (items.Count == 0 && !all) return true;

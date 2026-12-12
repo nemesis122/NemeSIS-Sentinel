@@ -153,8 +153,13 @@ public static class Rgb
     public static void Distro(Glass g, float x, float y, float w, float h, float pct)
     {
         SKCanvas c = g.Canvas; float t = g.Animate ? g.T : 1.3f;
-        using (var plate = Glass.FillPaint(new SKColor(255, 255, 255, 13))) c.DrawRoundRect(x, y, w, h, 14, 14, plate);
-        using (var rim = Glass.LinePaint(new SKColor(255, 255, 255, 90), 1)) c.DrawRoundRect(x, y, w, h, 14, 14, rim);
+        // milled acrylic with real thickness: a dark edge below, a sheen across, light running round the edge, four screws
+        using (var edge = Glass.FillPaint(new SKColor(18, 20, 26))) c.DrawRoundRect(x + 3, y + 5, w, h, 14, 14, edge);
+        using (var plate = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(x, y), new SKPoint(x + w, y + h), new[] { new SKColor(255, 255, 255, 34), new SKColor(255, 255, 255, 8), new SKColor(255, 255, 255, 20) }, null, SKShaderTileMode.Clamp) }) c.DrawRoundRect(x, y, w, h, 14, 14, plate);
+        using (var lit = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3), Shader = SKShader.CreateSweepGradient(new SKPoint(x + w / 2, y + h / 2), new[] { Hue(t * 40), Hue(t * 40 + 120), Hue(t * 40 + 240), Hue(t * 40 + 360) }, null) }) c.DrawRoundRect(x, y, w, h, 14, 14, lit);
+        using (var rim = Glass.LinePaint(new SKColor(255, 255, 255, 120), 1)) c.DrawRoundRect(x, y, w, h, 14, 14, rim);
+        foreach (var (sx, sy) in new[] { (x + 9, y + 9), (x + w - 9, y + 9), (x + 9, y + h - 9), (x + w - 9, y + h - 9) })
+            using (var sc = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(sx - 1, sy - 1), 4, new[] { new SKColor(245, 248, 252), new SKColor(110, 116, 126), new SKColor(30, 32, 38) }, null, SKShaderTileMode.Clamp) }) c.DrawCircle(sx, sy, 3.2f, sc);
         int rows = Math.Max(3, (int)(h / 26));
         using var path = new SKPath();
         path.MoveTo(x + 18, y + h - 14);
@@ -167,6 +172,7 @@ public static class Rgb
         using var measure = new SKPathMeasure(path); float len = measure.Length;
         using (var chan = Glass.LinePaint(new SKColor(255, 255, 255, 60), 14)) { chan.StrokeJoin = SKStrokeJoin.Round; c.DrawPath(path, chan); }
         using (var dark = Glass.LinePaint(new SKColor(10, 13, 18), 11)) c.DrawPath(path, dark);
+        using (var mill = Glass.LinePaint(new SKColor(255, 255, 255, 40), 1)) { c.Save(); c.Translate(-1.5f, -1.5f); c.DrawPath(path, mill); c.Restore(); }
         using (var cool = Grad(new SKPoint(0, y + h), new SKPoint(0, y), new[] { Hue(300 + t * 30), Hue(200 + t * 30), Hue(120 + t * 30) }))
         {
             cool.Style = SKPaintStyle.Stroke; cool.StrokeWidth = 8; cool.StrokeJoin = SKStrokeJoin.Round; cool.StrokeCap = SKStrokeCap.Round;

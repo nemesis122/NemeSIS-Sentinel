@@ -584,7 +584,7 @@ internal sealed class HeroMotion
                 foreach (var (cx, rx, sd) in new[] { (123f, 34f, 1), (258f, 33f, 2) })
                 {
                     Boil(cx, 132, rx, 6.5f, 18, sd * 9);
-                    Steam(cx, 126, -55, 8, sd * 3, 20, 110, 40);
+                    Steam(cx, 126, -34, 8, sd * 3, 18, 80, 40); // lower, so the heading above stays clear
                     foreach (float side in new[] { -1f, 1f }) Parts(cx + side * rx, 134, side * 18, 115, 30, 8, 9, sd * 20 + (int)side * 3 + 5, 2.6f, 4, 20, 150, Mist);
                 }
                 Parts(190, 255, 0, -5, 0, 180, 16, 88, 3f, 12, 30, 110, Mist);

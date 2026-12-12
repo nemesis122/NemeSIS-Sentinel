@@ -159,7 +159,7 @@ public sealed class Glass
         using var liquid = new SKPath();
         liquid.MoveTo(x + 2, lvl); liquid.LineTo(x + 2, bot - 1); liquid.ArcTo(new SKRect(x + 2, bot - ry, x + w - 2, bot + ry - 2), 180, -180, false); liquid.LineTo(x + w - 2, lvl); liquid.Close();
         using (var lq = LiquidH(col, x, w)) c.DrawPath(liquid, lq);
-        c.Save(); c.ClipPath(liquid, antialias: true); Effect(fx, x, lvl, w, bot - lvl, col, cx); c.Restore();
+        c.Save(); c.ClipPath(liquid, antialias: true); Effect(fx, x, lvl, w, bot - lvl, col, cx); Realism(x + 2, x + w - 2, lvl, bot, col, t, (int)cx); c.Restore();
         using (var sf = Fill(Shade(col, 0.45f))) c.DrawOval(cx, lvl, rx - 2, Math.Max(1, ry - 1 + wob), sf);
         using (var sl = Line(Shade(col, 0.7f), 1)) c.DrawOval(cx, lvl, rx - 2, Math.Max(1, ry - 1 + wob), sl);
         if (Motion && Animate && pct > 0.03f) SurfaceWave(cx, x + 3, x + w - 3, lvl, Math.Max(1.5f, w * 0.03f), ry, col, t);
@@ -174,6 +174,39 @@ public sealed class Glass
         using (var tf = Fill(new SKColor(255, 255, 255, 12))) c.DrawOval(cx, top, rx, ry, tf);
         using (var tr = Line(new SKColor(255, 255, 255, 102), 1.2f)) c.DrawOval(cx, top, rx, ry, tr);
         Highlight(x + w * 0.12f, top + ry + 6, w * 0.06f, h - ry * 2 - 10);
+    }
+
+    /// <summary>Real liquid: darker with depth, moving caustic light on the floor of the glass, a meniscus pulled up at the
+    /// walls and bubbles that pop at the surface. Call inside the liquid clip.</summary>
+    private void Realism(float x0, float x1, float lvl, float bot, SKColor col, float t, int seed)
+    {
+        if (!Motion || !Animate || bot - lvl < 6) return;
+        float w = x1 - x0, d = bot - lvl;
+        using (var dp = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, lvl), new SKPoint(0, bot), new[] { new SKColor(0, 0, 0, 0), new SKColor(0, 0, 0, 90) }, null, SKShaderTileMode.Clamp) }) c.DrawRect(x0, lvl, w, d, dp);
+        // caustics: a net of light arcs dancing in the lower part
+        float cTop = bot - Math.Min(d, Math.Max(14, w * .55f));
+        using (var cp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1, w / 60), StrokeCap = SKStrokeCap.Round, Color = Shade(col, .85f).WithAlpha(90), BlendMode = SKBlendMode.Screen })
+            for (int q = 0; q < 14; q++)
+            {
+                float hx = Rnd(seed + q * 7), hy = Rnd(seed + q * 13), x = x0 + w * hx + w * .06f * MathF.Sin(t * 1.4f + q), y = cTop + (bot - cTop) * hy + 3 * MathF.Cos(t * 1.1f + q * 2);
+                float rr = w * (.06f + .05f * MathF.Sin(t * 1.7f + q)), st = (t * 50 + q * 47) % 360;
+                using var arc = new SKPath(); arc.AddArc(new SKRect(x - rr, y - rr * .6f, x + rr, y + rr * .6f), st, 120); c.DrawPath(arc, cp);
+            }
+        // meniscus: the surface climbs the glass at both walls
+        using (var mp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f, Color = new SKColor(255, 255, 255, 150) })
+        {
+            float mh = Math.Clamp(w * .06f, 2, 5);
+            using var ml = new SKPath(); ml.MoveTo(x0 + 1, lvl - mh); ml.QuadTo(x0 + 1, lvl, x0 + mh * 2.2f, lvl); c.DrawPath(ml, mp);
+            using var mr = new SKPath(); mr.MoveTo(x1 - 1, lvl - mh); mr.QuadTo(x1 - 1, lvl, x1 - mh * 2.2f, lvl); c.DrawPath(mr, mp);
+        }
+        // bubbles reaching the top burst into a small ring
+        using (var bp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 })
+            for (int q = 0; q < 3; q++)
+            {
+                float ph = (t * .7f + Rnd(seed + q * 31)) % 1, bx = x0 + w * (.2f + .6f * Rnd(seed + q * 5 + (int)(t * .7f + Rnd(seed + q * 31)) * 3));
+                if (ph > .5f) continue; float u = ph / .5f;
+                bp.Color = new SKColor(255, 255, 255, (byte)(200 * (1 - u))); c.DrawOval(bx, lvl + 1, 1.5f + 5 * u, (1.5f + 5 * u) * .35f, bp);
+            }
     }
 
     /// <summary>Hero motion: a sloshing wave crest on a liquid surface.</summary>
@@ -228,6 +261,7 @@ public sealed class Glass
         Surface(x, lvl, w, col, fx);
         if (Motion && Animate && pct > 0.03f) SurfaceWave(x + r, x + 3, x + w - 3, lvl, Math.Max(1.5f, w * 0.035f), 8, col, T);
         Effect(fx, x + 3, lvl, w - 6, y + h - lvl, col, x + r, seed);
+        Realism(x + 3, x + w - 3, lvl, y + h - 3, col, T, seed * 11 + (int)x);
         c.Restore();
         using (var cp = new SKPath()) { cp.AddRoundRect(new SKRoundRect(new SKRect(x + 3, y + 3, x + w - 3, y + h - 3), r - 3, r - 3)); SmartShape(x, y + r * .5f, w, y + h - 3, lvl, pct, col, cp); }
         Highlight(x + w * 0.18f, y + r * 0.6f, Math.Max(2, w * 0.09f), h - r * 1.2f);
@@ -248,6 +282,7 @@ public sealed class Glass
         Surface(x, lvl, w, col, fx);
         if (Motion && Animate && pct > 0.03f) SurfaceWave(x + r, x + 2.5f, x + w - 2.5f, lvl, Math.Max(1.5f, w * 0.035f), 8, col, T);
         Effect(fx, x + 2, lvl, w - 4, y + h - lvl, col, x + r, seed);
+        Realism(x + 2.5f, x + w - 2.5f, lvl, y + h - 2.5f, col, T, seed * 11 + (int)x);
         c.Restore();
         SmartShape(x, y + 4, w, y + h - 3, lvl, pct, col, clip);
         Highlight(x + w * 0.2f, y + 6, Math.Max(2, w * 0.09f), h - r - 10);
@@ -341,6 +376,7 @@ public sealed class Glass
         for (int i = 0; i <= 14; i++) { float px = x + w * i / 14, py = lvl + MathF.Sin(t * 2.4f * vsp + i * 0.9f) * va; if (i == 0) edge.MoveTo(px, py); else edge.LineTo(px, py); }
         using (var el = Line(Shade(col, 0.65f), 2.5f)) c.DrawPath(edge, el);
         if (effect) Effect(fx, x, lvl, w, bot - lvl, col, x + w / 2);
+        Realism(x, x + w, lvl, bot, col, t, (int)x);
         c.Restore();
         SmartShape(x, top, w, bot, lvl, pct, col, path);
         using (var l = Line(new SKColor(255, 255, 255, 87), 1.3f)) c.DrawPath(path, l);

@@ -372,7 +372,7 @@ public static class Heroes
 
     private static void Chandelier(SKCanvas c, float cx, float top, float w, float h, float pct, SKColor col, float t)
     {
-        using var gold = Glass.LinePaint(new SKColor(0xC9, 0xA2, 0x4A), 3);
+        using var gold = Glass.LinePaint(new SKColor(0xE0, 0xB8, 0x5A), 3.4f);
         c.DrawLine(cx, top, cx, top + 18, gold);
         using (var a1 = new SKPath()) { a1.MoveTo(cx - w * 0.42f, top + 28); a1.QuadTo(cx, top + 58, cx + w * 0.42f, top + 28); c.DrawPath(a1, gold); }
         using (var a2 = new SKPath()) { a2.MoveTo(cx - w * 0.28f, top + 20); a2.QuadTo(cx, top + 42, cx + w * 0.28f, top + 20); c.DrawPath(a2, gold); }
@@ -388,9 +388,14 @@ public static class Heroes
             for (int k = 1; k <= 3; k++)
             {
                 float yy = y0 + len * k / 3, xx = x + sw * k / 3;
-                using var p = new SKPath(); p.MoveTo(xx, yy - 7); p.LineTo(xx + 4, yy); p.LineTo(xx, yy + 9); p.LineTo(xx - 4, yy); p.Close();
-                using var fl = Glass.FillPaint(lit ? col.WithAlpha((byte)(255 * (0.7f + 0.3f * MathF.Sin(t * 3 + i + k)))) : new SKColor(255, 255, 255, 64));
-                c.DrawPath(p, fl); c.DrawPath(p, edge);
+                // a cut crystal drop: bright facets, lit by the load colour, with a sparkle now and then
+                using var p = new SKPath(); p.MoveTo(xx, yy - 8); p.LineTo(xx + 4.5f, yy - 1); p.LineTo(xx, yy + 10); p.LineTo(xx - 4.5f, yy - 1); p.Close();
+                float tw = 0.7f + 0.3f * MathF.Sin(t * 3 + i + k);
+                if (lit) using (var gl = Glass.FillPaint(col.WithAlpha((byte)(90 * tw)))) { gl.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4); c.DrawCircle(xx, yy, 7, gl); }
+                using (var fl = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(xx - 4.5f, yy - 8), new SKPoint(xx + 4.5f, yy + 10), lit ? new[] { new SKColor(255, 255, 255, 240), col.WithAlpha((byte)(255 * tw)), Glass.Shade(col, -0.4f) } : new[] { new SKColor(255, 255, 255, 150), new SKColor(200, 210, 225, 70), new SKColor(120, 130, 150, 60) }, null, SKShaderTileMode.Clamp) }) c.DrawPath(p, fl);
+                c.DrawPath(p, edge); c.DrawLine(xx, yy - 8, xx, yy + 10, edge);
+                float sp = MathF.Pow(Math.Max(0, MathF.Sin(t * 2.3f + i * 1.7f + k * 2.9f)), 12);
+                if (sp > 0.05f) using (var sk = Glass.LinePaint(new SKColor(255, 255, 255, (byte)(255 * sp)), 1)) { c.DrawLine(xx - 6 * sp, yy - 2, xx + 6 * sp, yy - 2, sk); c.DrawLine(xx, yy - 8 * sp - 2, xx, yy + 8 * sp - 2, sk); }
             }
         }
     }
@@ -472,9 +477,14 @@ public static class Heroes
         p.CubicTo(cx - w * 0.3f, top, cx + w * 0.35f, top, cx + w * 0.35f, top + h * 0.3f);
         p.CubicTo(cx + w * 0.35f, top + h * 0.55f, cx, top + h * 0.55f, cx, top + h * 0.75f); p.LineTo(cx, top + h * 0.8f);
         using var measure = new SKPathMeasure(p, false); float len = measure.Length;
-        using (var outer = Glass.LinePaint(new SKColor(255, 255, 255, 77), 22)) c.DrawPath(p, outer);
-        using (var inner = Glass.LinePaint(new SKColor(10, 13, 18), 19)) c.DrawPath(p, inner);
-        using (var liquid = Glass.LinePaint(col, 15)) { liquid.PathEffect = SKPathEffect.CreateDash(new[] { Math.Max(0.1f, len * pct), len }, 0); c.DrawPath(p, liquid); }
+        // a real glass tube: soft glow, clear wall, shaded liquid with a bright edge and a highlight along the glass
+        using (var glow = Glass.LinePaint(col.WithAlpha(50), 30)) { glow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 8); c.DrawPath(p, glow); }
+        using (var outer = Glass.LinePaint(new SKColor(255, 255, 255, 95), 22)) c.DrawPath(p, outer);
+        using (var inner = Glass.LinePaint(new SKColor(10, 13, 18, 210), 19)) c.DrawPath(p, inner);
+        using (var liquid = Glass.LinePaint(Glass.Shade(col, -0.25f), 15)) { liquid.PathEffect = SKPathEffect.CreateDash(new[] { Math.Max(0.1f, len * pct), len }, 0); c.DrawPath(p, liquid); }
+        using (var core = Glass.LinePaint(col, 9)) { core.PathEffect = SKPathEffect.CreateDash(new[] { Math.Max(0.1f, len * pct), len }, 0); c.DrawPath(p, core); }
+        using (var lite = Glass.LinePaint(Glass.Shade(col, 0.55f), 3)) { lite.PathEffect = SKPathEffect.CreateDash(new[] { Math.Max(0.1f, len * pct), len }, 0); c.Save(); c.Translate(-2.5f, -1.5f); c.DrawPath(p, lite); c.Restore(); }
+        using (var hl = Glass.LinePaint(new SKColor(255, 255, 255, 120), 1.6f)) { c.Save(); c.Translate(-7, -4); c.DrawPath(p, hl); c.Restore(); }
         using (var flow = Glass.LinePaint(new SKColor(255, 255, 255, 190), 5))
         {
             float off = -(t * 40) % 24;

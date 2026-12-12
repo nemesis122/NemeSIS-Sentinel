@@ -67,7 +67,7 @@ public static class NewIdeas
         var b = vessel.Bounds;
         c.Save(); c.ClipPath(vessel, antialias: true);
         using var surf = new SKPath(); surf.MoveTo(b.Left - 2, level);
-        for (float x = b.Left - 2; x <= b.Right + 2; x += 4) surf.LineTo(x, level + 1.6f * MathF.Sin(x * .09f + T * 3.1f + seed) + 1.1f * MathF.Sin(x * .21f - T * 2.3f));
+        for (float x = b.Left - 2; x <= b.Right + 2; x += 4) surf.LineTo(x, level + bubbles * (1.6f * MathF.Sin(x * .09f + T * 3.1f + seed) + 1.1f * MathF.Sin(x * .21f - T * 2.3f)));
         surf.LineTo(b.Right + 2, b.Bottom + 2); surf.LineTo(b.Left - 2, b.Bottom + 2); surf.Close();
         c.DrawPath(surf, FS(V(level, b.Bottom, Mix(col, White, .25f), col, Mix(col, Black, .45f))));
         c.DrawRect(b.Left, level - 2, b.Width, 4, Soft(A(Mix(col, White, .6f), .7f), 2));

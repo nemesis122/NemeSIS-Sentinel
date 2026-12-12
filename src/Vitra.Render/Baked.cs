@@ -238,6 +238,10 @@ internal sealed class Hero3D
         float sFull = s, oxFull = ox, oyFull = oy;
         if (m.artK > 0) { s = sFull * m.artK; ox = oxFull + m.w * (sFull - s) / 2; oy = oyFull + m.artY * (sFull - s); }
         var art = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s); // where the picture itself goes
+        bool vec = Redrawn.Has(m.hero);
+        if (vec) Redrawn.Draw(c, m.hero, ox, oy, s, r.Cpu?.Temp, r.Gpu?.Temp, Fill("cpu.load"), Fill("gpu.load"), animate ? t : 1.3f, animate);
+        else
+        {
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
         // steam, fog and smoke fade out before they reach the CPU / GPU heading, so it stays readable
         void TopFade() { float y0 = oy + 34 * s, y1 = oy + 64 * s; using var fm = new SKPaint { BlendMode = SKBlendMode.DstIn, Shader = SKShader.CreateLinearGradient(new SKPoint(0, y0), new SKPoint(0, y1), new[] { SKColors.Transparent, SKColors.White }, null, SKShaderTileMode.Clamp) }; c.DrawRect(area, fm); }
@@ -626,6 +630,8 @@ internal sealed class Hero3D
                 Lux.Comet(c, ccx, ccy, sl.w * .82f, 22, gpuSide ? 1 : 0, lc, false, time); Lux.Comet(c, ccx, ccy, sl.w * .82f, 22, gpuSide ? 1 : 0, lc, true, time);
                 c.Restore();
             }
+
+        }
 
         // texts: sized for the hero, never below the readable minimum; texts in one row never collide
         s = sFull; ox = oxFull; oy = oyFull;

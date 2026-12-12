@@ -22,6 +22,18 @@ internal static partial class Lux
         p.LineTo(b.Right + 2, b.Bottom + 2); p.Close();
         c.DrawPath(p, FillS(LGc(0, y0, 0, b.Bottom, A(Mix(tc, White, .18f), .95f), A(tc, .93f), A(Mix(tc, Black, .6f), .97f))));
         c.DrawOval(new SKRect(b.MidX - b.Width * .42f, b.Bottom - b.Height * .30f, b.MidX + b.Width * .42f, b.Bottom + b.Height * .12f), Soft(A(Mix(tc, White, .55f), .42f), 7, true));
+        if (Motion)
+        {
+            // real liquid: caustic light dancing on the floor, a meniscus at the walls
+            float cTop = b.Bottom - Math.Min(b.Bottom - y0, b.Width * .5f);
+            using (var cp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.1f, StrokeCap = SKStrokeCap.Round, Color = A(Mix(tc, White, .7f), .35f), BlendMode = SKBlendMode.Screen })
+                for (int q = 0; q < 12; q++)
+                {
+                    float x = b.Left + b.Width * Hash(q * 7 + seed) + b.Width * .06f * MathF.Sin(Tm * 1.4f + q), yy = cTop + (b.Bottom - cTop) * Hash(q * 13 + seed) + 3 * MathF.Cos(Tm * 1.1f + q * 2), rr = b.Width * (.06f + .04f * MathF.Sin(Tm * 1.7f + q));
+                    if (yy < y0 + 4) continue;
+                    using var arc = new SKPath(); arc.AddArc(new SKRect(x - rr, yy - rr * .6f, x + rr, yy + rr * .6f), (Tm * 50 + q * 47) % 360, 120); c.DrawPath(arc, cp);
+                }
+        }
         c.DrawPath(top, Str(A(White, .75f), .9f));
         if (Motion) { float gu = (Tm * (.16f + .22f * WaveL) + seed * .13f) % 1, gx = b.Left + b.Width * gu; c.DrawOval(new SKRect(gx - 5, Y(gx, 0) - 1.8f, gx + 5, Y(gx, 0) + 1.8f), Soft(A(White, .8f * MathF.Sin(gu * PI)), 2, true)); }
         for (int k = 0; k < bubbles; k++)

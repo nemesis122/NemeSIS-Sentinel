@@ -270,7 +270,8 @@ public sealed partial class LumenHero
         var col = Col(i); int seed = k * 3 + 1; float x = a.MidX, f = (float)Math.Clamp(lv, 0, 1), load = (float)Math.Clamp(LoadFill(i), 0, 1);
         var frame = new SKRect(a.Left - 2.5f, a.Top - 2.5f, a.Right + 2.5f, a.Bottom + 2.5f);
         Fill(frame, 9, Diag(frame, (new SKColor(96, 102, 110), 0), (new SKColor(30, 32, 36), .5f), (new SKColor(112, 118, 126), 1)));
-        Fill(a, 7, Rad(x, a.Bottom - 20, a.Height * 1.1f, a.Height * 1.1f, (Mx(col, SKColors.White, .6), 0), (col, .45f), (Darker(col, .85), 1)));
+        // dark glass, lit from below by the load colour, so the black spikes shine like real ferrofluid
+        Fill(a, 7, Rad(x, a.Bottom - 14, a.Height * 1.1f, a.Height * 1.1f, (Mx(col, SKColors.Black, .2), 0), (Mx(col, SKColors.Black, .72), .45f), (new SKColor(6, 7, 10), 1)));
         c.Save(); using (var clip = RR(Deflate(a, 1.5f), 6)) c.ClipPath(clip, antialias: true);
         using (var ff = new SKPath())
         {
@@ -285,7 +286,7 @@ public sealed partial class LumenHero
             }
             ff.QuadTo(x + half + 6, baseY + 7, a.Right, baseY + 8); ff.LineTo(a.Right, a.Bottom); ff.Close();
             Fill(ff, Hz(new SKRect(x - half, 0, x + half, 1), (new SKColor(2, 2, 4), 0), (new SKColor(40, 42, 50), .25f), (new SKColor(4, 4, 6), .5f), (new SKColor(32, 34, 42), .75f), (new SKColor(2, 2, 4), 1)));
-            Stroke(ff, A(Mx(col, SKColors.White, .7), .5), .7f);
+            Stroke(ff, A(Mx(col, SKColors.White, .75), .85), .9f);
         }
         c.Restore();
         Fill(Box(a.Left + 4, a.Top + 8, 1.8f, a.Height - 20), 1, W(90)); Stroke(a, 7, A(Mx(col, SKColors.White, .8), .7), .9f);
