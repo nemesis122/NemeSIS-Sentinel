@@ -330,21 +330,41 @@ public sealed partial class LumenHero
     private void Ocean(List<Item> items)
     {
         var r = Box(2, 2, 356, 206); Scene(r, new SKColor(0x10, 0x18, 0x40), new SKColor(0xFF, 0x8A, 0x50)); ClipTo(r);
+        // stars in the dark part of the sky, a sun with a soft halo
+        using (var st = new SKPaint { IsAntialias = true })
+            for (int i = 0; i < 26; i++) { float sx = r.Left + (i * 137 % 349) + 4, sy = r.Top + 6 + (i * 53 % 60); st.Color = new SKColor(255, 255, 255, (byte)(60 + 110 * (.5f + .5f * MathF.Sin(t * 1.7f + i)))); c.DrawCircle(sx, sy, .7f, st); }
+        Oval(262, 118, 70, 70, Rad(262, 118, 70, 70, (new SKColor(0xFF, 0xC0, 0x70, 110), 0), (new SKColor(0xFF, 0x90, 0x50, 0), 1)));
         Oval(262, 118, 28, 28, new SKColor(0xFF, 0xD0, 0x80));
+        // drifting clouds lit from below
+        using (var cl = new SKPaint { IsAntialias = true, Color = new SKColor(0xFF, 0xB0, 0x80, 60), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6) })
+            for (int i = 0; i < 3; i++) { float x = r.Left - 60 + ((t * (4 + i) + i * 140) % (r.Width + 120)); c.DrawOval(new SKRect(x, 70 + i * 12, x + 80, 80 + i * 12), cl); }
         var gpu = Gpu(items) ?? Cpu(items); float amp = 4 + 22 * LoadOf(gpu);
         for (int layer = 0; layer < 3; layer++)
         {
             float baseY = 132 + layer * 26; var col = Mx(new SKColor(0x20, 0x50, 0x90), new SKColor(0x06, 0x14, 0x30), layer / 2.0);
+            float Y(float x) => baseY + amp * (.6f - layer * .15f) * MathF.Sin(x * .03f + t * (1.2f + layer * .4f) + layer);
             using var w = new SKPath(); w.MoveTo(r.Left, r.Bottom);
-            for (float x = r.Left; x <= r.Right; x += 4) w.LineTo(x, baseY + amp * (.6f - layer * .15f) * MathF.Sin(x * .03f + t * (1.2f + layer * .4f) + layer));
-            w.LineTo(r.Right, r.Bottom); w.Close(); Fill(w, Back(col));
+            for (float x = r.Left; x <= r.Right; x += 4) w.LineTo(x, Y(x));
+            w.LineTo(r.Right, r.Bottom); w.Close();
+            // each wave: lighter at the crest, darker below
+            Fill(w, V(new SKRect(r.Left, baseY - amp, r.Right, r.Bottom), (Back(Mx(col, new SKColor(0xFF, 0xA0, 0x70), .28)), 0), (Back(col), .25f), (Back(Mx(col, SKColors.Black, .4)), 1)));
+            using (var crest = new SKPath()) { crest.MoveTo(r.Left, Y(r.Left)); for (float x = r.Left; x <= r.Right; x += 4) crest.LineTo(x, Y(x)); using var cp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = new SKColor(0xFF, 0xD8, 0xB0, (byte)(110 - layer * 30)) }; c.DrawPath(crest, cp); }
+            // the sun's path on the water: short bright strokes that shimmer
+            using (var glint = new SKPaint { IsAntialias = true, Color = new SKColor(0xFF, 0xE0, 0xA0, (byte)(150 - layer * 40)) })
+                for (int g2 = 0; g2 < 5; g2++) { float gy = baseY + 6 + g2 * 5, gw = (18 - g2 * 2) * (.6f + .4f * MathF.Sin(t * 3 + g2 + layer)); c.DrawRect(262 - gw / 2 + 3 * MathF.Sin(t * 2 + g2), gy, gw, 1.3f, glint); }
             if (layer == 0)
             {
-                float bx = 130, by = baseY + amp * .6f * MathF.Sin(bx * .03f + t * 1.2f) - 4, tilt = MathF.Cos(bx * .03f + t * 1.2f) * amp * .6f;
+                float bx = 130, by = Y(bx) - 4, tilt = MathF.Cos(bx * .03f + t * 1.2f) * amp * .6f;
                 c.Save(); c.Translate(bx, by); c.RotateDegrees(tilt);
-                Fill(Poly(P(-30, -6), P(30, -6), P(22, 6), P(-22, 6)), new SKColor(0x6A, 0x3A, 0x20));
-                Fill(Poly(P(0, -8), P(0, -54), P(24, -12)), new SKColor(0xF4, 0xF0, 0xE6));
+                using (var hull = Poly(P(-30, -6), P(30, -6), P(22, 6), P(-22, 6))) Fill(hull, V(new SKRect(-30, -6, 30, 6), (new SKColor(0x9A, 0x5A, 0x30), 0), (new SKColor(0x3A, 0x1A, 0x0C), 1)));
+                using (var mast = new SKPaint { IsAntialias = true, StrokeWidth = 1.6f, Color = new SKColor(0x4A, 0x2A, 0x14) }) c.DrawLine(0, -6, 0, -56, mast);
+                using (var sail = Poly(P(1, -8), P(1, -54), P(25, -12))) Fill(sail, Hz(new SKRect(1, -54, 25, -8), (new SKColor(0xFF, 0xF4, 0xE6), 0), (new SKColor(0xE0, 0xC8, 0xB0), 1)));
+                using (var jib = Poly(P(-1, -12), P(-1, -46), P(-16, -12))) Fill(jib, Hz(new SKRect(-16, -46, -1, -12), (new SKColor(0xD0, 0xB8, 0xA0), 0), (new SKColor(0xFF, 0xF0, 0xE0), 1)));
+                using (var lamp = new SKPaint { IsAntialias = true, Color = new SKColor(0xFF, 0xD0, 0x70), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Solid, 2.5f) }) c.DrawCircle(-24, -8, 1.8f, lamp);
                 c.Restore();
+                // foam at the bow
+                using (var foam = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 120), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.5f) })
+                    for (int f2 = 0; f2 < 5; f2++) c.DrawCircle(bx + 26 + f2 * 4 + 2 * MathF.Sin(t * 4 + f2), by + 6 - f2 * .5f, 1.6f, foam);
             }
         }
         c.Restore();

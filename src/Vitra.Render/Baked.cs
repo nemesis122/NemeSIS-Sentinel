@@ -595,6 +595,36 @@ internal sealed class Hero3D
             using (var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 * s, Color = col }) c.DrawCircle(cen, hbr - 1 * s, rim);
         }
 
+        // glass standing on a glossy floor: the liquid mirrored softly under the glass and a dark contact shadow
+        if (m.hero is "ice" or "cydrum" or "cyetched" or "cyfluted" or "cynested")
+            foreach (var sl in m.slots.Take(2))
+            {
+                bool gpuSide = sl.x + sl.w / 2 > m.w / 2; var lc = Fx.TempColour(gpuSide ? r.Gpu?.Temp : r.Cpu?.Temp);
+                float fx = ox + (sl.x + sl.w / 2) * s, fy = oy + (sl.y + sl.h + 10) * s;
+                float rw = sl.w * .7f * s, rh = m.hero == "hexprism" ? 0 : Math.Min(26 * s, sl.h * .2f * s);
+                if (rh > 0) using (var refl = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Shader = SKShader.CreateLinearGradient(new SKPoint(0, fy - 4 * s), new SKPoint(0, fy - 4 * s + rh), new[] { lc.WithAlpha(95), lc.WithAlpha(0) }, null, SKShaderTileMode.Clamp), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4 * s) })
+                    c.DrawRoundRect(new SKRect(fx - rw / 2, fy - 4 * s, fx + rw / 2, fy - 4 * s + rh), 6 * s, 6 * s, refl);
+                using (var ct = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 170), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f * s) })
+                    c.DrawOval(new SKRect(fx - sl.w * .5f * s, fy - 7 * s, fx + sl.w * .5f * s, fy - 3 * s), ct);
+                // a liquid-metal floor ring under the real glass cylinders
+                if (m.hero is "ice" or "cynested" or "cyetched" or "cyfluted")
+                {
+                    float ry0 = oy + (sl.y + sl.h + (m.hero == "ice" ? -2 : 4)) * s, rxw = sl.w * (m.hero switch { "ice" => .6f, "hexprism" => .5f, _ => .74f }) * s;
+                    OrbitExtras.FloorRing(c, fx, ry0, rxw, gpuSide, time, s, "liquid");
+                }
+            }
+
+        // the comet of Chrome Spheres round the real glass cylinders
+        if (animate && cfg is not { FxOrbits: false } && m.hero is "ice" or "cynested" or "cyetched" or "cyfluted" or "cydrum")
+            foreach (var sl in m.slots.Take(2))
+            {
+                bool gpuSide = sl.x + sl.w / 2 > m.w / 2; var lc = Fx.TempColour(gpuSide ? r.Gpu?.Temp : r.Cpu?.Temp);
+                float ccx = ox + (sl.x + sl.w / 2) * s, ccy = oy + (sl.y + sl.h * .55f) * s;
+                c.Save(); c.Translate(ccx, ccy); c.Scale(s); c.Translate(-ccx, -ccy);
+                Lux.Comet(c, ccx, ccy, sl.w * .82f, 22, gpuSide ? 1 : 0, lc, false, time); Lux.Comet(c, ccx, ccy, sl.w * .82f, 22, gpuSide ? 1 : 0, lc, true, time);
+                c.Restore();
+            }
+
         // texts: sized for the hero, never below the readable minimum; texts in one row never collide
         s = sFull; ox = oxFull; oy = oyFull;
         var items = m.texts.Select(tx =>
