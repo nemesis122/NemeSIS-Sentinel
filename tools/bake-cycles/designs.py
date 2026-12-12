@@ -62,7 +62,11 @@ for k, (x0, pct, load, col) in enumerate(PAIR):
         torus(.78, .05, gold, T(0, 0, 0), R90, parent=f)
         sm = imgmat('scale', TEX('ringscale.png'), .3, alpha=True); sm.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .9
         tag(circle(.76, sm, T(0, 0, .005), R90, f, True), 'scale'); pivot(f'scale{k}', f)
-        circle(.5, mat('center', (.006, .006, .008), 0, .5, **{'Emission Color': (*col, 1), 'Emission Strength': .12}), T(0, 0, -.02), R90, f)
+        # dark glass dial face that glows softly in the side's colour from inside (the value stands on it)
+        cm = imgmat('center', TEX(f"ringcenter-{'cpu' if k == 0 else 'gpu'}.png"), .12); cb = cm.node_tree.nodes['Principled BSDF']
+        cm.node_tree.links.new(cm.node_tree.nodes['Image Texture'].outputs['Color'], cb.inputs['Emission Color']); cb.inputs['Emission Strength'].default_value = .9
+        cb.inputs['Coat Weight'].default_value = 1; cb.inputs['Coat Roughness'].default_value = .05; cb.inputs['Specular IOR Level'].default_value = .3
+        circle(.5, cm, T(0, 0, -.02), R90, f, True)
         tag(torus(.56, .055, gl, T(0, 0, 0), R90, parent=f), 'front')
         a0 = -math.pi / 2 - .8; arc = (.12 + 5.3 * .98) if FULL else (.12 + 5.3 * (.08 + .9 * pct))
         hg = tag(empty(T(0, 0, 0), parent=f), 'mercury'); pivot(f'mercury{k}', f)

@@ -11,13 +11,16 @@ from PIL import Image, ImageDraw, ImageChops
 L, EMPTY = sys.argv[1], sys.argv[2]
 OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), '../../src/Vitra.Render/Baked')
 BOX = (24, 104, 736, 704)
-U = lambda px, py: (round(px / 2 - 12, 2), round(py / 2 - 52, 2))   # sidebar pixels -> hero units
+# the objects are moved up by SHIFT hero units, so the values stand free under them instead of on their stands
+SHIFT = 40
+LBOX = (BOX[0], BOX[1] + 2 * SHIFT, BOX[2], BOX[3] + 2 * SHIFT)
+U = lambda px, py: (round(px / 2 - 12, 2), round(py / 2 - 52 - SHIFT, 2))   # sidebar pixels -> hero units
 
-TEXTS = lambda vy: [
+TEXTS = lambda vy, vs=22: [
     {"text": "CPU", "x": 88, "y": 26, "size": 12.5, "font": "Inter", "weight": 700, "anchor": "middle", "fill": "#ff6a2a", "halo": False},
-    {"text": "62°", "x": 88, "y": vy, "size": 22, "font": "Space Grotesk", "weight": 700, "anchor": "middle", "fill": "#eef3f8", "halo": True},
+    {"text": "62°", "x": 88, "y": vy, "size": vs, "font": "Space Grotesk", "weight": 700, "anchor": "middle", "fill": "#eef3f8", "halo": True},
     {"text": "GPU", "x": 268, "y": 26, "size": 12.5, "font": "Inter", "weight": 700, "anchor": "middle", "fill": "#2f7dff", "halo": False},
-    {"text": "71°", "x": 268, "y": vy, "size": 22, "font": "Space Grotesk", "weight": 700, "anchor": "middle", "fill": "#eef3f8", "halo": True}]
+    {"text": "71°", "x": 268, "y": vy, "size": vs, "font": "Space Grotesk", "weight": 700, "anchor": "middle", "fill": "#eef3f8", "halo": True}]
 
 # name -> hero folder, value row, parts: (layer, kind, pivot key or None, extra fields)
 # name -> hero folder, value row, parts: (layer, kind, pivot key or None, extra fields)
@@ -66,10 +69,12 @@ for name, (hero, vy, parts) in DESIGNS.items():
     d = os.path.join(OUT, hero); os.makedirs(d, exist_ok=True)
     for f in os.listdir(d): os.remove(os.path.join(d, f))
 
-    base = Image.open(f'{L}/{name}-{"still" if name in UNDER_GLASS else "base"}.png').convert('RGBA').crop(BOX)
+    base = Image.open(f'{L}/{name}-{"still" if name in UNDER_GLASS else "base"}.png').convert('RGBA').crop(LBOX)
     Image.alpha_composite(empty, base).convert('RGB').save(f'{d}/base.webp', quality=90, method=6)
     piv = json.load(open(f'{L}/{name}-base.json'))
-    m = dict(hero=hero, w=356, h=300, scale=2, texts=TEXTS(vy), parts=[])
+    # the ring thermometer shows its value on the glowing glass in its middle
+    texts = TEXTS(round(U(*piv['mercury0'])[1] + 8.5, 1), 24) if name == 'ringthermo' else TEXTS(vy)
+    m = dict(hero=hero, w=356, h=300, scale=2, texts=texts, parts=[])
     # the CRT picture goes inside the glass of each tube, a little in from its edge
     for k in (0, 1):
         q = piv.get(f'screen{k}_quad')
@@ -77,7 +82,7 @@ for name, (hero, vy, parts) in DESIGNS.items():
             xs, ys = [U(*p)[0] for p in q], [U(*p)[1] for p in q]
             m['parts'].append(dict(kind='screen', img='', slot=f"{'cpu' if k == 0 else 'gpu'}.temp", x=min(xs) + 2, y=min(ys) + 2, w=max(xs) - min(xs) - 4, h=max(ys) - min(ys) - 4))
     for layer, kind, key, extra in parts:
-        im = Image.open(f'{L}/{name}-{layer}.png').convert('RGBA').crop(BOX)
+        im = Image.open(f'{L}/{name}-{layer}.png').convert('RGBA').crop(LBOX)
         if kind == 'over':
             if name in GLASS_OVER:
                 # the glass in front of the moving window: its light only, added inside the window
