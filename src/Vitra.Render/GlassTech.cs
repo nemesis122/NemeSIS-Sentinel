@@ -382,7 +382,7 @@ public sealed partial class LumenHero
         Row(items, 44, 144, 26, 202, 218, true, (a, i, k, lv) =>
         {
             var col = Col(i); int seed = k * 3 + 1; float x = a.MidX, f = (float)Math.Clamp(lv, 0, 1), load = (float)Math.Clamp(LoadFill(i), 0, 1);
-            float ang = t * (2.5f + 8 * load) + k * 1.7f, ph = 17, surface = a.Bottom - 3 - (a.Height - ph - 12) * f + (animate ? 2.6f * MathF.Sin(ang) : 0), py = surface - ph;
+            float ang = Phase.Of($"gtA{k}", t, 2.5f + 8 * load) + k * 1.7f, ph = 17, surface = a.Bottom - 3 - (a.Height - ph - 12) * f + (animate ? 2.6f * MathF.Sin(ang) : 0), py = surface - ph;
             SoftGlow(a, 4, col, .22, 10); Fill(a, 4, W(15));
             c.Save(); using (var clip = RR(Deflate(a, 1.8f), 3)) c.ClipPath(clip, antialias: true);
             float heat = animate ? .5f + .5f * MathF.Sin(ang) : .5f;
@@ -421,7 +421,7 @@ public sealed partial class LumenHero
             using (var sw = SKShader.CreateSweepGradient(new SKPoint(x, cy), new[] { new SKColor(70, 76, 84), new SKColor(215, 220, 228), new SKColor(80, 86, 94), new SKColor(190, 196, 204), new SKColor(70, 76, 84) }, null))
             using (var rp = new SKPaint { IsAntialias = true, Shader = sw }) c.DrawCircle(x, cy, R + Math.Max(3, R * .11f), rp);
             Oval(x, cy, R, R, LiqR(x, cy, R, col));
-            c.Save(); c.RotateDegrees(animate ? t * (30 + 320 * load) + k * 25 : 20 + k * 25, x, cy);
+            c.Save(); c.RotateDegrees(animate ? Phase.Of($"gtR{k}", t, 30 + 320 * load) + k * 25 : 20 + k * 25, x, cy);
             for (int bl = 0; bl < 6; bl++)
             {
                 c.Save(); c.RotateDegrees(bl * 60, x, cy);

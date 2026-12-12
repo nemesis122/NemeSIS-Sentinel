@@ -37,7 +37,7 @@ internal static partial class Lux
     // 21 — alloy wheel, carbon brake disc glows with heat
     static void Brakes(SKCanvas c, Side s, float cx)
     {
-        float cy = 186, R = 72; var tc = s.Tc; float f = Math.Clamp((s.TempF - 20) / 80f, 0, 1), heat = MathF.Pow(f, 1.6f), rot = Tm * (20 + s.Load * .6f);
+        float cy = 186, R = 72; var tc = s.Tc; float f = Math.Clamp((s.TempF - 20) / 80f, 0, 1), heat = MathF.Pow(f, 1.6f), rot = Phase.Of($"luxE/{cx}", Tm, 20 + s.Load * .6f);
         c.DrawCircle(cx + 2, cy + 8, R, Soft(A(Black, .95f), 9));
         c.DrawCircle(cx, cy, R, FillS(RGP(cx, cy, R, new uint[] { 0xFF050506, 0xFF1A1B1E, 0xFF060607 }, new[] { .82f, .92f, 1f })));
         c.DrawCircle(cx, cy, R - 1, StrS(LGc(0, cy - R, 0, cy + R, A(White, .22f), A(White, 0), A(White, .08f)), 1));

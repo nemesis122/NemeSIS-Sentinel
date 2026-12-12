@@ -153,7 +153,7 @@ internal static partial class Lux
         int n = 18;
         for (int i = 0; i < n; i++)
         {
-            float a = i * 360f / n + 7 + Tm * (36 + .8f * s.Load + 1.4f * MathF.Max(0, s.TempF - 62)); using var b = new SKPath(); var lead = new List<SKPoint>(); var trail = new List<SKPoint>();
+            float a = i * 360f / n + 7 + Phase.Of($"turb/{cx}", Tm, 36 + .8f * s.Load + 1.4f * MathF.Max(0, s.TempF - 62)); using var b = new SKPath(); var lead = new List<SKPoint>(); var trail = new List<SKPoint>();
             for (int q = 0; q <= 8; q++) { float t = q / 8f, r = rh - 2 + (rb + 2 - rh + 2) * t, tw = 30 * MathF.Pow(t, 1.15f); lead.Add(Pol(cx, cy, r, a + tw)); trail.Add(Pol(cx, cy, r, a + tw + 13.5f + 3 * t)); }
             b.MoveTo(lead[0]); foreach (var p in lead.Skip(1)) b.LineTo(p); for (int q = 8; q >= 0; q--) b.LineTo(trail[q]); b.Close();
             var m0 = lead[5]; var m1 = trail[5];

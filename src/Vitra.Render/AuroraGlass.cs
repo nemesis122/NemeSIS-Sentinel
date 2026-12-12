@@ -169,7 +169,7 @@ public sealed partial class LumenHero
             StrokeSh(coil, ASh(Box(98, 20, 164, 150), 3, new[] { pa[0], pa[2], pb[0] }), 6);
             using (var rim = Stroked(coil, 11)) Stroke(rim, A(glassRim, .5), .7f);
             using var meas = new SKPathMeasure(coil); float L = meas.Length, speed = 14 + 50 * LoadOf(a);
-            for (int k = 0; k < 14; k++) { meas.GetPosition((t * speed + k * L / 14) % L, out var pt); Oval(pt.X, pt.Y, 1.6f, 1.6f, new SKColor(235, 255, 250, 230)); }
+            float coilPh = Phase.Of("coil" + a.Key, t, speed); for (int k = 0; k < 14; k++) { meas.GetPosition((coilPh + k * L / 14) % L, out var pt); Oval(pt.X, pt.Y, 1.6f, 1.6f, new SKColor(235, 255, 250, 230)); }
         }
         SteelCap(Box(36, 12, 68, 9)); float sa = ATube(ra, Lv(a), pa, 1); SteelCap(Box(36, 168, 68, 9)); Effects(a, ra, sa, 1);
         Text(a.Value, 70, 200, Fonts.Exo, a.Big ? 20 : 17.5f, Palette.Warned(pal.Value, K(a)), maxW: 70); Text(a.Caption, 70, 216, Fonts.ExoSemi, 10.5f, Col(a), maxW: 70);

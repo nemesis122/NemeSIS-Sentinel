@@ -315,8 +315,8 @@ internal static partial class Lux
 
     /// <summary>Draws design id for the given parts (processor, graphics card) into area. Each part has a cell 177 wide.</summary>
     // the comet with a chrome moon from Chrome Spheres, for the round designs where it fits
-    static readonly int[] CometIds = { 3, 6, 7, 11, 12, 20, 21, 29, 32, 33, 35, 36 + 6, 36 + 8, 36 + 10, 36 + 12, 36 + 15, 36 + 16, 36 + 17, 36 + 20, 36 + 22, 36 + 24 };
-    static float CometY(int id) => id switch { 36 + 20 => 172, 3 => 192, 7 => 188, 12 => 190, 15 => 190, 20 => 186, 21 => 190, 6 => 196, 11 => 184, 29 => 190, 32 => 180, 33 => 184, 35 => 186, _ => 182 };
+    static readonly int[] CometIds = { 3, 6, 7, 11, 12, 17, 20, 21, 34, 29, 32, 33, 35, 36 + 6, 36 + 8, 36 + 10, 36 + 12, 36 + 15, 36 + 16, 36 + 17, 36 + 20, 36 + 22, 36 + 24 };
+    static float CometY(int id) => id switch { 36 + 20 => 172, 17 => 205, 34 => 200, 3 => 192, 7 => 188, 12 => 190, 15 => 190, 20 => 186, 21 => 190, 6 => 196, 11 => 184, 29 => 190, 32 => 180, 33 => 184, 35 => 186, _ => 182 };
     static void CometRing(SKCanvas c, float x, float cy, int i, SKColor tc, bool front, float rx = 74, float ry = 24)
     {
         if (!Orbits) return;
@@ -353,6 +353,8 @@ internal static partial class Lux
     }
     // drafts that float and get the pad under them: Compass
     static float PadY(int id) => id switch { 36 + 22 => 256, _ => -1 };
+    // liquid-metal plates under the Luxury pieces that stand on the floor: y, width
+    static (float Y, float Rx) LuxPlate(int id) => id switch { 34 => (265, 58), 17 => (262, 70), _ => (-1, 0) };
     public static void Draw(SKCanvas c, int id, Side[] sd, SKRect area)
     {
         int n = sd.Length; var cx = new float[n]; for (int i = 0; i < n; i++) cx[i] = 101.5f + 177 * i;
@@ -364,7 +366,8 @@ internal static partial class Lux
         {
             var s = sd[i]; float x = cx[i]; var tc = s.Tc; float bob = Tilt3D ? 3.5f * MathF.Sin(Tq * 2 + i * 1.4f) : 0, hot = Hot(s);
             if (PadY(id) > 0) HoverPad(c, x, PadY(id), PadY(id) - 26, tc, Tq, Sparks, .82f);
-            bool comet = Array.IndexOf(CometIds, id) >= 0; if (comet) CometRing(c, x, CometY(id), i, tc, false, id == 36 + 20 ? 90 : 74, id == 36 + 20 ? 26 : 24);
+            if (LuxPlate(id).Y > 0) OrbitExtras.FloorPlate(c, x, LuxPlate(id).Y, LuxPlate(id).Rx, Tm);
+            bool comet = Array.IndexOf(CometIds, id) >= 0; if (comet) CometRing(c, x, CometY(id), i, tc, false, id is 36 + 20 or 17 ? 90 : 74, id == 36 + 20 ? 26 : 24);
             // a value jump gives the object a short jolt: it stretches up, squashes and settles with the value
             float jolt = Motion ? Math.Clamp(s.Vel / 260f, -1, 1) : 0;
             c.Save(); if (MathF.Abs(jolt) > .01f) { c.Translate(x, 262); c.Scale(1 - .025f * jolt, 1 + .045f * jolt); c.Translate(-x, -262); }
@@ -403,7 +406,7 @@ internal static partial class Lux
                 default: if (id >= 36) { c.Save(); c.Translate(0, bob * .6f); Tilt(c, x, 196, 10 * MathF.Sin(Tq * 1.2f + i * 2), 6 * MathF.Cos(Tq * 1.0f + i)); Drafts.Draw(c, id - 36, sd, i, Tm); c.Restore(); Rise(c, x, 240, 100, 130, Mix(tc, White, .6f), 12, .35f + .6f * hot, 201 + i); } break;
             }
             c.Restore();
-            if (comet) CometRing(c, x, CometY(id), i, tc, true, id == 36 + 20 ? 90 : 74, id == 36 + 20 ? 26 : 24);
+            if (comet) CometRing(c, x, CometY(id), i, tc, true, id is 36 + 20 or 17 ? 90 : 74, id == 36 + 20 ? 26 : 24);
         }
         if (!OwnPlate(id)) Labels(c, sd, cx);
     }
