@@ -498,7 +498,6 @@ public sealed class SettingsWindow : Window
         ("∿", "#78C8FF", "Slosh", "the liquid swings and splashes when a value jumps", x => x.FxSlosh && x.SmartPhysics, (x, v) => { x.FxSlosh = v; x.SmartPhysics = v; }),
         ("⁂", "#9AE0FF", "Splash", "a value jump throws a crown of liquid and droplets up out of the glass", x => x.SmartSplash, (x, v) => x.SmartSplash = v),
         ("◉", "#C8AAFF", "Light pulse", "a load spike: a ring of light runs up the liquid", x => x.SmartPulse, (x, v) => x.SmartPulse = v),
-        ("●", "#3C64FF", "Ink", "the temperature changes by 5 °C or more: the new colour spreads like ink", x => x.SmartInk, (x, v) => x.SmartInk = v),
         ("❆", "#DCF0FF", "Freeze", "below 32 °C the liquid slowly freezes over", x => x.SmartFreeze, (x, v) => x.SmartFreeze = v),
         ("⇈", "#FFB070", "Boil over", "at the alarm limit the liquid foams up and spills over", x => x.SmartBoilOver, (x, v) => x.SmartBoilOver = v),
         ("⤓", "#78C8FF", "Fill at start", "when Sentinel starts the glasses fill up, needles sweep and counters roll up", x => x.SmartBootFill, (x, v) => x.SmartBootFill = v),

@@ -430,7 +430,7 @@ internal sealed class Hero3D
                 {
                     var geo = new SmartFx.Glass(dst, dst.Top + sf * dst.Height, runs.Select(q => (dst.Left + dst.Width * q.Item1, dst.Left + dst.Width * q.Item2)).ToArray(), s, HeroMotion.Sample(strip, frame, lp.ColorFilter));
                     int seed = (int)sl.x + (int)sl.y * 7;
-                    if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil)
+                    if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Freeze or SmartFx.Kind.Boil)
                     {
                         c.SaveLayer(dst, null);
                         SmartFx.Inside(c, geo, st, kind, time, slotLoad, null, cfg, seed);

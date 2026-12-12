@@ -167,7 +167,7 @@ public sealed class Glass
         {
             var geo = new SmartFx.Glass(new SKRect(x + 2, top + ry, x + w - 2, bot), lvl, new[] { (x + 3, x + w - 3) }, Math.Max(1, w / 50f), col);
             int seed = sm.Key.Length * 13;
-            if (SmartKind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(liquid, antialias: true); SmartFx.Inside(c, geo, st, SmartKind, t, sm.Load, sm.Temp, sm.S, seed); c.Restore(); }
+            if (SmartKind is SmartFx.Kind.Pulse or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(liquid, antialias: true); SmartFx.Inside(c, geo, st, SmartKind, t, sm.Load, sm.Temp, sm.S, seed); c.Restore(); }
             SmartFx.Outside(c, geo, st, SmartKind, t, sm.S, seed);
             if (SmartFx.Booting(sm.S)) SmartFx.Pour(c, geo, t, sm.S, seed);
         }
@@ -245,7 +245,7 @@ public sealed class Glass
         float t = T; var st = SmartFx.Track(sc.Key, t, pct, sc.Temp, sc.Load, sc.S); var kind = SmartFx.Active(st, t, sc.S);
         var geo = new SmartFx.Glass(new SKRect(x + 2, top, x + w - 2, bot), lvl, new[] { (x + 3, x + w - 3) }, Math.Max(1, w / 50f), col);
         int seed = sc.Key.Length * 13;
-        if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(clip, antialias: true); SmartFx.Inside(c, geo, st, kind, t, sc.Load, sc.Temp, sc.S, seed); c.Restore(); }
+        if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(clip, antialias: true); SmartFx.Inside(c, geo, st, kind, t, sc.Load, sc.Temp, sc.S, seed); c.Restore(); }
         SmartFx.Outside(c, geo, st, kind, t, sc.S, seed);
     }
 

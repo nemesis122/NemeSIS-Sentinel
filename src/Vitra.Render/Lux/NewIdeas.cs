@@ -103,6 +103,7 @@ public static class NewIdeas
 
     public static void Draw(SKCanvas c, int id, float T, double ct, double gt, double cl, double gl)
     {
+        CometOn = true;
         var panel = new SKRect(8, 60, 372, 326);
         c.Save(); c.ClipRoundRect(new SKRoundRect(panel, 14), antialias: true);
         for (int k = 0; k < 2; k++)
@@ -117,6 +118,7 @@ public static class NewIdeas
     /// <summary>In the sidebar, through the Luxury 3D frame: idx 0–19, the parts as the app measures them.</summary>
     internal static void DrawSides(SKCanvas c, int idx, Lux.Side[] sd, float T)
     {
+        CometOn = Lux.Orbits; // the orbits switch
         for (int i = 0; i < sd.Length; i++)
         {
             var s = sd[i]; float cx = 101.5f + 177 * i;
@@ -125,11 +127,21 @@ public static class NewIdeas
             Side(c, 100 + idx, cx, i, T, s.HasLoad ? s.Load / 100f : .3f, s.HasTemp ? s.TempF : 20 + .8f * s.TempF, s.Tc, s.Main, s.Name);
         }
     }
+    /// <summary>The comet of Chrome Spheres round the new designs it suits: centre y, width, height of the orbit.</summary>
+    internal static bool CometOn = true;
+    static readonly Dictionary<int, (float Y, float Rx, float Ry)> Comets = new()
+    {
+        [100] = (184, 58, 16), [101] = (182, 54, 16), [102] = (190, 58, 16), [104] = (212, 68, 18), [106] = (178, 82, 22), [108] = (192, 62, 18),
+        [109] = (212, 64, 18), [110] = (192, 72, 20), [111] = (196, 56, 16), [114] = (178, 82, 22), [115] = (204, 66, 18), [116] = (176, 74, 20),
+        [117] = (190, 46, 14), [119] = (176, 72, 20),
+    };
     static void Side(SKCanvas c, int id, float cx, int k, float T, float L, float tc, SKColor col, string val, string name)
     {
         float fill = C01((tc - 20) / 80);
         c.DrawCircle(cx, 222, 90, FS(Rad(cx, 222, 90, A(col, .13f), A(col, 0))));
         c.Save(); c.Translate(0, -9);
+        bool comet = CometOn && Comets.ContainsKey(id); var co = comet ? Comets[id] : default;
+        if (comet) Lux.Comet(c, cx, co.Y, co.Rx, co.Ry, k, col, false, T);
         switch (id)
         {
             case 100: ObsidianFountain(c, cx, T, L, col, k); break;
@@ -153,6 +165,7 @@ public static class NewIdeas
             case 118: Pump(c, cx, T, L, col, k); break;
             case 119: CrystalBall(c, cx, T, L, col, k); break;
         }
+        if (comet) Lux.Comet(c, cx, co.Y, co.Rx, co.Ry, k, col, true, T);
         c.Restore();
         Value(c, cx, val, name);
     }

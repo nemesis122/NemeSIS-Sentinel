@@ -8,7 +8,7 @@ public sealed class SmartState
 {
     internal float LastT = float.NaN;
     internal double FillSlow = double.NaN, LoadSlow = double.NaN, TempSlow = double.NaN;
-    internal float JumpT = -99, PulseT = -99, InkT = -99; internal bool InkHot;
+    internal float JumpT = -99, PulseT = -99;
     internal float Freeze, Boil; // 0..1, grow while cold / over the alarm limit, melt away after
     /// <summary>Bubble clock: runs faster under load, without jumps when the load changes.</summary>
     public float Phase;
@@ -25,7 +25,7 @@ public static class SmartFx
     public static Func<float>? BootClock;
     public const float BootLen = 2.8f;
 
-    public enum Kind { None, Slosh, Pulse, Ink, Freeze, Boil }
+    public enum Kind { None, Slosh, Pulse, Freeze, Boil }
 
     private static float Clamp01(float v) => Math.Clamp(v, 0, 1);
     private static float Out(float x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - MathF.Pow(1 - x, 3);
@@ -51,7 +51,6 @@ public static class SmartFx
         if (temp is double tc)
         {
             if (double.IsNaN(st.TempSlow)) st.TempSlow = tc;
-            if (Math.Abs(tc - st.TempSlow) >= 5 && t - st.InkT > 4) { st.InkT = t; st.InkHot = tc > st.TempSlow; }
             st.TempSlow += (tc - st.TempSlow) * a2;
             st.Freeze = Clamp01(st.Freeze + (tc < 32 ? dt / 4f : -dt / 2f));
             st.Boil = Clamp01(st.Boil + (tc >= s.AlarmTemp ? dt / 1.5f : -dt / 1.2f));
@@ -69,7 +68,6 @@ public static class SmartFx
         if (s.SmartFreeze && st.Freeze > .01f) return Kind.Freeze;
         if (s.SmartPulse && t - st.PulseT < .8f) return Kind.Pulse;
         if (s.SmartPhysics && t - st.JumpT < 1.5f) return Kind.Slosh;
-        if (s.SmartInk && t - st.InkT < 3.4f) return Kind.Ink;
         return Kind.None;
     }
 
@@ -96,23 +94,6 @@ public static class SmartFx
                 gp.Shader = sh; c.DrawOval(cx, y, rx * 1.2f, ry * 1.4f, gp);
                 using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1.2f, 1.1f * u), Color = new SKColor(255, 255, 255, (byte)(255 * a)) };
                 c.DrawOval(cx, y, rx * .95f, ry, ring);
-            }
-        }
-        else if (k == Kind.Ink)
-        {
-            float since = t - st.InkT; var col = st.InkHot ? new SKColor(190, 0, 25) : new SKColor(10, 50, 255);
-            float tk = Clamp01((since - .3f) / 2.2f) * Clamp01((3.4f - since) / .8f);
-            using (var tint = new SKPaint { Color = col.WithAlpha((byte)(120 * tk)) }) c.DrawRect(g.Rect, tint);
-            using var ink = new SKPaint { IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3f * u) };
-            foreach (var (L, R) in g.Runs)
-            {
-                float cx = (L + R) / 2 + (R - L) * .1f, w = R - L, depth = g.Rect.Bottom - g.Surface;
-                for (int i = 0; i < 18; i++)
-                {
-                    float a = H(i + seed * 30) * 6.28f, q = Clamp01((since - .25f - H(i + 9) * .4f) / 2.4f); if (q <= 0) continue;
-                    float x = cx + MathF.Cos(a) * w * .4f * q + 2 * u * MathF.Sin(t * 2 + i), y = g.Surface + 3 * u + depth * (.15f + .7f * H(i + 3)) * Out(q);
-                    ink.Color = col.WithAlpha((byte)(220 * (1 - q * .5f) * Clamp01((3.4f - since) / .8f))); c.DrawCircle(x, y, u * (3f + 13 * q * (.5f + H(i + 11))), ink);
-                }
             }
         }
         else if (k == Kind.Freeze)

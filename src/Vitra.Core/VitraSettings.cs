@@ -70,7 +70,8 @@ public sealed class VitraSettings
     public bool SmartEffects { get; set; } = true;
     public bool SmartPhysics { get; set; } = true;
     public bool SmartPulse { get; set; } = true;
-    public bool SmartInk { get; set; } = true;
+    /// <summary>The ink effect was removed; kept only so older settings files still load.</summary>
+    public bool SmartInk { get; set; }
     /// <summary>Splash: a value jump throws a crown of liquid and droplets up out of the glass.</summary>
     public bool SmartSplash { get; set; } = true;
     public bool SmartFreeze { get; set; } = true;
