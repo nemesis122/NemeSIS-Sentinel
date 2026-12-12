@@ -286,17 +286,22 @@ public sealed class ReadoutBuilder
 /// a new value instead of jumping once a second. Texts (the numbers) are always the newest ones.</summary>
 public static class ReadoutBlend
 {
+    /// <summary>The way a new value arrives: quickly, a little past the target, then it settles (a damped spring).
+    /// u = 0 … 1 over the blend time; 0 gives the old value, 1 the new one.</summary>
+    public static double Spring(double u) => u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.Exp(-5 * u) * Math.Cos(7.5 * u) * (1 - u * u * u);
     private static double L(double a, double b, double k) => a + (b - a) * k;
+    // fills stay between empty and full when a value springs past its target
+    private static double F(double a, double b, double k) => Math.Clamp(a + (b - a) * k, 0, 1);
     private static double? L(double? a, double? b, double k) => a is double x && b is double y ? x + (y - x) * k : b;
     private static IReadOnlyList<Row> Rows(IReadOnlyList<Row> a, IReadOnlyList<Row> b, double k)
     {
         if (a.Count == 0) return b;
         var old = new Dictionary<string, Row>(); foreach (var r in a) old[r.Key] = r;
         var list = new List<Row>(b.Count);
-        foreach (var r in b) list.Add(old.TryGetValue(r.Key, out var o) ? r with { Fill = L(o.Fill, r.Fill, k) } : r);
+        foreach (var r in b) list.Add(old.TryGetValue(r.Key, out var o) ? r with { Fill = F(o.Fill, r.Fill, k) } : r);
         return list;
     }
-    private static Hero? H(Hero? a, Hero? b, double k) => a == null || b == null ? b : b with { Temp = L(a.Temp, b.Temp, k), Fill = L(a.Fill, b.Fill, k) };
+    private static Hero? H(Hero? a, Hero? b, double k) => a == null || b == null ? b : b with { Temp = L(a.Temp, b.Temp, k), Fill = F(a.Fill, b.Fill, k) };
 
     /// <summary>The sweep after a design change: every graphic goes to full scale and back. k = 0 shows the real
     /// values, k = 1 full scale (99 °C, every bar full). The texts stay the real values, only the big temperatures follow.</summary>
@@ -323,17 +328,17 @@ public static class ReadoutBlend
     public static Readout Blend(Readout a, Readout b, double k)
     {
         if (k >= 1 || ReferenceEquals(a, b)) return b;
-        var fans = b.Fans.Select(f => a.Fans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = L(o.Fill, f.Fill, k) } : f).ToList();
-        var drives = b.Drives.Select(d => a.Drives.FirstOrDefault(x => x.Key == d.Key) is { } o ? d with { Temp = L(o.Temp, d.Temp, k), Fill = L(o.Fill, d.Fill, k) } : d).ToList();
+        var fans = b.Fans.Select(f => a.Fans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = F(o.Fill, f.Fill, k) } : f).ToList();
+        var drives = b.Drives.Select(d => a.Drives.FirstOrDefault(x => x.Key == d.Key) is { } o ? d with { Temp = L(o.Temp, d.Temp, k), Fill = F(o.Fill, d.Fill, k) } : d).ToList();
         var cores = a.Cores.Count == b.Cores.Count ? b.Cores.Select((c, i) => L(a.Cores[i], c, k)).ToList() : b.Cores;
-        var net = a.Net != null && b.Net != null ? b.Net with { DownFill = L(a.Net.DownFill, b.Net.DownFill, k), UpFill = L(a.Net.UpFill, b.Net.UpFill, k) } : b.Net;
+        var net = a.Net != null && b.Net != null ? b.Net with { DownFill = F(a.Net.DownFill, b.Net.DownFill, k), UpFill = F(a.Net.UpFill, b.Net.UpFill, k) } : b.Net;
         return new Readout
         {
             Alarm = b.Alarm, NeedsAdmin = b.NeedsAdmin, NeedsDriver = b.NeedsDriver,
             Cpu = H(a.Cpu, b.Cpu, k), Gpu = H(a.Gpu, b.Gpu, k), CpuName = b.CpuName, GpuName = b.GpuName,
             CpuRows = Rows(a.CpuRows, b.CpuRows, k), Cores = cores, GpuRows = Rows(a.GpuRows, b.GpuRows, k),
             Gpu2Name = b.Gpu2Name, Gpu2Rows = Rows(a.Gpu2Rows, b.Gpu2Rows, k), IgpuName = b.IgpuName, IgpuRows = Rows(a.IgpuRows, b.IgpuRows, k),
-            Fans = fans, AllFans = b.AllFans.Select(f => a.AllFans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = L(o.Fill, f.Fill, k) } : f).ToList(), Ram = a.Ram != null && b.Ram != null ? b.Ram with { Fill = L(a.Ram.Fill, b.Ram.Fill, k) } : b.Ram, RamTotal = b.RamTotal,
+            Fans = fans, AllFans = b.AllFans.Select(f => a.AllFans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = F(o.Fill, f.Fill, k) } : f).ToList(), Ram = a.Ram != null && b.Ram != null ? b.Ram with { Fill = F(a.Ram.Fill, b.Ram.Fill, k) } : b.Ram, RamTotal = b.RamTotal,
             Drives = drives, Net = net, Board = Rows(a.Board, b.Board, k), Found = b.Found, Limited = b.Limited, Source = b.Source,
         };
     }

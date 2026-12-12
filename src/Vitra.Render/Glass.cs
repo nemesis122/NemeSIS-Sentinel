@@ -193,6 +193,18 @@ public sealed class Glass
         using var hl = Line(new SKColor(255, 255, 255, 170), 1); c.DrawPath(top, hl);
     }
 
+    /// <summary>Smart effects (slosh, splash, aurora rim, pulse, ink, freeze, boil over) for the other glass shapes,
+    /// the same way the cylinder has them. clip = the liquid area, for the effects inside the liquid.</summary>
+    private void SmartShape(float x, float top, float w, float bot, float lvl, float pct, SKColor col, SKPath clip)
+    {
+        if (Smart is not { } sc || !Animate || !sc.S.SmartEffects || pct <= 0.02f) return;
+        float t = T; var st = SmartFx.Track(sc.Key, t, pct, sc.Temp, sc.Load, sc.S); var kind = SmartFx.Active(st, t, sc.S);
+        var geo = new SmartFx.Glass(new SKRect(x + 2, top, x + w - 2, bot), lvl, new[] { (x + 3, x + w - 3) }, Math.Max(1, w / 50f), col);
+        int seed = sc.Key.Length * 13;
+        if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Ink or SmartFx.Kind.Freeze or SmartFx.Kind.Boil) { c.Save(); c.ClipPath(clip, antialias: true); SmartFx.Inside(c, geo, st, kind, t, sc.Load, sc.Temp, sc.S, seed); c.Restore(); }
+        SmartFx.Outside(c, geo, st, kind, t, sc.S, seed);
+    }
+
     public void Capsule(float x, float y, float w, float h, float pct, SKColor col, LiquidEffect fx, int seed = 5)
     {
         float r = w / 2, lvl = y + h - (h - 6) * pct;
@@ -205,6 +217,7 @@ public sealed class Glass
         Surface(x, lvl, w, col, fx);
         Effect(fx, x + 3, lvl, w - 6, y + h - lvl, col, x + r, seed);
         c.Restore();
+        using (var cp = new SKPath()) { cp.AddRoundRect(new SKRoundRect(new SKRect(x + 3, y + 3, x + w - 3, y + h - 3), r - 3, r - 3)); SmartShape(x, y + r * .5f, w, y + h - 3, lvl, pct, col, cp); }
         Highlight(x + w * 0.18f, y + r * 0.6f, Math.Max(2, w * 0.09f), h - r * 1.2f);
     }
 
@@ -223,6 +236,7 @@ public sealed class Glass
         Surface(x, lvl, w, col, fx);
         Effect(fx, x + 2, lvl, w - 4, y + h - lvl, col, x + r, seed);
         c.Restore();
+        SmartShape(x, y + 4, w, y + h - 3, lvl, pct, col, clip);
         Highlight(x + w * 0.2f, y + 6, Math.Max(2, w * 0.09f), h - r - 10);
     }
 
@@ -314,6 +328,7 @@ public sealed class Glass
         using (var el = Line(Shade(col, 0.65f), 2.5f)) c.DrawPath(edge, el);
         if (effect) Effect(fx, x, lvl, w, bot - lvl, col, x + w / 2);
         c.Restore();
+        SmartShape(x, top, w, bot, lvl, pct, col, path);
         using (var l = Line(new SKColor(255, 255, 255, 87), 1.3f)) c.DrawPath(path, l);
     }
 

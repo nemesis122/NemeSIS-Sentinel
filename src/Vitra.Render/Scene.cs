@@ -454,7 +454,7 @@ public sealed class Scene
             case "header": HeaderBlock(b, clock); break;
             case "admin": AdminBlock(b); break;
             case "logo": LogoBlock(b, clock); break;
-            case "hero": { var keep = r; if (HeroReadout != null) r = HeroReadout; try { HeroBlock(b); } finally { r = keep; } break; }
+            case "hero": { var keep = r; if (HeroReadout != null) r = HeroReadout; try { bool ox = vertical && OrbitExtras.Has(design.Id); float ot = g.Animate ? g.T : 1.3f; if (ox) OrbitExtras.Draw(C, design.Id, b, r, set, g.Animate, ot, false); HeroBlock(b); if (ox) OrbitExtras.Draw(C, design.Id, b, r, set, g.Animate, ot, true); } finally { r = keep; } break; }
             case "hero3d": { var keep = r; if (HeroReadout != null) r = HeroReadout; try { PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity); DrawBigHero(LumenOn ? new SKRect(b.Left + 6, b.Top + 6, b.Right - 6, b.Bottom - 6) : new SKRect(b.Left + 2, b.Top + 2, b.Right - 2, b.Bottom - 2), 11.2f); } finally { r = keep; } break; }
             case "notice": NoticeBlock(b); break;
             case "cpu": CpuBlock(b, true); break;

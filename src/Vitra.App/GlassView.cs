@@ -58,7 +58,7 @@ public sealed class GlassView : Control
     {
         this.settings = settings;
         // fallback only: the frames normally come from the display's own refresh (see Tick)
-        frames = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => { if (!Resting && IsEffectivelyVisible) InvalidateVisual(); });
+        frames = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => { if (!Resting && IsEffectivelyVisible) InvalidateVisual(); });
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Arrow);
         ToolTip.SetTip(this, null);
@@ -94,8 +94,11 @@ public sealed class GlassView : Control
 
     // Steady frames: drawn on the display's refresh (vsync), about 30 per second with even spacing. A plain timer
     // fires every 31 or 47 ms on Windows (15.6 ms ticks), which made the animations stutter.
+    // 60 frames a second when the design draws fast enough (on a 60 Hz screen every refresh gets a new picture, so
+    // nothing jitters); designs that take longer than about 11 ms per picture fall back to an even 30.
     private bool animating; private double lastFrame = -1;
-    private const double FrameTime = 1.0 / 30 - .004;
+    internal static double DrawMs = 8; // smoothed time of one picture, written on the render thread
+    private static double FrameTime => Volatile.Read(ref DrawMs) < 11 ? 1.0 / 60 - .004 : 1.0 / 30 - .004;
     private void Animate(bool on)
     {
         if (on == animating) return;
@@ -123,7 +126,7 @@ public sealed class GlassView : Control
     {
         if (readout == null || from == null || !settings.Animation || Resting) return readout;
         double k = Math.Clamp((clock.Elapsed.TotalSeconds - changedAt) / BlendTime, 0, 1);
-        return k >= 1 ? readout : ReadoutBlend.Blend(from, readout, k * k * (3 - 2 * k));
+        return k >= 1 ? readout : ReadoutBlend.Blend(from, readout, settings.FxHeroMotion ? ReadoutBlend.Spring(k) : k * k * (3 - 2 * k));
     }
 
     public void Update(Readout r)
@@ -185,6 +188,7 @@ public sealed class GlassView : Control
             SKCanvas canvas = api.SkCanvas;
             canvas.Save();
             Monitor.Enter(Scene.Gate);
+            long t0 = Stopwatch.GetTimestamp();
             try
             {
                 bool blend = oldS != null && oldR != null && fade < 1;
@@ -201,7 +205,12 @@ public sealed class GlassView : Control
                 finally { if (blend) canvas.Restore(); }
             }
             catch (Exception e) { Platform.Log(e, "draw"); }
-            finally { Monitor.Exit(Scene.Gate); canvas.Restore(); }
+            finally
+            {
+                double ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                Volatile.Write(ref DrawMs, Volatile.Read(ref DrawMs) * .9 + Math.Min(ms, 60) * .1);
+                Monitor.Exit(Scene.Gate); canvas.Restore();
+            }
         }
     }
 }

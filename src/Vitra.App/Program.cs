@@ -12,6 +12,8 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // fewer long garbage-collection pauses while the sidebar animates (those showed as a short jerk)
+        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         using var mutex = new Mutex(true, "Local\\NemeSIS.Sentinel", out bool first);
         if (!first && args.Contains("--elevated"))
         {

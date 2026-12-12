@@ -6,7 +6,7 @@ namespace Vitra.Render;
 internal static partial class Lux
 {
     /// <summary>The luxury designs with liquid. Their lower part is the glass one, like the other liquid designs.</summary>
-    public static bool IsLiquid(string hero) => hero is "x-orb" or "x-gyroliquid" or "x-decanter" or "x-reactor";
+    public static bool IsLiquid(string hero) => hero is "x-orb" or "x-gyroliquid" or "x-decanter" or "x-reactor" || Drafts.Is(hero);
     static float Lvl(Side s) => .16f + .72f * (s.HasTemp ? Math.Clamp((s.TempF - 20) / 80f, 0, 1) : Math.Clamp(s.TempF / 100f, 0, 1));
     /// <summary>Liquid inside a shape: two calm wave layers, a depth gradient and rising bubbles.</summary>
     static void Liquid(SKCanvas c, SKPath shape, SKRect b, float f, SKColor tc, int seed, float wave = 2f, int bubbles = 9)

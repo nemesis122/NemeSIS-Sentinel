@@ -496,6 +496,7 @@ public sealed class SettingsWindow : Window
     private static readonly (string Icon, string Colour, string Title, string Hint, Func<VitraSettings, bool> Get, Action<VitraSettings, bool> Set)[] EventEffects =
     {
         ("∿", "#78C8FF", "Slosh", "the liquid swings and splashes when a value jumps", x => x.FxSlosh && x.SmartPhysics, (x, v) => { x.FxSlosh = v; x.SmartPhysics = v; }),
+        ("⁂", "#9AE0FF", "Splash", "a value jump throws a crown of liquid and droplets up out of the glass", x => x.SmartSplash, (x, v) => x.SmartSplash = v),
         ("◉", "#C8AAFF", "Light pulse", "a load spike: a ring of light runs up the liquid", x => x.SmartPulse, (x, v) => x.SmartPulse = v),
         ("●", "#3C64FF", "Ink", "the temperature changes by 5 °C or more: the new colour spreads like ink", x => x.SmartInk, (x, v) => x.SmartInk = v),
         ("❆", "#DCF0FF", "Freeze", "below 32 °C the liquid slowly freezes over", x => x.SmartFreeze, (x, v) => x.SmartFreeze = v),
@@ -506,7 +507,7 @@ public sealed class SettingsWindow : Window
     private static readonly (string Label, string[] On)[] AnimPresets =
     {
         ("Quiet", Array.Empty<string>()),
-        ("Normal", new[] { "Steam", "Frost", "Bubbles by load", "3D motion", "Comets", "Soft glow", "Slosh", "Boil over", "Fill at start" }),
+        ("Normal", new[] { "Steam", "Frost", "Bubbles by load", "3D motion", "Comets", "Soft glow", "Slosh", "Splash", "Boil over", "Fill at start" }),
         ("Everything", TempEffects.Concat(EventEffects).Select(e => e.Title).ToArray()),
     };
 

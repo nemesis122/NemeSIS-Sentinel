@@ -144,6 +144,7 @@ public static class SmartFx
     public static void Outside(SKCanvas c, Glass g, SmartState st, Kind k, float t, VitraSettings s, int seed)
     {
         float u = g.U;
+        if (k == Kind.Slosh && s.SmartSplash) Splash(c, g, st, t, seed);
         if (k == Kind.Slosh)
         {
             float since = t - st.JumpT, A = 7 * u * MathF.Exp(-since * 2.2f);
@@ -205,6 +206,32 @@ public static class SmartFx
                             float q = (t * .5f + i / 7f + seed * .1f) % 1f, x = (side < 0 ? L - u : R + u) + side * 2 * u * q, y = top + (g.Rect.Bottom - top) * q;
                             fp.Color = new SKColor(255, 248, 232, (byte)(220 * (1 - q * .6f))); c.DrawCircle(x, y, u * (1.6f + 1.2f * H(i + seed)), fp);
                         }
+            }
+        }
+    }
+
+    /// <summary>Splash: right after a jump a crown of liquid rises from the surface and droplets fly up and fall back.</summary>
+    private static void Splash(SKCanvas c, Glass g, SmartState st, float t, int seed)
+    {
+        float u = g.U, since = t - st.JumpT; if (since < 0 || since > 1.1f) return;
+        var light = Palette.Mix(g.Colour, SKColors.White, .3);
+        foreach (var (L, R) in g.Runs)
+        {
+            float w = R - L, cx = (L + R) / 2, crown = MathF.Sin(Clamp01(since / .4f) * MathF.PI) * Clamp01((.6f - since) / .2f);
+            if (crown > 0)
+            {
+                using var cp = new SKPath(); cp.MoveTo(L + w * .06f, g.Surface + 2 * u);
+                for (int i = 0; i <= 8; i++) { float x = L + w * (.06f + .88f * i / 8f), peak = (i % 2 == 0 ? 2 : 9) * u * (1 - MathF.Abs(i - 4) / 5f); cp.LineTo(x, g.Surface - crown * peak); }
+                cp.LineTo(R - w * .06f, g.Surface + 2 * u); cp.Close();
+                using var fp = new SKPaint { IsAntialias = true, Color = light.WithAlpha(225) }; c.DrawPath(cp, fp);
+            }
+            using var dp = new SKPaint { IsAntialias = true };
+            for (int i = 0; i < 14; i++)
+            {
+                float vx = (H(i + seed * 3) - .5f) * w * 1.6f, vy = -(30 + 26 * H(i * 5 + seed)) * u, x = cx + vx * since, y = g.Surface + vy * since + 95 * u * since * since;
+                if (y > g.Surface + u) continue;
+                float rr = u * (1.1f + 1.3f * H(i + 11));
+                using (var sh = SKShader.CreateRadialGradient(new SKPoint(x - rr * .3f, y - rr * .3f), rr * 1.3f, new[] { new SKColor(255, 255, 255, 240), light.WithAlpha(220) }, null, SKShaderTileMode.Clamp)) { dp.Shader = sh; c.DrawCircle(x, y, rr, dp); }
             }
         }
     }

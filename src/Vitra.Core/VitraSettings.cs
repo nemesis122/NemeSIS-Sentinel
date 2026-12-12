@@ -71,6 +71,8 @@ public sealed class VitraSettings
     public bool SmartPhysics { get; set; } = true;
     public bool SmartPulse { get; set; } = true;
     public bool SmartInk { get; set; } = true;
+    /// <summary>Splash: a value jump throws a crown of liquid and droplets up out of the glass.</summary>
+    public bool SmartSplash { get; set; } = true;
     public bool SmartFreeze { get; set; } = true;
     public bool SmartBoilOver { get; set; } = true;
     public bool SmartBootFill { get; set; } = true;

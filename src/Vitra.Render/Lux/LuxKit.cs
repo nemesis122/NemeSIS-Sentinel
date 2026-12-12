@@ -11,7 +11,7 @@ internal static partial class Lux
         /// <summary>The value for wheels with digits: it rests on the number that is shown and only rolls on the way to a new one.</summary>
         public float Wheel { get { float e = TempF - Shown; return Shown + MathF.Sign(e) * MathF.Max(0, MathF.Abs(e) - .5f); } }
     }
-    public static readonly string[] Ids = { "x-chrono", "x-hifi", "x-cockpit", "x-knobs", "x-monolith", "x-deco", "x-gems", "x-turbine", "x-tower", "x-counter", "x-sphere", "x-gyro", "x-tourbillon", "x-vault", "x-bullion", "x-rose", "x-piston", "x-crystal", "x-katana", "x-lens", "x-brakes", "x-speaker", "x-turntable", "x-splitflap", "x-coins", "x-cradle", "x-forge", "x-exhaust", "x-die", "x-astrolabe", "x-honeycomb", "x-throttle", "x-orb", "x-gyroliquid", "x-decanter", "x-reactor" };
+    public static readonly string[] Ids = { "x-chrono", "x-hifi", "x-cockpit", "x-knobs", "x-monolith", "x-deco", "x-gems", "x-turbine", "x-tower", "x-counter", "x-sphere", "x-gyro", "x-tourbillon", "x-vault", "x-bullion", "x-rose", "x-piston", "x-crystal", "x-katana", "x-lens", "x-brakes", "x-speaker", "x-turntable", "x-splitflap", "x-coins", "x-cradle", "x-forge", "x-exhaust", "x-die", "x-astrolabe", "x-honeycomb", "x-throttle", "x-orb", "x-gyroliquid", "x-decanter", "x-reactor", "x-d-ferro", "x-d-coolant", "x-d-metal", "x-d-plasma", "x-d-hourglass", "x-d-waterfall", "x-d-gyrotank", "x-d-obsidian", "x-d-lspheres", "x-d-auroratank", "x-d-knobcounter", "x-d-pendulum", "x-d-armillary", "x-d-cube", "x-d-boiler", "x-d-drop", "x-d-floatmono", "x-d-manometer", "x-d-nixie", "x-d-thermo", "x-d-pilot", "x-d-tape", "x-d-compass", "x-d-waterland", "x-d-medal" };
     /// <summary>Designs that bring their own plate with the label and the name engraved on it.</summary>
     public static bool OwnPlate(int id) => id == 9;
     /// <summary>Tm drives the motion of the parts, Tq the particles, comets and the 3D sway.</summary>
@@ -314,15 +314,60 @@ internal static partial class Lux
     }
 
     /// <summary>Draws design id for the given parts (processor, graphics card) into area. Each part has a cell 177 wide.</summary>
+    // the comet with a chrome moon from Chrome Spheres, for the round designs where it fits
+    static readonly int[] CometIds = { 3, 6, 7, 11, 12, 20, 21, 29, 32, 33, 35, 36 + 6, 36 + 8, 36 + 10, 36 + 12, 36 + 15, 36 + 16, 36 + 17, 36 + 20, 36 + 22, 36 + 24 };
+    static float CometY(int id) => id switch { 36 + 20 => 172, 3 => 192, 7 => 188, 12 => 190, 15 => 190, 20 => 186, 21 => 190, 6 => 196, 11 => 184, 29 => 190, 32 => 180, 33 => 184, 35 => 186, _ => 182 };
+    static void CometRing(SKCanvas c, float x, float cy, int i, SKColor tc, bool front, float rx = 74, float ry = 24)
+    {
+        if (!Orbits) return;
+        float hd = -Tq * 95 + i * 90, ma = Tq * 70 + i * 200, mr = 22; bool mfront = Sin(ma) > 0; float mx = x + rx * Cos(ma), my = cy + ry * Sin(ma);
+        c.Save(); c.RotateDegrees(mr, x, cy); Orbit(c, x, cy, rx, ry, 0, Mix(tc, White, .5f), front, hd);
+        if (front && mfront) { c.DrawCircle(mx + 1, my + 2, 6, Soft(A(Black, .6f), 2)); ChromeBall(c, mx, my, 6.5f, tc); }
+        else if (!front && !mfront) ChromeBall(c, mx, my, 5.5f, tc);
+        c.Restore();
+    }
+    /// <summary>The comet with the chrome moon for designs drawn outside Luxury 3D: the back half before the design,
+    /// the front half after it. t is the design clock.</summary>
+    public static void Comet(SKCanvas c, float x, float cy, float rx, float ry, int i, SKColor tc, bool front, float t)
+    {
+        float keepT = Tq; bool keepO = Orbits; Tq = t; Orbits = true;
+        try { CometRing(c, x, cy, i, tc, front, rx, ry); } finally { Tq = keepT; Orbits = keepO; }
+    }
+    /// <summary>The floating pad of Chrome Spheres: a chrome disc with a glowing ring, a soft beam up to the object
+    /// and light motes rising in it. py = the top of the disc, top = where the beam ends.</summary>
+    public static void HoverPad(SKCanvas c, float cx, float py, float top, SKColor tc, float t, bool motes, float sc = 1)
+    {
+        c.Save(); c.Translate(cx, py); c.Scale(sc); c.Translate(-cx, -py); top = py + (top - py) / sc;
+        using (var body = new SKPath()) { body.AddRect(new SKRect(cx - 50, py, cx + 50, py + 12)); body.AddOval(new SKRect(cx - 50, py + 1, cx + 50, py + 23)); c.DrawOval(new SKRect(cx - 56, py + 8, cx + 56, py + 30), Soft(A(Black, .9f), 5)); c.DrawPath(body, FillS(LG(cx - 50, 0, cx + 50, 0, 0xFF08090A, 0xFF565C64, 0xFF16181B, 0xFF4A4F57, 0xFF050506))); }
+        c.DrawOval(new SKRect(cx - 50, py - 11, cx + 50, py + 11), FillS(LG(0, py - 11, 0, py + 11, 0xFF34373E, 0xFF101114)));
+        c.DrawOval(new SKRect(cx - 50, py - 11, cx + 50, py + 11), Str(A(White, .3f), .7f));
+        c.DrawOval(new SKRect(cx - 37, py - 8, cx + 37, py + 8), SoftStr(A(tc, .9f), 4, 4)); c.DrawOval(new SKRect(cx - 37, py - 8, cx + 37, py + 8), Str(Mix(tc, White, .5f), 1.5f));
+        c.DrawOval(new SKRect(cx - 24, py - 5, cx + 24, py + 5), Soft(A(Black, .75f), 3));
+        if (top < py - 4) using (var cone = Poly(Pt(cx - 37, py), Pt(cx + 37, py), Pt(cx + 26, top), Pt(cx - 26, top))) c.DrawPath(cone, new SKPaint { Shader = LGc(0, py, 0, top, A(tc, .30f), A(tc, .02f)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        for (int k = 0; k < 10 && motes && top < py - 4; k++)
+        {
+            float pp = (t * (.5f + .3f * Hash(k + 3)) + Hash(k + 20)) % 1, ex = cx + (Hash(k + 70) - .5f) * 62 * (1 - .35f * pp), ey = py - pp * (py - top), al = MathF.Sin(PI * pp) * .9f;
+            c.DrawCircle(ex, ey, 2.4f, Soft(A(tc, al), 2, true)); c.DrawCircle(ex, ey, .8f, Fill(A(Mix(tc, White, .7f), al)));
+        }
+        c.Restore();
+    }
+    // drafts that float and get the pad under them: Compass
+    static float PadY(int id) => id switch { 36 + 22 => 256, _ => -1 };
     public static void Draw(SKCanvas c, int id, Side[] sd, SKRect area)
     {
         int n = sd.Length; var cx = new float[n]; for (int i = 0; i < n; i++) cx[i] = 101.5f + 177 * i;
         if (id == 2) { c.Save(); c.ClipRoundRect(new SKRoundRect(area, 10), antialias: true); c.DrawRect(area, FillS(Carbon())); c.DrawRect(area, FillS(LG(area.Left, area.Top, area.Right, area.Bottom, 0x00FFFFFF, 0x16FFFFFF, 0x00FFFFFF, 0x0CFFFFFF, 0x00FFFFFF))); c.DrawRect(area, FillS(RGc(area.MidX, area.MidY, 260, A(Black, 0), A(Black, .55f)))); c.Restore(); }
         if (id == 5) { c.Save(); c.ClipRoundRect(new SKRoundRect(area, 10), antialias: true); Marble(c, area, 7); c.Restore(); }
         if (id == 1) HiFi(c, sd, cx);
+        if (id >= 36 && Drafts.Full(id - 36)) { Drafts.DrawFull(c, id - 36, sd, area, Tm); return; }
         for (int i = 0; i < n; i++)
         {
             var s = sd[i]; float x = cx[i]; var tc = s.Tc; float bob = Tilt3D ? 3.5f * MathF.Sin(Tq * 2 + i * 1.4f) : 0, hot = Hot(s);
+            if (PadY(id) > 0) HoverPad(c, x, PadY(id), PadY(id) - 26, tc, Tq, Sparks, .82f);
+            bool comet = Array.IndexOf(CometIds, id) >= 0; if (comet) CometRing(c, x, CometY(id), i, tc, false, id == 36 + 20 ? 90 : 74, id == 36 + 20 ? 26 : 24);
+            // a value jump gives the object a short jolt: it stretches up, squashes and settles with the value
+            float jolt = Motion ? Math.Clamp(s.Vel / 260f, -1, 1) : 0;
+            c.Save(); if (MathF.Abs(jolt) > .01f) { c.Translate(x, 262); c.Scale(1 - .025f * jolt, 1 + .045f * jolt); c.Translate(-x, -262); }
             switch (id)
             {
                 case 0: { float rot = -14 + 6 * MathF.Sin(Tq * 1.1f + i), hd = Tq * 115 + i * 150; Orbit(c, x, 200, 84, 44, rot, tc, false, hd); c.Save(); c.Translate(0, bob); Tilt(c, x, 196, 18 * MathF.Sin(Tq * 1.4f + i * 1.7f), 12 * MathF.Cos(Tq * 1.1f + i)); Chrono(c, s, x); c.Restore(); Orbit(c, x, 200, 84, 44, rot, tc, true, hd); break; }
@@ -355,7 +400,10 @@ internal static partial class Lux
                 case 33: { c.Save(); c.Translate(0, -6); Tilt(c, x, 190, 12 * MathF.Cos(Tq * 1.0f + i * 2), 8 * MathF.Sin(Tq * 1.0f + i * 2)); GyroLiquid(c, s, x, i); c.Restore(); break; }
                 case 34: Decanter(c, s, x, i); break; case 35: Reactor(c, s, x, i); break;
                 case 28: Die(c, s, x); break; case 29: Astrolabe(c, s, x); break; case 30: Honeycomb(c, s, x); break; case 31: Throttle(c, s, x, i); break;
+                default: if (id >= 36) { c.Save(); c.Translate(0, bob * .6f); Tilt(c, x, 196, 10 * MathF.Sin(Tq * 1.2f + i * 2), 6 * MathF.Cos(Tq * 1.0f + i)); Drafts.Draw(c, id - 36, sd, i, Tm); c.Restore(); Rise(c, x, 240, 100, 130, Mix(tc, White, .6f), 12, .35f + .6f * hot, 201 + i); } break;
             }
+            c.Restore();
+            if (comet) CometRing(c, x, CometY(id), i, tc, true, id == 36 + 20 ? 90 : 74, id == 36 + 20 ? 26 : 24);
         }
         if (!OwnPlate(id)) Labels(c, sd, cx);
     }
