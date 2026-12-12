@@ -32,7 +32,8 @@ internal sealed class HeroMotion
     /// <summary>Heroes that need the live colour of their liquid.</summary>
     public static readonly HashSet<string> Colours = new() { "utube" };
     /// <summary>Heroes whose liquid surfaces get a live wave cap.</summary>
-    public static readonly HashSet<string> Waves = new() { "res", "ramliquid", "chiller", "cyhorizontal", "measure", "blocks", "distro", "doublewall" };
+    public static readonly HashSet<string> Waves = new() { "res", "ramliquid", "chiller", "cyhorizontal", "measure", "blocks", "distro", "doublewall",
+        "cycaged", "cystacked", "cyfloatgauge", "cyetched", "cyfluted", "cynested", "cydrum", "ice", "hexprism", "jars", "bottle", "capsulepro", "liquidlight", "drip", "coolingtower", "flask" };
 
     private SKPoint P(float ux, float uy) => new(ox + (ux - Ax) / Su * s, oy + (uy - Ay) / Su * s);
     private float U(float v) => v / Su * s;
@@ -646,14 +647,15 @@ internal sealed class HeroMotion
     }
     private static void WaveRun(SKCanvas c, SKImage strip, SKRect src, SKRect dst, float surfY, float rl, float rr, float s, float time, float amount, SKPaint lp, int seed)
     {
-        float amp = Math.Min((2.2f + 1.6f * amount) * s, (rr - rl) * .08f), depth = 6 * s, inset = (rr - rl) * .03f;
-        float slosh = MathF.Sin(time * 1.9f + seed * .8f);
+        // living waves: calm at idle, higher and faster with the load
+        float amp = Math.Min((1.2f + 3.4f * amount) * s, (rr - rl) * .1f), depth = 6 * s, inset = (rr - rl) * .03f, sp = 1 + 1.2f * amount;
+        float slosh = MathF.Sin(time * 1.9f * sp + seed * .8f) * (.6f + .8f * amount);
         using var path = new SKPath(); using var top = new SKPath();
         float x0 = rl + inset, x1 = rr - inset, cx = (rl + rr) / 2;
         for (float x = x0; x <= x1 + .01f; x += Math.Max(1, s))
         {
             float u = (x - rl) / s;
-            float y = surfY + amp * (MathF.Sin(u * .14f + time * 3.6f + seed) * .7f + .3f * MathF.Sin(u * .33f - time * 4.6f)) + (x - cx) / (x1 - x0) * amp * 2.2f * slosh;
+            float y = surfY + amp * (MathF.Sin(u * .14f + time * 3.6f * sp + seed) * .7f + .3f * MathF.Sin(u * .33f - time * 4.6f * sp)) + (x - cx) / (x1 - x0) * amp * 2.2f * slosh;
             if (x == x0) { path.MoveTo(x, y); top.MoveTo(x, y); } else { path.LineTo(x, y); top.LineTo(x, y); }
         }
         path.LineTo(x1, surfY + amp + depth); path.LineTo(x0, surfY + amp + depth); path.Close();
@@ -662,5 +664,10 @@ internal sealed class HeroMotion
         c.Restore();
         using var hl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1, .9f * s), Color = new SKColor(255, 255, 255, 170) };
         c.DrawPath(top, hl);
+        // a drop of light riding the crest
+        float gu = (time * (.18f + .25f * amount) + seed * .07f) % 1, gx = x0 + (x1 - x0) * gu, gv = (gx - rl) / s;
+        float gy = surfY + amp * (MathF.Sin(gv * .14f + time * 3.6f * sp + seed) * .7f + .3f * MathF.Sin(gv * .33f - time * 4.6f * sp)) + (gx - cx) / (x1 - x0) * amp * 2.2f * slosh;
+        using var gl = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, (byte)(200 * MathF.Sin(gu * MathF.PI))), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2 * s) };
+        c.DrawOval(gx, gy, 5 * s, 1.8f * s, gl);
     }
 }

@@ -355,6 +355,8 @@ internal static partial class Lux
     static float PadY(int id) => id switch { 36 + 22 => 256, _ => -1 };
     // liquid-metal plates under the Luxury pieces that stand on the floor: y, width
     static (float Y, float Rx) LuxPlate(int id) => id switch { 34 => (265, 58), 17 => (262, 70), _ => (-1, 0) };
+    /// <summary>The load and value speed of the part being drawn, for the living waves.</summary>
+    internal static float WaveL = .3f, WaveV;
     public static void Draw(SKCanvas c, int id, Side[] sd, SKRect area)
     {
         int n = sd.Length; var cx = new float[n]; for (int i = 0; i < n; i++) cx[i] = 101.5f + 177 * i;
@@ -365,6 +367,7 @@ internal static partial class Lux
         if (id >= 36 && Drafts.Full(id - 36)) { Drafts.DrawFull(c, id - 36, sd, area, Tm); return; }
         for (int i = 0; i < n; i++)
         {
+            WaveL = sd[i].HasLoad ? sd[i].Load / 100f : .3f; WaveV = sd[i].Vel;
             var s = sd[i]; float x = cx[i]; var tc = s.Tc; float bob = Tilt3D ? 3.5f * MathF.Sin(Tq * 2 + i * 1.4f) : 0, hot = Hot(s);
             if (PadY(id) > 0) HoverPad(c, x, PadY(id), PadY(id) - 26, tc, Tq, Sparks, .82f);
             if (LuxPlate(id).Y > 0) OrbitExtras.FloorPlate(c, x, LuxPlate(id).Y, LuxPlate(id).Rx, Tm);

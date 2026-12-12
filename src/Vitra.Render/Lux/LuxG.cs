@@ -13,7 +13,9 @@ internal static partial class Lux
     {
         c.Save(); c.ClipPath(shape, antialias: true);
         float y0 = b.Bottom - f * b.Height;
-        float Y(float x, float ph) => y0 + wave * MathF.Sin(x * .085f + Tm * 1.9f + seed + ph) + wave * .5f * MathF.Sin(x * .16f - Tm * 1.3f + ph * 2);
+        // living waves: calmer at idle, higher and faster with the load, a slosh when the value moves fast
+        float wl = Motion ? .45f + 1.5f * WaveL : 1, sp = Motion ? 1 + 1.2f * WaveL : 1, tilt = Motion ? Math.Clamp(WaveV / 40f, -1, 1) * 7 * MathF.Sin(Tm * 6) : 0; wave *= wl;
+        float Y(float x, float ph) => y0 + wave * MathF.Sin(x * .085f + Tm * 1.9f * sp + seed + ph) + wave * .5f * MathF.Sin(x * .16f - Tm * 1.3f * sp + ph * 2) + (x - b.MidX) / Math.Max(1, b.Width) * tilt;
         using (var back = new SKPath()) { back.MoveTo(b.Left - 2, b.Bottom + 2); for (float x = b.Left - 2; x <= b.Right + 2; x += 2) back.LineTo(x, Y(x, 2.1f) - 2.2f); back.LineTo(b.Right + 2, b.Bottom + 2); back.Close(); c.DrawPath(back, Fill(A(Mix(tc, White, .45f), .55f))); }
         using var p = new SKPath(); using var top = new SKPath(); p.MoveTo(b.Left - 2, b.Bottom + 2); bool first = true;
         for (float x = b.Left - 2; x <= b.Right + 2; x += 2) { float y = Y(x, 0); p.LineTo(x, y); if (first) { top.MoveTo(x, y); first = false; } else top.LineTo(x, y); }
@@ -21,6 +23,7 @@ internal static partial class Lux
         c.DrawPath(p, FillS(LGc(0, y0, 0, b.Bottom, A(Mix(tc, White, .18f), .95f), A(tc, .93f), A(Mix(tc, Black, .6f), .97f))));
         c.DrawOval(new SKRect(b.MidX - b.Width * .42f, b.Bottom - b.Height * .30f, b.MidX + b.Width * .42f, b.Bottom + b.Height * .12f), Soft(A(Mix(tc, White, .55f), .42f), 7, true));
         c.DrawPath(top, Str(A(White, .75f), .9f));
+        if (Motion) { float gu = (Tm * (.16f + .22f * WaveL) + seed * .13f) % 1, gx = b.Left + b.Width * gu; c.DrawOval(new SKRect(gx - 5, Y(gx, 0) - 1.8f, gx + 5, Y(gx, 0) + 1.8f), Soft(A(White, .8f * MathF.Sin(gu * PI)), 2, true)); }
         for (int k = 0; k < bubbles; k++)
         {
             float pp = (Tm * (.22f + .2f * Hash(k + seed)) + Hash(k + seed + 20)) % 1, x = b.Left + 5 + Hash(k + seed + 70) * (b.Width - 10) + 2 * MathF.Sin(Tm * 1.6f + k), y = b.Bottom - 3 - pp * (b.Bottom - y0 - 6), a = MathF.Sin(PI * pp) * .75f, r = 1 + 1.5f * Hash(k + seed + 40);

@@ -56,7 +56,9 @@ public static class Fx
             float u = (t * (.22f + Glass.Rnd(i + seed) * .12f) + Glass.Rnd(i * 3 + seed)) % 1f;
             float x = r.MidX + (Glass.Rnd(i * 7 + seed) - .5f) * rw * .6f + MathF.Sin(t * 1.3f + i * 2.1f) * rw * .12f * u;
             float y = surface - 4 - u * rise, rad = rw * (.12f + .32f * u);
-            p.Color = new SKColor(235, 242, 250, (byte)(150 * k * MathF.Sin(MathF.PI * u)));
+            // fades out just above the glass, so it never covers the CPU / GPU heading
+            float keep = Math.Clamp((y - (r.Top - 8)) / 26f, 0, 1);
+            p.Color = new SKColor(235, 242, 250, (byte)(150 * k * MathF.Sin(MathF.PI * u) * keep));
             c.DrawOval(x, y, rad, rad * .8f, p);
         }
         // heat shimmer: a faint warm haze over the surface

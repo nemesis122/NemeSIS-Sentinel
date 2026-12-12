@@ -179,19 +179,30 @@ public sealed class Glass
     /// <summary>Hero motion: a sloshing wave crest on a liquid surface.</summary>
     private void SurfaceWave(float cx, float x0, float x1, float lvl, float amp, float depth, SKColor col, float t)
     {
-        float slosh = MathF.Sin(t * 1.9f), w = x1 - x0; amp *= 0.7f + 0.5f * MathF.Abs(slosh);
+        // living waves: calm at idle, higher and faster with the load, one big slosh when the value jumps
+        float L = Smart is { } sm0 ? (float)Math.Clamp(sm0.Load, 0, 1) : .3f, sp = 1 + 1.3f * L, kick = 0;
+        string wk = Smart?.Key ?? $"{cx:0}";
+        if (waveState.TryGetValue(wk, out var ws)) { if (MathF.Abs(lvl - ws.Lvl) > 3 && t - ws.T0 > .8f) ws = (lvl, t, MathF.Sign(lvl - ws.Lvl)); else ws = (lvl, ws.T0, ws.Dir); }
+        else ws = (lvl, -9, 0);
+        waveState[wk] = ws; float since = t - ws.T0; if (since >= 0 && since < 2.4f) kick = MathF.Exp(-since * 2.1f) * MathF.Sin(since * 9) * ws.Dir;
+        float slosh = MathF.Sin(t * 1.9f * sp) * (.6f + .8f * L) + 2.6f * kick, w = x1 - x0; amp *= (0.45f + 1.5f * L) * (0.8f + 0.4f * MathF.Abs(MathF.Sin(t * 1.9f)));
         using var path = new SKPath(); using var top = new SKPath();
         for (float xx = x0; xx <= x1 + 0.01f; xx += 1.5f)
         {
             float u = (xx - x0) / w * 30;
-            float yy = lvl - amp * 0.4f + amp * (0.7f * MathF.Sin(u * 0.55f + t * 3.4f) + 0.3f * MathF.Sin(u * 1.3f - t * 4.5f)) + (xx - cx) / w * amp * 2.2f * slosh;
+            float yy = lvl - amp * 0.4f + amp * (0.7f * MathF.Sin(u * 0.55f + t * 3.4f * sp) + 0.3f * MathF.Sin(u * 1.3f - t * 4.5f * sp)) + (xx - cx) / w * amp * 2.2f * slosh;
             if (xx == x0) { path.MoveTo(xx, yy); top.MoveTo(xx, yy); } else { path.LineTo(xx, yy); top.LineTo(xx, yy); }
         }
         path.LineTo(x1, lvl + depth * 0.5f); path.LineTo(x0, lvl + depth * 0.5f); path.Close();
         using (var sh = SKShader.CreateLinearGradient(new SKPoint(0, lvl - amp * 1.5f), new SKPoint(0, lvl + depth * 0.5f), new[] { Shade(col, 0.45f), Shade(col, 0.45f).WithAlpha(0) }, new[] { 0.55f, 1f }, SKShaderTileMode.Clamp))
         using (var fp = new SKPaint { IsAntialias = true, Shader = sh }) c.DrawPath(path, fp);
         using var hl = Line(new SKColor(255, 255, 255, 170), 1); c.DrawPath(top, hl);
+        // a drop of light riding the crest
+        float gu = (t * (.18f + .25f * L)) % 1, gx = x0 + w * gu, guu = gu * 30;
+        float gy = lvl - amp * 0.4f + amp * (0.7f * MathF.Sin(guu * 0.55f + t * 3.4f * sp) + 0.3f * MathF.Sin(guu * 1.3f - t * 4.5f * sp)) + (gx - cx) / w * amp * 2.2f * slosh;
+        using (var gl = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, (byte)(200 * MathF.Sin(gu * MathF.PI))), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.2f) }) c.DrawOval(gx, gy, 5, 1.8f, gl);
     }
+    private static readonly Dictionary<string, (float Lvl, float T0, float Dir)> waveState = new();
 
     /// <summary>Smart effects (slosh, splash, aurora rim, pulse, ink, freeze, boil over) for the other glass shapes,
     /// the same way the cylinder has them. clip = the liquid area, for the effects inside the liquid.</summary>
@@ -215,6 +226,7 @@ public sealed class Glass
         c.ClipRoundRect(new SKRoundRect(new SKRect(x + 3, y + 3, x + w - 3, y + h - 3), r - 3, r - 3), antialias: true);
         using (var lq = LiquidH(col, x, w)) c.DrawRect(x, lvl, w, h, lq);
         Surface(x, lvl, w, col, fx);
+        if (Motion && Animate && pct > 0.03f) SurfaceWave(x + r, x + 3, x + w - 3, lvl, Math.Max(1.5f, w * 0.035f), 8, col, T);
         Effect(fx, x + 3, lvl, w - 6, y + h - lvl, col, x + r, seed);
         c.Restore();
         using (var cp = new SKPath()) { cp.AddRoundRect(new SKRoundRect(new SKRect(x + 3, y + 3, x + w - 3, y + h - 3), r - 3, r - 3)); SmartShape(x, y + r * .5f, w, y + h - 3, lvl, pct, col, cp); }
@@ -234,6 +246,7 @@ public sealed class Glass
         c.Save(); c.ClipPath(clip, antialias: true);
         using (var lq = LiquidH(col, x, w)) c.DrawRect(x, lvl, w, h, lq);
         Surface(x, lvl, w, col, fx);
+        if (Motion && Animate && pct > 0.03f) SurfaceWave(x + r, x + 2.5f, x + w - 2.5f, lvl, Math.Max(1.5f, w * 0.035f), 8, col, T);
         Effect(fx, x + 2, lvl, w - 4, y + h - lvl, col, x + r, seed);
         c.Restore();
         SmartShape(x, y + 4, w, y + h - 3, lvl, pct, col, clip);
@@ -319,12 +332,13 @@ public sealed class Glass
         float lvl = bot - (bot - top) * Math.Clamp(pct, 0, 1);
         using (var g = GlassBody(x, w)) c.DrawPath(path, g);
         c.Save(); c.ClipPath(path, antialias: true);
+        float vL = Smart is { } vs ? (float)Math.Clamp(vs.Load, 0, 1) : .3f, va = Motion ? 1.8f * (.45f + 1.6f * vL) : 1.8f, vsp = Motion ? 1 + 1.2f * vL : 1;
         using var wave = new SKPath(); wave.MoveTo(x - 2, bot + 4);
-        for (int i = 0; i <= 14; i++) wave.LineTo(x + w * i / 14, lvl + MathF.Sin(t * 2.4f + i * 0.9f) * 1.8f);
+        for (int i = 0; i <= 14; i++) wave.LineTo(x + w * i / 14, lvl + MathF.Sin(t * 2.4f * vsp + i * 0.9f) * va);
         wave.LineTo(x + w + 2, bot + 4); wave.Close();
         using (var lq = LiquidH(col, x, w)) c.DrawPath(wave, lq);
         using var edge = new SKPath();
-        for (int i = 0; i <= 14; i++) { float px = x + w * i / 14, py = lvl + MathF.Sin(t * 2.4f + i * 0.9f) * 1.8f; if (i == 0) edge.MoveTo(px, py); else edge.LineTo(px, py); }
+        for (int i = 0; i <= 14; i++) { float px = x + w * i / 14, py = lvl + MathF.Sin(t * 2.4f * vsp + i * 0.9f) * va; if (i == 0) edge.MoveTo(px, py); else edge.LineTo(px, py); }
         using (var el = Line(Shade(col, 0.65f), 2.5f)) c.DrawPath(edge, el);
         if (effect) Effect(fx, x, lvl, w, bot - lvl, col, x + w / 2);
         c.Restore();
