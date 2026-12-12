@@ -812,30 +812,83 @@ internal sealed class Parts3D
     /// <summary>A small glass reservoir (drive), w wide, h high, filled from the bottom.</summary>
     public bool Reservoir(float x, float y, float w, float h, float pct, SKColor col)
     {
-        var set = Baked.Parts(); if (set == null || !set.Value.Img.ContainsKey("res_glass")) return false;
-        var (m, img) = set.Value; var rs = m.res;
-        float k = (w / 2) / (rs.ri + 2.6f), cx = x + w / 2;
-        var dst = new SKRect(cx - rs.cx * k, y, cx + (rs.w - rs.cx) * k, y + h);
-        float topSrc = rs.top + 6, botSrc = rs.bottom + 1;
-        // liquid inside the glass: between the slices that do not stretch
-        float th = topSrc * k, bh = (rs.h - botSrc) * k; if (th + bh > h) { float f = h / (th + bh); th *= f; bh *= f; }
-        float inTop = y + th - 4 * k, inBot = y + h - bh, ri = rs.ri * k * .97f;
-        float lh = Math.Max(0, inBot - inTop) * Math.Clamp(pct, 0, 1);
-        if (lh > .5f)
+        // drawn live: a chrome base with a light ring, a clear glass, liquid that follows the round bottom, a chrome cap
+        float cx = x + w / 2, R = w * .42f, ey = .28f, gt = y + 9, gb = y + h - 13;
+        if (gb - gt < 16) return false;
+        static SKShader Chrome(float x0, float x1, byte a = 255) => SKShader.CreateLinearGradient(new SKPoint(x0, 0), new SKPoint(x1, 0),
+            new[] { new SKColor(0x2A, 0x2E, 0x36, a), new SKColor(0xD8, 0xDE, 0xE8, a), new SKColor(0x58, 0x5E, 0x6A, a), new SKColor(0x14, 0x16, 0x1A, a), new SKColor(0xA8, 0xB0, 0xBC, a), new SKColor(0x34, 0x38, 0x40, a) }, null, SKShaderTileMode.Clamp);
+        void Disc(float yTop, float yBot, float rx, byte topA)
         {
-            using var lp = LiquidPaint(col, cx - ri, cx + ri, false);
-            c.DrawRect(new SKRect(cx - ri, inBot - lh, cx + ri, inBot), lp);
-            using var top = new SKPaint { IsAntialias = true, Color = Glass.Shade(col, .45f) };
-            c.DrawOval(new SKPoint(cx, inBot - lh), new SKSize(ri, ri * .22f), top);
-            using var bp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .8f, Color = new SKColor(255, 255, 255, 140) };
-            for (int i = 0; i < 5; i++) { float u = (t * (.15f + Glass.Rnd(i + (int)x) * .15f) + Glass.Rnd(i * 3 + (int)x)) % 1f; c.DrawCircle(cx + (Glass.Rnd(i * 7 + (int)x) - .5f) * ri * 1.4f, inBot - 3 - u * (lh - 6), 1 + Glass.Rnd(i * 5) * 1.6f, bp); }
+            float ry = rx * ey;
+            using var side = new SKPath(); side.AddOval(new SKRect(cx - rx, yBot - ry, cx + rx, yBot + ry)); side.AddRect(new SKRect(cx - rx, yTop, cx + rx, yBot));
+            using (var sp = new SKPaint { IsAntialias = true, Shader = Chrome(cx - rx, cx + rx) }) c.DrawPath(side, sp);
+            using (var tp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - rx, 0), new SKPoint(cx + rx, 0), new[] { new SKColor(0x50, 0x56, 0x62, topA), new SKColor(0x9A, 0xA2, 0xB0, topA), new SKColor(0x3A, 0x3E, 0x48, topA) }, null, SKShaderTileMode.Clamp) })
+                c.DrawOval(new SKRect(cx - rx, yTop - ry, cx + rx, yTop + ry), tp);
+            using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .8f, Color = new SKColor(255, 255, 255, 70) };
+            c.DrawOval(new SKRect(cx - rx, yTop - ry, cx + rx, yTop + ry), rim);
         }
-        using var hq = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
-        using var plus = new SKPaint { FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Plus, ColorFilter = Clear ? Palette.LumCoverage() : null };
-        Slice3V(c, img["res_metal"], m.scale, topSrc, botSrc, dst, k, hq);
-        Slice3V(c, img["res_glass"], m.scale, topSrc, botSrc, dst, k, plus);
-        using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Color = col.WithAlpha(220), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.2f), BlendMode = SKBlendMode.Plus };
-        c.DrawOval(new SKPoint(cx, dst.Bottom - bh * .45f), new SKSize(ri * 1.12f, ri * .22f), ring);
+        // shadow and base: two chrome discs
+        using (var sh = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) })
+            c.DrawOval(new SKRect(cx - R - 8, y + h - 4, cx + R + 8, y + h + 3), sh);
+        Disc(y + h - 8, y + h - 3, R + 6, 255);
+        Disc(gb - 1, y + h - 8, R + 3.5f, 255);
+        // the light ring on the base, right round the foot of the glass
+        using (var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2, Color = col.WithAlpha(200), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.6f), BlendMode = SKBlendMode.Plus })
+            c.DrawOval(new SKRect(cx - R - 2, gb - 1 - (R + 2) * ey, cx + R + 2, gb - 1 + (R + 2) * ey), ring);
+        // the back of the glass
+        float ry = R * ey;
+        using (var back = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 10) }) c.DrawRect(cx - R, gt, 2 * R, gb - gt, back);
+        using (var bw = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .8f, Color = new SKColor(255, 255, 255, 45) })
+            c.DrawArc(new SKRect(cx - R, gb - ry, cx + R, gb + ry), 180, 180, false, bw);
+        // the liquid: follows the round bottom, darker in the depth, a bright surface with a meniscus
+        float ri = R - 2, bot = gb - 1.5f, top = gt + 6, lvl = bot - (bot - top) * Math.Clamp(pct, 0, 1), rr = ri * ey;
+        if (pct > .005f)
+        {
+            using var liq = new SKPath(); liq.AddRect(new SKRect(cx - ri, lvl, cx + ri, bot)); liq.AddOval(new SKRect(cx - ri, bot - rr, cx + ri, bot + rr));
+            using (var lp = LiquidPaint(col, cx - ri, cx + ri, false)) c.DrawPath(liq, lp);
+            c.Save(); c.ClipPath(liq, antialias: true);
+            using (var dp = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, lvl), new SKPoint(0, bot + rr), new[] { new SKColor(255, 255, 255, 30), new SKColor(0, 0, 0, 0), new SKColor(0, 0, 0, 110) }, null, SKShaderTileMode.Clamp) })
+                c.DrawRect(cx - ri, lvl, 2 * ri, bot + rr - lvl, dp);
+            // caustics near the bottom
+            using (var cp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .7f, Color = Glass.Shade(col, .8f).WithAlpha(80), BlendMode = SKBlendMode.Screen })
+                for (int q = 0; q < 5; q++)
+                {
+                    float qx = cx + ri * (Glass.Rnd(q * 7 + (int)x) * 1.6f - .8f) + 1.5f * MathF.Sin(t * 1.3f + q), qy = bot - 2 - Math.Min(bot - lvl, 12) * Glass.Rnd(q * 3 + (int)x), qr = 2.2f + 1.2f * MathF.Sin(t * 1.6f + q);
+                    c.DrawArc(new SKRect(qx - qr, qy - qr * .5f, qx + qr, qy + qr * .5f), (t * 40 + q * 70) % 360, 130, false, cp);
+                }
+            // small soft bubbles
+            using (var bp = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 110) })
+                for (int i = 0; i < 4; i++)
+                {
+                    float u = (t * (.18f + Glass.Rnd(i + (int)x) * .15f) + Glass.Rnd(i * 3 + (int)x)) % 1f, by = bot - 2 - u * (bot - lvl - 3);
+                    if (by < lvl + 2) continue;
+                    c.DrawCircle(cx + (Glass.Rnd(i * 7 + (int)x) - .5f) * ri * 1.3f + .8f * MathF.Sin(t * 3 + i), by, .7f + Glass.Rnd(i * 5) * .7f, bp);
+                }
+            c.Restore();
+            // the surface: a slightly moving ellipse, lighter, with a bright rim at the front
+            float tilt = .9f * MathF.Sin(t * 1.7f + x * .1f);
+            using var surf = new SKPath(); surf.AddOval(new SKRect(cx - ri, lvl - rr, cx + ri, lvl + rr));
+            c.Save(); c.Translate(cx, lvl); c.Skew(0, tilt / ri); c.Translate(-cx, -lvl);
+            using (var sp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - ri, 0), new SKPoint(cx + ri, 0), new[] { Glass.Shade(col, .25f), Glass.Shade(col, .6f), Glass.Shade(col, .2f) }, null, SKShaderTileMode.Clamp) })
+                c.DrawPath(surf, sp);
+            using (var mp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f, Color = new SKColor(255, 255, 255, 150) })
+                c.DrawArc(new SKRect(cx - ri, lvl - rr, cx + ri, lvl + rr), 10, 160, false, mp);
+            c.Restore();
+        }
+        // the front of the glass: soft reflections, edges, rims
+        using (var hl = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(cx - R * .72f, 0), new SKPoint(cx - R * .38f, 0), new[] { new SKColor(255, 255, 255, 0), new SKColor(255, 255, 255, 95), new SKColor(255, 255, 255, 0) }, null, SKShaderTileMode.Clamp) })
+            c.DrawRect(cx - R * .72f, gt + 2, R * .34f, gb - gt - 2, hl);
+        using (var hr = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(cx + R * .5f, 0), new SKPoint(cx + R * .72f, 0), new[] { new SKColor(255, 255, 255, 0), new SKColor(255, 255, 255, 45), new SKColor(255, 255, 255, 0) }, null, SKShaderTileMode.Clamp) })
+            c.DrawRect(cx + R * .5f, gt + 2, R * .22f, gb - gt - 2, hr);
+        using (var ed = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Color = new SKColor(255, 255, 255, 110) })
+        {
+            c.DrawLine(cx - R, gt, cx - R, gb, ed); ed.Color = new SKColor(255, 255, 255, 70); c.DrawLine(cx + R, gt, cx + R, gb, ed);
+            ed.Color = new SKColor(255, 255, 255, 90); c.DrawArc(new SKRect(cx - R, gb - ry, cx + R, gb + ry), 0, 180, false, ed);
+        }
+        // the cap: a chrome disc as wide as the glass, a small fitting on top
+        Disc(gt - 4, gt + 1.5f, R + 1.5f, 255);
+        using (var fp = new SKPaint { IsAntialias = true, Shader = Chrome(cx - 3.5f, cx + 3.5f) }) c.DrawRect(cx - 3.5f, gt - 4 - (R + 1.5f) * ey * .2f - 3.5f, 7, 4, fp);
+        using (var ft = new SKPaint { IsAntialias = true, Color = new SKColor(0xC8, 0xCE, 0xD8) }) c.DrawOval(new SKRect(cx - 3.5f, gt - 4 - (R + 1.5f) * ey * .2f - 5, cx + 3.5f, gt - 4 - (R + 1.5f) * ey * .2f - 2), ft);
         return true;
     }
 }
