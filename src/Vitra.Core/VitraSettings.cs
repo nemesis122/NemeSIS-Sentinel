@@ -34,7 +34,7 @@ public sealed class VitraSettings
     public int Opacity { get; set; } = 100;
     public bool Animation { get; set; } = true;
     /// <summary>Pace of every motion: "fast" (full speed), "normal" (half speed, the default), "slow" (calm) or "slowest".</summary>
-    public string AnimationTempo { get; set; } = "normal";
+    public string AnimationTempo { get; set; } = "slow";
     public double TempoFactor => AnimationTempo switch { "fast" => 1, "slow" => .3, "slowest" => .15, _ => .5 };
     /// <summary>Lower part: "auto" (what the design brings), "glass", "rgb" (RGB hardware), "3d" (real 3D) or "standard" (flat bars).</summary>
     public string LowerPart { get; set; } = "auto";
@@ -115,7 +115,7 @@ public sealed class VitraSettings
         ("particles", "Particles"), ("matrix", "Matrix"), ("clouds", "Clouds"), ("sunset", "Sunset"),
     };
     [JsonConverter(typeof(JsonStringEnumConverter))] public SensorSource SensorSource { get; set; } = SensorSource.Auto;
-    public int IntervalMs { get; set; } = 1000;
+    public int IntervalMs { get; set; } = 2000;
     /// <summary>Switches the user has set. A key not in here uses its default; defaults are written once, on the first start.</summary>
     public Dictionary<string, bool> Sensors { get; set; } = new();
     /// <summary>Own names for fans, by sensor key (e.g. "fan.fan-2" → "CPU cooler"). Empty or missing: the sensor's name.</summary>

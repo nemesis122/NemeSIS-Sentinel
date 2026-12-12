@@ -516,7 +516,7 @@ public sealed class SettingsWindow : Window
         var p = new StackPanel { Spacing = 12 };
         p.Children.Add(Heading("Animation", "Bubbles, waves and flowing coolant. The animation rests while a game or video fills the monitor.", () => Change(v =>
         {
-            var d = new VitraSettings(); v.Animation = true; v.AnimationTempo = d.AnimationTempo; v.IntervalMs = 1000; v.FxHeroMotion = d.FxHeroMotion; v.SoftDesignChange = d.SoftDesignChange; v.DesignSweep = d.DesignSweep; v.SmartEffects = true;
+            var d = new VitraSettings(); v.Animation = true; v.AnimationTempo = d.AnimationTempo; v.IntervalMs = d.IntervalMs; v.FxHeroMotion = d.FxHeroMotion; v.SoftDesignChange = d.SoftDesignChange; v.DesignSweep = d.DesignSweep; v.SmartEffects = true;
             foreach (var e in all) e.Set(v, e.Get(d));
         }, true)));
 
@@ -569,7 +569,7 @@ public sealed class SettingsWindow : Window
         Grid.SetColumn(c1, 0); Grid.SetColumn(c2, 2); cards.Children.Add(c1); cards.Children.Add(c2);
         p.Children.Add(cards);
 
-        p.Children.Add(Option("Sensor update", "How often the values are read", Choice(new[] { ("0.5 s", 500), ("1 s", 1000), ("2 s", 2000) }, s.IntervalMs, v => Change(x => x.IntervalMs = v, true))));
+        p.Children.Add(Option("Sensor update", "How often the values are read", Choice(new[] { ("0.5 s", 500), ("1 s", 1000), ("2 s", 2000), ("3 s", 3000), ("5 s", 5000) }, s.IntervalMs, v => Change(x => x.IntervalMs = v, true))));
         return p;
     }
 
