@@ -76,10 +76,18 @@ public static class Heroes
             case "perfume":
             {
                 float pw = Math.Min(w * 0.72f, h * 0.62f), px = cx - pw / 2, bt = y + h * 0.3f, k = 14, bot = y + h - 4;
-                using (var gold = Glass.FillPaint(new SKColor(0xC9, 0xA2, 0x4A))) c.DrawRect(cx - pw * 0.12f, y + h * 0.17f, pw * 0.24f, h * 0.13f, gold);
-                using (var cap = Glass.FillPaint(new SKColor(0xE8, 0xC4, 0x6A)))
+                // polished gold collar with rings, and a faceted crystal stopper on top
                 {
-                    using var cp = new SKPath(); cp.MoveTo(cx - pw * 0.2f, y + h * 0.17f); cp.QuadTo(cx, y - 2, cx + pw * 0.2f, y + h * 0.17f); cp.Close(); c.DrawPath(cp, cap);
+                    float nx = cx - pw * 0.13f, nw = pw * 0.26f, ny = y + h * 0.17f, nh = h * 0.13f;
+                    var gc = new[] { new SKColor(0x5A, 0x3C, 0x10), new SKColor(0xFF, 0xE6, 0x9A), new SKColor(0xB0, 0x80, 0x2A), new SKColor(0x4A, 0x30, 0x0C), new SKColor(0xE8, 0xC0, 0x60) };
+                    using (var gp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(nx, 0), new SKPoint(nx + nw, 0), gc, null, SKShaderTileMode.Clamp) }) c.DrawRoundRect(nx, ny, nw, nh, 2, 2, gp);
+                    using (var rl = new SKPaint { IsAntialias = true, StrokeWidth = 1, Color = new SKColor(0x3A, 0x26, 0x08, 170) }) { c.DrawLine(nx, ny + nh * .3f, nx + nw, ny + nh * .3f, rl); c.DrawLine(nx, ny + nh * .7f, nx + nw, ny + nh * .7f, rl); }
+                    float sw2 = pw * 0.24f, sTop = y + 1, sBot = ny + 1, sMid = sTop + (sBot - sTop) * .45f;
+                    using var gem = new SKPath(); gem.MoveTo(cx - sw2 * .42f, sTop); gem.LineTo(cx + sw2 * .42f, sTop); gem.LineTo(cx + sw2, sMid); gem.LineTo(cx + sw2 * .5f, sBot); gem.LineTo(cx - sw2 * .5f, sBot); gem.LineTo(cx - sw2, sMid); gem.Close();
+                    using (var gf = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - sw2, sTop), new SKPoint(cx + sw2, sBot), new[] { new SKColor(255, 255, 255, 230), new SKColor(col.Red, col.Green, col.Blue, 120), new SKColor(200, 220, 255, 150), new SKColor(255, 255, 255, 200) }, null, SKShaderTileMode.Clamp) }) c.DrawPath(gem, gf);
+                    using (var fl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f, Color = new SKColor(255, 255, 255, 170) })
+                    { c.DrawPath(gem, fl); c.DrawLine(cx - sw2, sMid, cx + sw2, sMid, fl); c.DrawLine(cx - sw2 * .42f, sTop, cx - sw2 * .15f, sMid, fl); c.DrawLine(cx + sw2 * .42f, sTop, cx + sw2 * .15f, sMid, fl); c.DrawLine(cx - sw2 * .15f, sMid, cx, sBot, fl); c.DrawLine(cx + sw2 * .15f, sMid, cx, sBot, fl); }
+                    float tw = .5f + .5f * MathF.Sin(t * 2.2f + cx); using (var sp = new SKPaint { IsAntialias = true, StrokeWidth = 1.2f, Color = new SKColor(255, 255, 255, (byte)(220 * tw)) }) { float sx = cx + sw2 * .35f, sy = sTop + (sMid - sTop) * .6f; c.DrawLine(sx - 5 * tw, sy, sx + 5 * tw, sy, sp); c.DrawLine(sx, sy - 5 * tw, sx, sy + 5 * tw, sp); }
                 }
                 using var p = new SKPath();
                 p.MoveTo(px + k, bt); p.LineTo(px + pw - k, bt); p.LineTo(px + pw, bt + k); p.LineTo(px + pw, bot - k); p.LineTo(px + pw - k, bot); p.LineTo(px + k, bot); p.LineTo(px, bot - k); p.LineTo(px, bt + k); p.Close();

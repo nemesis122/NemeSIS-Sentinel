@@ -136,8 +136,17 @@ public sealed partial class LumenHero
         float hue = animate ? t * .6f + k : k;
         Fill(Box(basis.Left + 2, basis.Top + 1.5f, basis.Width - 4, 2.2f), 1, Hz(basis, (col, 0), (Mx(col, SKColors.White, .5 + .5 * Math.Sin(hue)), .5f), (Mx(col, new SKColor(150, 90, 255), .6), 1)));
         float cyi = basis.Top + 25, ia = t * (2.5f + 6 * (float)LoadFill(i));
-        OvalLine(x, cyi, 12.5f, 12.5f, new SKColor(180, 186, 194), 1.3f);
-        for (int bl = 0; bl < 3; bl++) Line(x, cyi, x + 10 * MathF.Cos(ia + bl * 2.094f), cyi + 10 * MathF.Sin(ia + bl * 2.094f), new SKColor(200, 206, 214), 1.8f);
+        // the pump impeller behind a glass window: curved vanes that spin with the load, a chrome hub, the coolant glow
+        using (var win = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(x, cyi), 14, new[] { Mx(col, SKColors.Black, .55), new SKColor(8, 9, 12) }, null, SKShaderTileMode.Clamp) }) c.DrawCircle(x, cyi, 13.5f, win);
+        using (var vane = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f, StrokeCap = SKStrokeCap.Round, Color = Mx(col, new SKColor(220, 226, 234), .55) })
+            for (int bl = 0; bl < 7; bl++)
+            {
+                float a0 = ia + bl * MathF.Tau / 7; using var vp = new SKPath();
+                vp.MoveTo(x + 3.5f * MathF.Cos(a0), cyi + 3.5f * MathF.Sin(a0)); vp.QuadTo(x + 9 * MathF.Cos(a0 + .25f), cyi + 9 * MathF.Sin(a0 + .25f), x + 11.5f * MathF.Cos(a0 + .75f), cyi + 11.5f * MathF.Sin(a0 + .75f)); c.DrawPath(vp, vane);
+            }
+        using (var hub = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(x - 1.2f, cyi - 1.2f), 4.5f, new[] { new SKColor(250, 252, 255), new SKColor(120, 126, 136), new SKColor(30, 32, 38) }, null, SKShaderTileMode.Clamp) }) c.DrawCircle(x, cyi, 3.6f, hub);
+        OvalLine(x, cyi, 13.5f, 13.5f, new SKColor(200, 206, 214), 1.4f);
+        using (var gl2 = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = col.WithAlpha(110), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) }) c.DrawCircle(x, cyi, 14.5f, gl2);
         return top;
     });
 

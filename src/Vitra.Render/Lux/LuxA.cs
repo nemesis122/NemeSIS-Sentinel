@@ -65,7 +65,7 @@ internal static partial class Lux
     {
         var plate = new SKRect(cxs[0] - 81.5f, 93, cxs[^1] + 81.5f, 303);
         c.DrawRoundRect(new SKRect(plate.Left + 2, 97, plate.Right + 2, 308), 6, 6, Soft(A(Black, .9f), 5));
-        c.DrawRoundRect(plate, 6, 6, FillS(LG(0, plate.Top, 0, plate.Bottom, 0xFFEADDBA, 0xFFCFBD90, 0xFFB29D6C, 0xFFC7B483)));
+        c.DrawRoundRect(plate, 6, 6, FillS(LG(0, plate.Top, 0, plate.Bottom, 0xFF2E3036, 0xFF1C1D22, 0xFF121317, 0xFF24262C)));
         Brushed(c, plate, 6, 11, .16f);
         c.DrawRoundRect(SKRect.Inflate(plate, -.7f, -.7f), 5.5f, 5.5f, StrS(LG(0, plate.Top, 0, plate.Bottom, 0xDDFFFFFF, 0x00FFFFFF, 0xAA000000), 1.3f));
         Screw(c, plate.Left + 9, 102, 3.3f, Steel, 10); Screw(c, plate.Right - 9, 102, 3.3f, Steel, 70); Screw(c, plate.Left + 9, 294, 3.3f, Steel, 120); Screw(c, plate.Right - 9, 294, 3.3f, Steel, 40);
@@ -93,11 +93,11 @@ internal static partial class Lux
             using (var g = Poly(Pt(w.Left, w.Top), Pt(w.Left + 70, w.Top), Pt(w.Left + 26, w.Bottom), Pt(w.Left, w.Bottom))) c.DrawPath(g, FillS(LGc(w.Left, 0, w.Left + 70, 0, A(White, .22f), A(White, .02f))));
             c.Restore();
             using (var wp = RectPath(w, 2.5f)) Glint(c, wp, w, 3.1f, i * 1.3f + .6f, .28f);
-            Eng(c, s.MainC, cx, 241, 30, Fonts.NumberBold, C(0xFF241C0C), A(White, .65f));
+            Eng(c, s.MainC, cx, 241, 30, Fonts.NumberBold, C(0xFFF4F6F8), A(Black, .7f));
             if (!s.HasLoad) continue;
             SmallKnob(c, cx - 44, 272, 13.5f, 135 + 270 * s.Load / 100f);
-            Eng(c, "LOAD", cx - 22, 268, 9.6f, Fonts.LabelBold, A(C(0xFF241C0C), .8f), A(White, .5f), -1);
-            Eng(c, s.Load + " %", cx - 22, 284, 15.5f, Fonts.NumberBold, C(0xFF241C0C), A(White, .6f), -1);
+            Eng(c, "LOAD", cx - 22, 268, 9.6f, Fonts.LabelBold, A(C(0xFFE8C880), .85f), A(Black, .6f), -1);
+            Eng(c, s.Load + " %", cx - 22, 284, 15.5f, Fonts.NumberBold, C(0xFFF4F6F8), A(Black, .7f), -1);
         }
     }
     static void SmallKnob(SKCanvas c, float x, float y, float r, float deg)

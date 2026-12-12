@@ -133,9 +133,9 @@ internal static partial class Lux
         if (!s.HasLoad || Compact) return;
         var pl = new SKRect(cx - 46, 259, cx + 46, 284);
         c.DrawRoundRect(new SKRect(pl.Left + 1, pl.Top + 2.5f, pl.Right + 1, pl.Bottom + 2.5f), 3, 3, Soft(A(Black, .8f), 2.5f));
-        c.DrawRoundRect(pl, 3, 3, FillS(LG(0, pl.Top, 0, pl.Bottom, 0xFFF4F6F8, 0xFFB4BAC2, 0xFF8A9098))); Brushed(c, pl, 3, 5 + idx, .14f);
+        c.DrawRoundRect(pl, 3, 3, FillS(LG(0, pl.Top, 0, pl.Bottom, 0xFF2A2C32, 0xFF141519, 0xFF0C0D10))); Brushed(c, pl, 3, 5 + idx, .08f);
         c.DrawRoundRect(SKRect.Inflate(pl, -.6f, -.6f), 2.6f, 2.6f, StrS(LG(0, pl.Top, 0, pl.Bottom, 0xEEFFFFFF, 0x00FFFFFF, 0x99000000), 1));
-        Eng(c, "LOAD  " + s.Load + " %", cx, pl.MidY + 4, 11.2f, Fonts.LabelBold, C(0xFF1C1F24), A(White, .8f));
+        Eng(c, "LOAD  " + s.Load + " %", cx, pl.MidY + 4, 11.2f, Fonts.LabelBold, C(0xFFE8C880), A(Black, .8f));
     }
 
     // 8 — jet turbines with a glowing core

@@ -14,9 +14,11 @@ public sealed partial class LumenHero
     private void Thermometers(List<Item> items)
     {
         var board = Box(6, 4, 348, 254);
-        Fill(board, 14, V(board, (Back(new SKColor(0xEC, 0xE6, 0xD8)), 0), (Back(new SKColor(0xC9, 0xC0, 0xAA)), 1)));
-        Stroke(board, 14, Back(new SKColor(0x8A, 0x7A, 0x5A, 200)), 1.5f);
-        var ink2 = new SKColor(0x3A, 0x30, 0x24);
+        // a black glass board with a soft sheen and a fine light edge (was a light beige board)
+        Fill(board, 14, V(board, (Back(new SKColor(0x1C, 0x1E, 0x26)), 0), (Back(new SKColor(0x08, 0x09, 0x0C)), 1)));
+        Fill(Box(6, 4, 348, 60), 14, V(Box(6, 4, 348, 60), (W(26), 0), (W(0), 1)));
+        Stroke(board, 14, Back(new SKColor(0xFF, 0xFF, 0xFF, 50)), 1.2f);
+        var ink2 = new SKColor(0xC8, 0xCE, 0xD8);
         var xs = Centres(items.Count, 72);
         const float top = 40, bot = 196;
         for (int k = 0; k < items.Count; k++)
@@ -35,12 +37,13 @@ public sealed partial class LumenHero
             var col = Col(i);
             float f = (float)LvOf(i, TempFill(i)), my = bot - (bot - top) * f;
             var stem = Box(x - 3.2f, my, 6.4f, bot - my + 14);
+            Fill(Box(x - 6, my, 12, bot - my + 14), 6, A(col, .25));
             Fill(stem, 0, Hz(stem, (Darker(col, .3), 0), (Lighter(col, .35), .45f), (Darker(col, .3), 1)));
             Oval(x, bot + 18, 11, 11, Rad(x - 4, bot + 14, 14, 14, (Lighter(col, .5), 0), (col, .55f), (Darker(col, .4), 1)));
             Line(x - 4.5f, top - 4, x - 4.5f, bot - 4, W(130), 1.4f);
             Effects(i, Box(x - 16, top, 32, bot - top + 30), my, k * 3 + 1);
-            Text(i.Value, x, 24, Fonts.Exo, i.Big ? 17 : 15, Palette.Warned(ink2, K(i)), maxW: 66);
-            Text(i.Caption, x, 252, Fonts.ExoSemi, 10.5f, ink2, maxW: 66);
+            Text(i.Value, x, 24, Fonts.Exo, i.Big ? 17 : 15, Palette.Warned(SKColors.White, K(i)), maxW: 66);
+            Text(i.Caption, x, 252, Fonts.ExoSemi, 10.5f, Col(i), maxW: 66);
         }
     }
 

@@ -239,6 +239,8 @@ internal sealed class Hero3D
         if (m.artK > 0) { s = sFull * m.artK; ox = oxFull + m.w * (sFull - s) / 2; oy = oyFull + m.artY * (sFull - s); }
         var art = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s); // where the picture itself goes
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
+        // steam, fog and smoke fade out before they reach the CPU / GPU heading, so it stays readable
+        void TopFade() { float y0 = oy + 34 * s, y1 = oy + 64 * s; using var fm = new SKPaint { BlendMode = SKBlendMode.DstIn, Shader = SKShader.CreateLinearGradient(new SKPoint(0, y0), new SKPoint(0, y1), new[] { SKColors.Transparent, SKColors.White }, null, SKShaderTileMode.Clamp) }; c.DrawRect(area, fm); }
         float time = animate ? t : 1.3f;
         bool motion = cfg != null && cfg.FxHeroMotion && animate;
         minText /= Math.Max(.5f, ink.Scale);
@@ -441,9 +443,9 @@ internal sealed class Hero3D
             if (cfg != null && temp && !sl.nobub)
             {
                 double load = sl.key == "cpu.temp" ? Fill("cpu.load") : Fill("gpu.load");
-                c.Save(); c.ClipRect(area);
+                c.Save(); c.ClipRect(area); c.SaveLayer(area, null);
                 Fx.Liquid(c, dst, dst.Bottom - (float)f * dst.Height, tempC, load, time, cfg, sl.key == "gpu.temp" ? 7 : 3, frost: kind != SmartFx.Kind.Freeze, steam: kind != SmartFx.Kind.Boil);
-                c.Restore();
+                TopFade(); c.Restore(); c.Restore();
             }
         }
 
@@ -579,7 +581,7 @@ internal sealed class Hero3D
             Fx.Shock(c, new SKPoint(pr.MidX, pr.MidY), pr.Width * .32f, uLoad, time, 5, Palette.Mix(ToneOf(pu.slot), Palette.Red, uHot));
         }
 
-        if (motion && HeroMotion.Heroes.Contains(hero)) { c.Save(); c.ClipRect(area); new HeroMotion(c, ox, oy, s, time, Fill, r.Cpu?.Temp, r.Gpu?.Temp, surfaces, colours).Draw(hero); c.Restore(); }
+        if (motion && HeroMotion.Heroes.Contains(hero)) { c.Save(); c.ClipRect(area); c.SaveLayer(area, null); new HeroMotion(c, ox, oy, s, time, Fill, r.Cpu?.Temp, r.Gpu?.Temp, surfaces, colours).Draw(hero); TopFade(); c.Restore(); c.Restore(); }
         c.Save(); c.ClipRect(area); Extras(); c.Restore();
 
         // glass highlights on top
@@ -636,7 +638,7 @@ internal sealed class Hero3D
             float maxW = tx.size < 20 ? (tx.anchor == "middle" ? Math.Min(170, m.w * .48f) : 300) * s : 0;
             if (tx.text.Contains('·')) maxW = (m.w - 20) * s;
             double wk = tx.halo ? 0 : tx.text switch { "62°" => WarnK("cpu.temp"), "71°" => WarnK("gpu.temp"), "47%" or "Load 47 %" or "CPU · Load 47 %" => WarnK("cpu.load"), "88%" or "Load 88 %" or "GPU · Load 88 %" => WarnK("gpu.load"), _ => 0 };
-            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Palette.Warned(Colour(tx.fill), wk), Halo = tx.halo || (tx.size >= 20 && tx.text.Contains('°')), Glow = tx.glow, MaxW = maxW };
+            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Palette.Warned(Colour(tx.fill), wk), Halo = tx.halo || (tx.size >= 20 && tx.text.Contains('°')) || (tx.size < 14 && tx.y > m.h * .85f), Glow = tx.glow, MaxW = maxW };
         }).ToList();
         for (int i = 0; i < items.Count; i++)
             for (int j = 0; j < items.Count; j++)
@@ -681,6 +683,13 @@ internal sealed class Hero3D
             }
             if (size < r.Min(i => i.Size) * .8f) continue; // too tight to share a size: each keeps its own fit, as before
             foreach (var i in r) { i.Size = size; i.MaxW = 0; }
+        }
+        // the hardware names on the floor line get a soft dark plate, so they read over glass and stands
+        foreach (var it in items.Where(i => i.Size < 15 * Math.Max(s, .5f) && i.Y > oy + m.h * .85f * s && i.Text.Length > 6))
+        {
+            float w = Math.Min(Ink.Measure(it.Text, it.Tf, it.Size), it.MaxW > 0 ? it.MaxW : float.MaxValue), l = it.Al == Align.Center ? it.X - w / 2 : it.Al == Align.Left ? it.X : it.X - w;
+            using var bp = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, it.Size * .35f) };
+            c.DrawRoundRect(new SKRect(l - it.Size * .5f, it.Y - it.Size * .95f, l + w + it.Size * .5f, it.Y + it.Size * .35f), it.Size * .5f, it.Size * .5f, bp);
         }
         foreach (var it in items.Where(i => i.MaxW <= 0 || i.MaxW >= Ink.Measure(i.Text.Length > 2 ? i.Text[..2] + "…" : i.Text, i.Tf, i.Size))) ink.Text(it.Text, it.X, it.Y, it.Tf, it.Size, it.Col, it.Al, halo: it.Halo, maxWidth: Math.Max(it.MaxW, 0), glow: it.Glow);
         return true;

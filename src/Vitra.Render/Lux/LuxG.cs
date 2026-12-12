@@ -87,8 +87,10 @@ internal static partial class Lux
         using (var sp = CirclePath(cx, cy, rc - 1.2f)) Liquid(c, sp, new SKRect(cx - rc, cy - rc, cx + rc, cy + rc), Lvl(s), tc, 17 + i * 13, 1.6f, 7);
         c.DrawCircle(cx, cy, rc - .6f, StrS(LGc(0, cy - rc, 0, cy + rc, A(White, .7f), A(White, .08f), A(tc, .8f)), 1.3f));
         Glare(c, cx, cy, rc, .24f);
-        Num(c, s.Main, cx + 2, cy + 8, 22);
         Ring(57, ryB, -22, sB >= 0 ? 0 : 180, true, 5); Ring(rxC, 57, 18, sC >= 0 ? 270 : 90, true, 5);
+        // the value sits on top of the turning rings, so a ring never runs through it
+        c.DrawRoundRect(new SKRect(cx - 24, cy - 12, cx + 28, cy + 14), 9, 9, Soft(A(Black, .55f), 4));
+        Num(c, s.Main, cx + 2, cy + 8, 22);
         LoadLine(c, s, cx, 302);
     }
     // 35 — cut-crystal decanter with a gold collar and a crystal stopper

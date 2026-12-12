@@ -115,13 +115,13 @@ internal static class Drafts
             var cyl = new[] { new SKColor(0x2A, 0x2E, 0x36), new SKColor(0xD8, 0xDE, 0xE8), SKColors.White, new SKColor(0x7A, 0x82, 0x90), new SKColor(0x1A, 0x1C, 0x22) }; var cylP = new[] { 0, .3f, .42f, .65f, 1 };
             foreach (float px0 in new[] { cx - 58f, cx + 58f })
             {
-                using (var pp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(px0 - 3, 0), new SKPoint(px0 + 3, 0), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawRoundRect(new SKRect(px0 - 3, 90, px0 + 3, fy - 2), 2, 2, pp);
+                using (var pp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(px0 - 3, 0), new SKPoint(px0 + 3, 0), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawRoundRect(new SKRect(px0 - 3, 106, px0 + 3, fy - 2), 2, 2, pp);
                 using (var foot = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(px0 - 9, 0), new SKPoint(px0 + 9, 0), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawOval(new SKRect(px0 - 9, fy - 6, px0 + 9, fy + 1), foot);
-                ChromeSphere(c, px0, 89, 4.5f, col);
+                ChromeSphere(c, px0, 105, 4.5f, col);
             }
-            using (var bar = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, 88), new SKPoint(0, 95), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawRect(cx - 56, 88, 112, 6, bar);
-            using (var piv = new SKPaint { IsAntialias = true, Color = new SKColor(0x20, 0x22, 0x28) }) c.DrawCircle(cx, 94, 2.5f, piv);
-            float sw = (8 + 26 * L) * MathF.Sin(T * 2.4f) * MathF.PI / 180, px = cx, py = 94, len = 120, bx = px + MathF.Sin(sw) * len, by = py + MathF.Cos(sw) * len;
+            using (var bar = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, 104), new SKPoint(0, 111), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawRect(cx - 56, 104, 112, 6, bar);
+            using (var piv = new SKPaint { IsAntialias = true, Color = new SKColor(0x20, 0x22, 0x28) }) c.DrawCircle(cx, 110, 2.5f, piv);
+            float sw = (8 + 26 * L) * MathF.Sin(T * 2.4f) * MathF.PI / 180, px = cx, py = 110, len = 104, bx = px + MathF.Sin(sw) * len, by = py + MathF.Cos(sw) * len;
             using (var wire = new SKPaint { IsAntialias = true, StrokeWidth = 1.2f, Color = new SKColor(200, 205, 215) }) c.DrawLine(px, py, bx, by - 16, wire);
             ChromeSphere(c, bx, by, 17, col);
             for (int r2 = 0; r2 < 3; r2++) { float ph = (T * .9f + r2 / 3f) % 1; using var rp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Color = SKColors.White.WithAlpha((byte)(140 * (1 - ph))) }; c.DrawOval(new SKRect(bx - 8 - 30 * ph, dish.Top + 10 - 2 * ph, bx + 8 + 30 * ph, dish.Top + 14 + 2 * ph), rp); }
@@ -268,7 +268,7 @@ internal static class Drafts
                 {
                     // tubes from both reservoirs into a chrome pump in the middle, coolant flowing through
                     float px = 190, py = 200; var cc = TempCol((float)((ct + gt) / 2)); float flowL = (float)((cl + gl) / 2);
-                    using var tb = new SKPath(); tb.MoveTo(100, 100); tb.CubicTo(100, 70, 150, 70, px - 14, py - 30); tb.MoveTo(280, 100); tb.CubicTo(280, 70, 230, 70, px + 14, py - 30);
+                    using var tb = new SKPath(); tb.MoveTo(146, 134); tb.CubicTo(168, 134, px - 14, 146, px - 14, py - 30); tb.MoveTo(234, 134); tb.CubicTo(212, 134, px + 14, 146, px + 14, py - 30);
                     tb.MoveTo(px - 14, py + 30); tb.CubicTo(150, 300, 100, 300, 100, 286); tb.MoveTo(px + 14, py + 30); tb.CubicTo(230, 300, 280, 300, 280, 286);
                     using (var tg = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 11, StrokeCap = SKStrokeCap.Round, Color = new SKColor(255, 255, 255, 46) }) c.DrawPath(tb, tg);
                     using (var tf = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 6, StrokeCap = SKStrokeCap.Round, Color = cc.WithAlpha(230), PathEffect = SKPathEffect.CreateDash(new[] { 10f, 7f }, -Phase.Of("tube", T, 30 + 120 * flowL)) }) c.DrawPath(tb, tf);
@@ -296,8 +296,9 @@ internal static class Drafts
                         for (int i = 0; i < 5; i++) { float ph = Phase.Of($"plasma{i}/{cx}", T, (.5f + .2f * i) * (.6f + L)); c.DrawCircle(r.MidX + 32 * MathF.Sin(ph + i * 2.1f), r.Bottom - 60 - 60 * L - 50 * (.5f + .5f * MathF.Sin(ph * 1.3f + i)), 12 + 4 * (i % 3), bp); }
                     }
                     c.Restore();
-                    using (var chrome = new SKPaint { BlendMode = SKBlendMode.SrcIn, Shader = SKShader.CreateLinearGradient(new SKPoint(r.Left, r.Top + 10 * MathF.Sin(T)), new SKPoint(r.Left + 26, r.Top + 46 + 10 * MathF.Sin(T)), new[] { new SKColor(0xFA, 0xFC, 0xFF), new SKColor(0x8A, 0x92, 0xA0), new SKColor(0x16, 0x18, 0x1E), new SKColor(0xB8, 0xC0, 0xCC), new SKColor(0xFF, 0xFF, 0xFF) }, new[] { 0, .3f, .5f, .75f, 1 }, SKShaderTileMode.Mirror) }) c.DrawRect(r, chrome);
-                    using (var tint = new SKPaint { BlendMode = SKBlendMode.SrcATop, Shader = SKShader.CreateLinearGradient(new SKPoint(0, r.Top), new SKPoint(0, r.Bottom), new[] { col.WithAlpha(20), col.WithAlpha(90) }, null, SKShaderTileMode.Clamp) }) c.DrawRect(r, tint);
+                    using (var chrome = new SKPaint { BlendMode = SKBlendMode.SrcIn, Shader = SKShader.CreateLinearGradient(new SKPoint(r.Left, r.Top + 14 * MathF.Sin(T * .7f)), new SKPoint(r.Left + 44, r.Top + 70 + 14 * MathF.Sin(T * .7f)), new[] { new SKColor(0xFF, 0xFF, 0xFF), new SKColor(0xC8, 0xD0, 0xDC), new SKColor(0x30, 0x34, 0x3E), new SKColor(0x08, 0x09, 0x0C), new SKColor(0x9A, 0xA4, 0xB4), new SKColor(0xFF, 0xFF, 0xFF) }, new[] { 0, .18f, .42f, .55f, .8f, 1 }, SKShaderTileMode.Mirror) }) c.DrawRect(r, chrome);
+                    using (var spec = new SKPaint { BlendMode = SKBlendMode.SrcATop, Shader = SKShader.CreateRadialGradient(new SKPoint(r.Left + r.Width * .3f, r.Top + r.Height * .35f), r.Width * .5f, new[] { new SKColor(255, 255, 255, 90), new SKColor(255, 255, 255, 0) }, null, SKShaderTileMode.Clamp) }) c.DrawRect(r, spec);
+                    using (var tint = new SKPaint { BlendMode = SKBlendMode.SrcATop, Shader = SKShader.CreateLinearGradient(new SKPoint(0, r.Top), new SKPoint(0, r.Bottom), new[] { col.WithAlpha(8), col.WithAlpha(40) }, null, SKShaderTileMode.Clamp) }) c.DrawRect(r, tint);
                     c.Restore();
                 }, new SKColor(220, 228, 240));
                 NumD(c, Math.Round(tc).ToString(), cx, 168, 44);
@@ -634,8 +635,9 @@ internal static class Drafts
         {
             var deck = new SKRect(cx - 66, 100, cx + 66, 260);
             using (var sh = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha(170), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6) }) c.DrawRoundRect(new SKRect(deck.Left + 2, deck.Top + 5, deck.Right + 2, deck.Bottom + 4), 8, 8, sh);
-            using (var al = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, deck.Top), new SKPoint(0, deck.Bottom), new[] { new SKColor(0xC8, 0xCC, 0xD2), new SKColor(0x9A, 0x9E, 0xA6), new SKColor(0x70, 0x74, 0x7C) }, null, SKShaderTileMode.Clamp) }) c.DrawRoundRect(deck, 8, 8, al);
-            using (var brush = new SKPaint { IsAntialias = true, StrokeWidth = .5f, Color = new SKColor(255, 255, 255, 35) }) for (int q = 0; q < 58; q++) c.DrawLine(deck.Left + 2, deck.Top + 2 + q * 2.75f, deck.Right - 2, deck.Top + 2 + q * 2.75f, brush);
+            using (var al = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, deck.Top), new SKPoint(0, deck.Bottom), new[] { new SKColor(0x3A, 0x3D, 0x44), new SKColor(0x22, 0x24, 0x2A), new SKColor(0x14, 0x15, 0x19) }, null, SKShaderTileMode.Clamp) }) c.DrawRoundRect(deck, 8, 8, al);
+            using (var edge = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = new SKColor(255, 255, 255, 60) }) c.DrawRoundRect(deck, 8, 8, edge);
+            using (var brush = new SKPaint { IsAntialias = true, StrokeWidth = .5f, Color = new SKColor(255, 255, 255, 14) }) for (int q = 0; q < 58; q++) c.DrawLine(deck.Left + 2, deck.Top + 2 + q * 2.75f, deck.Right - 2, deck.Top + 2 + q * 2.75f, brush);
             float ry = 146, rR = 28; float ang = Phase.Of($"reel/{cx}", T, 40 + 400 * L);
             for (int s = 0; s < 2; s++)
             {
@@ -814,9 +816,9 @@ internal static class Drafts
     var rc1 = k == 0 ? new SKColor(0xB0, 0x1C, 0x20) : new SKColor(0x1C, 0x3C, 0x9A);
     for (int s = 0; s < 2; s++)
     {
-        using var rp = new SKPath(); float d = s == 0 ? -1 : 1; rp.MoveTo(cx + d * 30, 84); rp.LineTo(cx + d * 30 + 26 * d * -1 + d * 26, 84); rp.LineTo(cx + d * 8, y - R + 8); rp.LineTo(cx - d * 14, y - R + 4); rp.Close();
+        using var rp = new SKPath(); float d = s == 0 ? -1 : 1; rp.MoveTo(cx + d * 30, 104); rp.LineTo(cx + d * 30 + 26 * d * -1 + d * 26, 104); rp.LineTo(cx + d * 8, y - R + 8); rp.LineTo(cx - d * 14, y - R + 4); rp.Close();
         using var rpp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - 30, 0), new SKPoint(cx + 30, 0), new[] { Palette.Mix(rc1, SKColors.Black, .4), rc1, Palette.Mix(rc1, SKColors.White, .25), rc1, Palette.Mix(rc1, SKColors.Black, .4) }, null, SKShaderTileMode.Clamp) }; c.DrawPath(rp, rpp);
-        using var st = new SKPaint { IsAntialias = true, StrokeWidth = 2.5f, Color = new SKColor(0xF0, 0xE8, 0xD8, 200) }; c.DrawLine(cx + d * 30 + d * 0, 84, cx + d * -3, y - R + 6, st);
+        using var st = new SKPaint { IsAntialias = true, StrokeWidth = 2.5f, Color = new SKColor(0xF0, 0xE8, 0xD8, 200) }; c.DrawLine(cx + d * 30 + d * 0, 104, cx + d * -3, y - R + 6, st);
     }
     // the clasp ring
     using (var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - 6, 0), new SKPoint(cx + 6, 0), new[] { new SKColor(0x6A, 0x46, 0x10), new SKColor(0xFF, 0xE6, 0xA0), new SKColor(0x6A, 0x46, 0x10) }, null, SKShaderTileMode.Clamp) }) c.DrawOval(new SKRect(cx - 5, y - R - 8, cx + 5, y - R + 4), ring);
@@ -840,12 +842,15 @@ internal static class Drafts
         using var lh = new SKPaint { IsAntialias = true, Color = new SKColor(0xFF, 0xE6, 0xA0, 160) }; c.DrawOval(new SKRect(lx - 1.6f, ly - 5, lx + .4f, ly + 3), lh);
         c.Restore();
     }
+    // a dark enamel centre so the value reads at a glance
+    using (var en = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(cx - 6, y - 8), R - 18, new[] { new SKColor(0x22, 0x26, 0x34), new SKColor(0x0A, 0x0C, 0x12) }, null, SKShaderTileMode.Clamp) }) c.DrawCircle(cx, y, R - 20, en);
+    using (var er = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Color = new SKColor(0xFF, 0xE6, 0xA0, 200) }) c.DrawCircle(cx, y, R - 20, er);
     // embossed value: dark lower edge, bright upper edge, gold face
     string v = Math.Round(tc).ToString();
     using (var lo = new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 34, TextAlign = SKTextAlign.Center, Color = new SKColor(0x5A, 0x3C, 0x10, 200) }) c.DrawText(v + "°", cx + 1.2f, y + 12 + 1.4f, lo);
     using (var hi = new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 34, TextAlign = SKTextAlign.Center, Color = new SKColor(0xFF, 0xF4, 0xC8, 220) }) c.DrawText(v + "°", cx - .8f, y + 12 - .8f, hi);
     using (var fc = new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 34, TextAlign = SKTextAlign.Center, Shader = SKShader.CreateLinearGradient(new SKPoint(0, y - 14), new SKPoint(0, y + 12), new[] { new SKColor(0xF8, 0xD8, 0x86), new SKColor(0xB0, 0x7E, 0x28) }, null, SKShaderTileMode.Clamp) }) c.DrawText(v + "°", cx, y + 12, fc);
-    using (var lbp = new SKPaint { IsAntialias = true, Typeface = Fonts.LabelSemi, TextSize = 8, TextAlign = SKTextAlign.Center, Color = new SKColor(0x5A, 0x3C, 0x10) }) { c.DrawText(k == 0 ? "CPU" : "GPU", cx, y - 20, lbp); c.DrawText($"LOAD {Math.Round(L * 100)} %", cx, y + 28, lbp); }
+    using (var lbp = new SKPaint { IsAntialias = true, Typeface = Fonts.LabelSemi, TextSize = 8, TextAlign = SKTextAlign.Center, Color = new SKColor(0xF0, 0xD8, 0x9A) }) { c.DrawText(k == 0 ? "CPU" : "GPU", cx, y - 20, lbp); c.DrawText($"LOAD {Math.Round(L * 100)} %", cx, y + 28, lbp); }
     // a light glint that crosses the face as it turns
     c.Save(); using (var cp = new SKPath()) { cp.AddCircle(cx, y, R); c.ClipPath(cp, antialias: true); }
     float gx = cx + R * 1.6f * turn; using (var gl = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 18, y - R), new SKPoint(gx + 18, y + R), new[] { new SKColor(255, 255, 255, 0), new SKColor(255, 255, 240, 110), new SKColor(255, 255, 255, 0) }, null, SKShaderTileMode.Clamp) }) c.DrawRect(cx - R, y - R, R * 2, R * 2, gl);

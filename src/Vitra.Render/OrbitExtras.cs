@@ -152,3 +152,11 @@ internal static class OrbitExtras
         using (var gl = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 220), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f) }) c.DrawCircle(gx, y - h / 2 + 1, 2.8f, gl);
     }
 }
+
+/// <summary>The floor and orbit effects for the draft tools (film, previews), which live outside this assembly.</summary>
+public static class DraftFx
+{
+    public static void FloorPlate(SKCanvas c, float x, float y, float rx, float t, float sc = 1) => OrbitExtras.FloorPlate(c, x, y, rx, t, sc);
+    public static void FloorRing(SKCanvas c, float x, float y, float rx, bool gpu, float t = 0, float sc = 1, string style = "liquid") => OrbitExtras.FloorRing(c, x, y, rx, gpu, t, sc, style);
+    public static void Comet(SKCanvas c, float x, float cy, float rx, float ry, int i, SKColor tc, bool front, float t) => Lux.Comet(c, x, cy, rx, ry, i, tc, front, t);
+}

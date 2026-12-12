@@ -11,7 +11,7 @@ internal static partial class Lux
         /// <summary>The value for wheels with digits: it rests on the number that is shown and only rolls on the way to a new one.</summary>
         public float Wheel { get { float e = TempF - Shown; return Shown + MathF.Sign(e) * MathF.Max(0, MathF.Abs(e) - .5f); } }
     }
-    public static readonly string[] Ids = { "x-chrono", "x-hifi", "x-cockpit", "x-knobs", "x-monolith", "x-deco", "x-gems", "x-turbine", "x-tower", "x-counter", "x-sphere", "x-gyro", "x-tourbillon", "x-vault", "x-bullion", "x-rose", "x-piston", "x-crystal", "x-katana", "x-lens", "x-brakes", "x-speaker", "x-turntable", "x-splitflap", "x-coins", "x-cradle", "x-forge", "x-exhaust", "x-die", "x-astrolabe", "x-honeycomb", "x-throttle", "x-orb", "x-gyroliquid", "x-decanter", "x-reactor", "x-d-ferro", "x-d-coolant", "x-d-metal", "x-d-plasma", "x-d-hourglass", "x-d-waterfall", "x-d-gyrotank", "x-d-obsidian", "x-d-lspheres", "x-d-auroratank", "x-d-knobcounter", "x-d-pendulum", "x-d-armillary", "x-d-cube", "x-d-boiler", "x-d-drop", "x-d-floatmono", "x-d-manometer", "x-d-nixie", "x-d-thermo", "x-d-pilot", "x-d-tape", "x-d-compass", "x-d-waterland", "x-d-medal" };
+    public static readonly string[] Ids = { "x-chrono", "x-hifi", "x-cockpit", "x-knobs", "x-monolith", "x-deco", "x-gems", "x-turbine", "x-tower", "x-counter", "x-sphere", "x-gyro", "x-tourbillon", "x-vault", "x-bullion", "x-rose", "x-piston", "x-crystal", "x-katana", "x-lens", "x-brakes", "x-speaker", "x-turntable", "x-splitflap", "x-coins", "x-cradle", "x-forge", "x-exhaust", "x-die", "x-astrolabe", "x-honeycomb", "x-throttle", "x-orb", "x-gyroliquid", "x-decanter", "x-reactor", "x-d-ferro", "x-d-coolant", "x-d-metal", "x-d-plasma", "x-d-hourglass", "x-d-waterfall", "x-d-gyrotank", "x-d-obsidian", "x-d-lspheres", "x-d-auroratank", "x-d-knobcounter", "x-d-pendulum", "x-d-armillary", "x-d-cube", "x-d-boiler", "x-d-drop", "x-d-floatmono", "x-d-manometer", "x-d-nixie", "x-d-thermo", "x-d-pilot", "x-d-tape", "x-d-compass", "x-d-waterland", "x-d-medal", "x-n-0", "x-n-1", "x-n-2", "x-n-3", "x-n-4", "x-n-5", "x-n-6", "x-n-7", "x-n-8", "x-n-9", "x-n-10", "x-n-11", "x-n-12", "x-n-13", "x-n-14", "x-n-15", "x-n-16", "x-n-17", "x-n-18", "x-n-19" };
     /// <summary>Designs that bring their own plate with the label and the name engraved on it.</summary>
     public static bool OwnPlate(int id) => id == 9;
     /// <summary>Tm drives the motion of the parts, Tq the particles, comets and the 3D sway.</summary>
@@ -359,8 +359,9 @@ internal static partial class Lux
     {
         int n = sd.Length; var cx = new float[n]; for (int i = 0; i < n; i++) cx[i] = 101.5f + 177 * i;
         if (id == 2) { c.Save(); c.ClipRoundRect(new SKRoundRect(area, 10), antialias: true); c.DrawRect(area, FillS(Carbon())); c.DrawRect(area, FillS(LG(area.Left, area.Top, area.Right, area.Bottom, 0x00FFFFFF, 0x16FFFFFF, 0x00FFFFFF, 0x0CFFFFFF, 0x00FFFFFF))); c.DrawRect(area, FillS(RGc(area.MidX, area.MidY, 260, A(Black, 0), A(Black, .55f)))); c.Restore(); }
-        if (id == 5) { c.Save(); c.ClipRoundRect(new SKRoundRect(area, 10), antialias: true); Marble(c, area, 7); c.Restore(); }
+        if (id == 5) { c.Save(); c.ClipRoundRect(new SKRoundRect(area, 10), antialias: true); c.DrawRect(area, FillS(LG(0, area.Top, 0, area.Bottom, 0xFF17140D, 0xFF0B0A07, 0xFF060504))); c.DrawRect(area, FillS(RGc(area.MidX, area.Top + 40, 240, A(C(0xFFD2A038), .10f), A(Black, 0)))); c.Restore(); }
         if (id == 1) HiFi(c, sd, cx);
+        if (id >= 61) { NewIdeas.DrawSides(c, id - 61, sd, Tm); return; }
         if (id >= 36 && Drafts.Full(id - 36)) { Drafts.DrawFull(c, id - 36, sd, area, Tm); return; }
         for (int i = 0; i < n; i++)
         {
