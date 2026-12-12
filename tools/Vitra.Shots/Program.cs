@@ -14,7 +14,7 @@ var profiles = all ? Profiles.Names : new[] { "amd-nvidia" };
 bool fullMode = Environment.GetEnvironmentVariable("FULL") == "1";
 // ESS=1: the Essentials view (sidebar on the right, one and two columns)
 bool essMode = Environment.GetEnvironmentVariable("ESS") == "1";
-var edges = fullMode || essMode ? new[] { Edge.Right } : all ? new[] { Edge.Right, Edge.Top } : new[] { Edge.Right };
+var edges = fullMode || essMode ? new[] { Edge.Right } : Environment.GetEnvironmentVariable("EDGES") == "all" ? new[] { Edge.Right, Edge.Left, Edge.Top, Edge.Bottom } : all ? new[] { Edge.Right, Edge.Top } : new[] { Edge.Right };
 var fullSizes = fullMode ? new[] { ("middle", 1920, 1080), ("left", 1920, 1080), ("middle", 1280, 720), ("left", 1280, 720), ("middle", 2560, 1440), ("left", 3440, 1440) } : new[] { ("", 0, 0) };
 // PNGONLY=a,b: every picture is drawn and checked, but only those whose name contains one of these parts are saved
 string[]? pngOnly = Environment.GetEnvironmentVariable("PNGONLY") is string po && po.Length > 0 ? po.Split(',') : null;

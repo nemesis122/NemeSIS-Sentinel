@@ -94,8 +94,16 @@ public static class NewIdeas
         c.Restore();
         c.DrawLine(r.Left, r.Top, r.Left, r.Bottom, S(A(White, .35f), 1));
     }
+    static bool inApp;
     static void Value(SKCanvas c, float cx, string val, string name, float y = 302)
     {
+        if (inApp)
+        {   // in the sidebar: through the Luxury 3D text, so it never gets too small and the layout check sees it
+            Lux.Text(c, val, cx + 1.5f, y + 2, 27, Fonts.Exo, A(Black, .8f), 0, new SKPaint { IsAntialias = true, Color = A(Black, .8f), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) }, false);
+            Lux.Text(c, val, cx, y, 27, Fonts.Exo, White);
+            Lux.Text(c, name, cx, y + 16, 11, Fonts.Label, new SKColor(0xB4, 0xBC, 0xC8));
+            return;
+        }
         c.DrawText(val, cx + 1.5f, y + 2, new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 27, TextAlign = SKTextAlign.Center, Color = A(Black, .8f), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) });
         c.DrawText(val, cx, y, new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 27, TextAlign = SKTextAlign.Center, Color = White });
         if (!string.IsNullOrEmpty(name)) c.DrawText(name, cx, y + 16, new SKPaint { IsAntialias = true, Typeface = Fonts.Label, TextSize = 11, TextAlign = SKTextAlign.Center, Color = new SKColor(0xB4, 0xBC, 0xC8) });
@@ -103,7 +111,7 @@ public static class NewIdeas
 
     public static void Draw(SKCanvas c, int id, float T, double ct, double gt, double cl, double gl)
     {
-        CometOn = true;
+        CometOn = true; inApp = false;
         var panel = new SKRect(8, 60, 372, 326);
         c.Save(); c.ClipRoundRect(new SKRoundRect(panel, 14), antialias: true);
         for (int k = 0; k < 2; k++)
@@ -119,11 +127,12 @@ public static class NewIdeas
     internal static void DrawSides(SKCanvas c, int idx, Lux.Side[] sd, float T)
     {
         CometOn = Lux.Orbits; // the orbits switch
+        inApp = true;
         for (int i = 0; i < sd.Length; i++)
         {
             var s = sd[i]; float cx = 101.5f + 177 * i;
             c.DrawCircle(cx - 70, 80, 4, F(s.Accent));
-            c.DrawText(s.Label, cx - 60, 85, new SKPaint { IsAntialias = true, Typeface = Fonts.LabelSemi, TextSize = 13, Color = s.Accent });
+            Lux.Text(c, s.Label, cx - 60, 85, 13, Fonts.LabelSemi, s.Accent, -1);
             Side(c, 100 + idx, cx, i, T, s.HasLoad ? s.Load / 100f : .3f, s.HasTemp ? s.TempF : 20 + .8f * s.TempF, s.Tc, s.Main, s.Name);
         }
     }

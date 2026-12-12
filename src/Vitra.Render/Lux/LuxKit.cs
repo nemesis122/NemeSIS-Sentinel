@@ -108,6 +108,8 @@ internal static partial class Lux
         if (rec && !raw) Rec(c, s, new SKRect(xx, y - size * .72f, xx + w, y + size * .1f), size);
         return w;
     }
+    /// <summary>The same text for the new designs (NewIdeas): readable minimum, small print left out when small, checked like every text.</summary>
+    internal static float Text(SKCanvas c, string s, float x, float y, float size, SKTypeface tf, SKColor col, int al = 0, SKPaint custom = null, bool rec = true) => T(c, s, x, y, size, tf, col, al, null, custom, rec);
     static float Measure(string s, SKTypeface tf, float size) { using var mp = new SKPaint { Typeface = tf, TextSize = size, IsAntialias = true }; return mp.MeasureText(s); }
     static void Rec(SKCanvas c, string s, SKRect box, float size) { if (Note == null) return; var d = c.TotalMatrix.MapRect(box); Note(s, d, size * d.Height / Math.Max(.01f, box.Height)); }
     /// <summary>A name cut with an ellipsis so that it fits.</summary>

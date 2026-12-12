@@ -49,13 +49,8 @@ internal static class OrbitExtras
     // a liquid-metal shelf under a whole row (x from, x to, y of the shelf)
     static readonly Dictionary<string, (float X0, float X1, float Y)> Shelves = new();
     // a liquid-metal ring at the foot of real 3D pieces (drawn over the picture): x CPU, x GPU, y, width
-    static readonly Dictionary<string, (float X0, float X1, float Y, float Rx)> Rings = new()
-    {
-        ["3d-lava-lamps"] = (106, 274, 276, 34), ["3d-edison-bulbs"] = (105, 273, 299, 30), ["3d-u-tube"] = (115, 263, 298, 38),
-        ["3d-coil-condenser"] = (115, 265, 291, 28), ["3d-drip-timer"] = (115, 265, 294, 32), ["3d-cooling-tower"] = (105, 273, 303, 60),
-        ["3d-caged-cylinder"] = (117, 265, 292, 38), ["3d-stacked-cells"] = (115, 265, 290, 34), ["3d-float-gauge"] = (115, 264, 288, 36),
-        ["3d-copper-still"] = (113, 263, 295, 60), ["3d-flower-vase"] = (105, 273, 309, 48),
-    };
+    // the rings at the foot of the real 3D pieces moved into Baked (FootRings), so they sit right at every size
+    static readonly Dictionary<string, (float X0, float X1, float Y, float Rx)> Rings = new();
     public static bool Has(string id) => Table.ContainsKey(id) || (CylComet && CylTable.ContainsKey(id)) || Shelves.ContainsKey(id) || Rings.ContainsKey(id);
 
     public static void Draw(SKCanvas c, string id, SKRect b, Readout r, VitraSettings set, bool animate, float t, bool front)

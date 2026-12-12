@@ -228,6 +228,11 @@ internal sealed class Hero3D
         finally { if (shimmer != null) { c.Restore(); shimmer.Dispose(); } }
     }
 
+    /// <summary>Liquid-metal rings at the foot of real 3D pieces, in the picture's own coordinates, so they sit right at every size.</summary>
+    static readonly Dictionary<string, (float X0, float X1, float Y, float Rx)> FootRings = new()
+    {
+        ["lava"] = (88.5f, 267.5f, 230.0f, 36.2f), ["edison"] = (87.5f, 266.4f, 254.5f, 31.9f), ["utube"] = (87.2f, 266.3f, 282.6f, 46.0f), ["condenser"] = (87.2f, 268.8f, 274.1f, 33.9f), ["drip"] = (87.2f, 268.8f, 277.7f, 38.7f), ["coolingtower"] = (75.1f, 278.4f, 288.6f, 72.6f), ["cycaged"] = (89.7f, 268.8f, 275.3f, 46.0f), ["cystacked"] = (87.2f, 268.8f, 272.9f, 41.1f), ["cyfloatgauge"] = (87.2f, 267.6f, 270.5f, 43.6f), ["still"] = (84.8f, 266.3f, 278.9f, 72.6f), ["vase"] = (87.5f, 266.4f, 265.2f, 51.1f),
+    };
     private bool DrawCore(string hero, SKRect b, float minText)
     {
         var set = Baked.Hero(hero); if (set == null) return false;
@@ -590,6 +595,7 @@ internal sealed class Hero3D
 
         // glass highlights on top
         if (img.TryGetValue("glass", out var glass)) c.DrawImage(glass, art, plus);
+        if (FootRings.TryGetValue(m.hero, out var fr)) { c.Save(); c.Translate(ox, oy); c.Scale(s); for (int i = 0; i < 2; i++) OrbitExtras.FloorRing(c, i == 0 ? fr.X0 : fr.X1, fr.Y, fr.Rx, i == 1, time, 1, "liquid"); c.Restore(); }
 
         // hub plates: a dark round plate with a coloured rim behind the value in the middle of a dial or fan
         foreach (var hb in m.hubs)
