@@ -3704,6 +3704,9 @@ void RealDraftScene(SKCanvas c, float t, float T)
     var d = draftIds[id];
     Text(c, $"{Environment.GetEnvironmentVariable("RDHEAD") ?? "NEW DESIGNS – AS IN THE SIDEBAR"}  {id + 1}/{draftIds.Count}", W / 2, 175, 28, soft, Fonts.Orbitron, Clamp01(u / .3f), 6);
     Slam(c, d.Name.ToUpperInvariant(), W / 2, 275, d.Name.Length > 14 ? 60 : 70, gold, Fonts.Orbitron, u, 5, 2.4f, -6);
+    // what was changed on this design (old vs new videos)
+    var notes = (Environment.GetEnvironmentVariable("RDNOTES") ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split('=', 2)).Where(x => x.Length == 2).ToDictionary(x => x[0], x => x[1]);
+    if (notes.TryGetValue(d.Id, out var note)) Text(c, note, W / 2, 338, 30, white, Fonts.Label, Clamp01((u - .15f) / .4f));
     double cl = premLoad(T, 0), gl = premLoad(T, 1); var r = With(32 + 64 * cl, 32 + 64 * gl, cl, gl);
     float s0 = 1.24f, sw = 380 * s0, sx = (W - sw) / 2, sy = 380;
     // the previous design fades out under the new one, like the soft design change in the app

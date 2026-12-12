@@ -557,6 +557,14 @@ internal sealed class Hero3D
             var disc = new SKRect(cen.X - rr.Width * .42f, cen.Y - rr.Height * .42f, cen.X + rr.Width * .42f, cen.Y + rr.Height * .42f);
             if (rHot > 0) { Fx.HeatGlow(c, disc, rHot, time, (int)ro.cx); Fx.Haze(c, disc, rHot, time, (int)ro.cx); }
             if (rCold > 0) Fx.Frost(c, disc, rCold, time, (int)ro.cx, oval: true);
+            if (m.hero == "flowmeter")
+            {
+                // depth for the flat flow wheel: a glass dome over it (dark edge, soft inner shadow, a window highlight)
+                float rad = rr.Width * .5f;
+                using (var dome = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(cen.X - rad * .25f, cen.Y - rad * .3f), rad * 1.25f, new[] { new SKColor(255, 255, 255, 0), new SKColor(0, 0, 0, 30), new SKColor(0, 0, 0, 150) }, new[] { 0f, .55f, 1f }, SKShaderTileMode.Clamp) }) c.DrawCircle(cen, rad, dome);
+                using (var hlF = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cen.X, cen.Y - rad * .85f), new SKPoint(cen.X, cen.Y - rad * .2f), new[] { new SKColor(255, 255, 255, 120), new SKColor(255, 255, 255, 0) }, null, SKShaderTileMode.Clamp) }) c.DrawOval(new SKRect(cen.X - rad * .62f, cen.Y - rad * .86f, cen.X + rad * .5f, cen.Y - rad * .2f), hlF);
+                using (var dot = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 200), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.2f * s) }) c.DrawCircle(cen.X - rad * .45f, cen.Y - rad * .5f, 2.2f * s, dot);
+            }
         }
 
         // pulsing LED rings: a steady beat, stronger with the load
@@ -598,7 +606,7 @@ internal sealed class Hero3D
             float maxW = tx.size < 20 ? (tx.anchor == "middle" ? Math.Min(170, m.w * .48f) : 300) * s : 0;
             if (tx.text.Contains('·')) maxW = (m.w - 20) * s;
             double wk = tx.halo ? 0 : tx.text switch { "62°" => WarnK("cpu.temp"), "71°" => WarnK("gpu.temp"), "47%" or "Load 47 %" or "CPU · Load 47 %" => WarnK("cpu.load"), "88%" or "Load 88 %" or "GPU · Load 88 %" => WarnK("gpu.load"), _ => 0 };
-            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Palette.Warned(Colour(tx.fill), wk), Halo = tx.halo, Glow = tx.glow, MaxW = maxW };
+            return new TextItem { Text = text, X = ox + tx.x * s, Y = oy + tx.y * s, Tf = tf, Size = size, Al = al, Col = Palette.Warned(Colour(tx.fill), wk), Halo = tx.halo || (tx.size >= 20 && tx.text.Contains('°')), Glow = tx.glow, MaxW = maxW };
         }).ToList();
         for (int i = 0; i < items.Count; i++)
             for (int j = 0; j < items.Count; j++)

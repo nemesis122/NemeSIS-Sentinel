@@ -54,12 +54,22 @@ public static class Heroes
                         float a = Glass.Rnd(i) * 6.28f + t * (0.3f + Glass.Rnd(i + 3) * 0.5f), rr = r * 0.8f * Glass.Rnd(i + 7);
                         c.DrawCircle(cx + MathF.Cos(a) * rr, cy + MathF.Sin(a) * rr * 0.8f - MathF.Sin(t + i) * 3, 1 + Glass.Rnd(i + 2) * 1.6f, sn);
                     }
-                using (var b = Glass.FillPaint(new SKColor(0x3A, 0x2A, 0x1A)))
+                // a turned walnut base with a brass collar and a brass foot ring, lit from the left
                 {
-                    using var bp = new SKPath(); bp.MoveTo(cx - r * 0.85f, cy + r * 0.55f); bp.LineTo(cx - r * 0.95f, y + h - 4); bp.LineTo(cx + r * 0.95f, y + h - 4); bp.LineTo(cx + r * 0.85f, cy + r * 0.55f); bp.Close();
-                    c.DrawPath(bp, b);
+                    float topY = cy + r * 0.55f, botY = y + h - 4, tw = r * 0.86f, bw = r * 0.98f;
+                    var wood = new[] { new SKColor(0x1E, 0x10, 0x08), new SKColor(0x6A, 0x3C, 0x1C), new SKColor(0x9A, 0x5C, 0x2C), new SKColor(0x4A, 0x28, 0x12), new SKColor(0x16, 0x0C, 0x06) };
+                    var pos = new[] { 0f, .28f, .4f, .72f, 1f };
+                    using var bp = new SKPath(); bp.MoveTo(cx - tw, topY); bp.CubicTo(cx - tw * 1.02f, topY + (botY - topY) * .45f, cx - bw * 1.04f, botY - 14, cx - bw, botY - 10); bp.LineTo(cx + bw, botY - 10); bp.CubicTo(cx + bw * 1.04f, botY - 14, cx + tw * 1.02f, topY + (botY - topY) * .45f, cx + tw, topY); bp.Close();
+                    using (var wp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - bw, 0), new SKPoint(cx + bw, 0), wood, pos, SKShaderTileMode.Clamp) }) c.DrawPath(bp, wp);
+                    using (var grain = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .6f, Color = new SKColor(0x10, 0x06, 0x02, 70) })
+                        for (int gI = 1; gI < 6; gI++) { float gy2 = topY + (botY - 10 - topY) * gI / 6f; c.DrawLine(cx - bw * .95f, gy2, cx + bw * .95f, gy2 + 1.5f * MathF.Sin(gI), grain); }
+                    using (var sheen = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, topY), new SKPoint(0, botY), new[] { new SKColor(255, 220, 180, 50), new SKColor(255, 220, 180, 0) }, null, SKShaderTileMode.Clamp) }) c.DrawPath(bp, sheen);
+                    var brass = new[] { new SKColor(0x5A, 0x3C, 0x10), new SKColor(0xFF, 0xE6, 0xA0), new SKColor(0xB8, 0x86, 0x2E), new SKColor(0x6A, 0x46, 0x10), new SKColor(0x3A, 0x24, 0x08) };
+                    var bpos = new[] { 0f, .3f, .45f, .75f, 1f };
+                    using (var col2 = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - tw, 0), new SKPoint(cx + tw, 0), brass, bpos, SKShaderTileMode.Clamp) }) c.DrawRoundRect(cx - tw - 2, topY - 3, tw * 2 + 4, 7, 3, 3, col2);
+                    using (var foot = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - bw, 0), new SKPoint(cx + bw, 0), brass, bpos, SKShaderTileMode.Clamp) }) c.DrawRoundRect(cx - bw - 3, botY - 11, bw * 2 + 6, 9, 3, 3, foot);
+                    using (var sh = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5) }) c.DrawOval(new SKRect(cx - bw, botY - 4, cx + bw, botY + 4), sh);
                 }
-                using (var b2 = Glass.FillPaint(new SKColor(0x6B, 0x4F, 0x2A))) c.DrawRoundRect(cx - r * 0.95f, y + h - 12, r * 1.9f, 9, 3, 3, b2);
                 Shine(c, cx - r * 0.4f, cy - r * 0.45f, r * 0.22f, r * 0.11f);
                 return new Spot(cx, cy + big * 0.3f, big * 0.85f);
             }
@@ -289,19 +299,26 @@ public static class Heroes
     private static void Fiber(SKCanvas c, float cx, float top, float w, float h, float pct, SKColor col, float t)
     {
         float baseY = top + h * 0.62f;
-        using (var b = Glass.FillPaint(new SKColor(0x2A, 0x30, 0x38)))
-        { using var p = new SKPath(); p.MoveTo(cx - w * 0.16f, top + h * 0.86f); p.LineTo(cx - w * 0.1f, baseY); p.LineTo(cx + w * 0.1f, baseY); p.LineTo(cx + w * 0.16f, top + h * 0.86f); p.Close(); c.DrawPath(p, b); }
+        {
+            float vb = top + h * 0.86f, vt = baseY, hw = w * 0.17f, nw = w * 0.07f;
+            using var p = new SKPath(); p.MoveTo(cx - nw, vt); p.CubicTo(cx - nw, vt + (vb - vt) * .35f, cx - hw * 1.15f, vt + (vb - vt) * .55f, cx - hw, vb); p.LineTo(cx + hw, vb); p.CubicTo(cx + hw * 1.15f, vt + (vb - vt) * .55f, cx + nw, vt + (vb - vt) * .35f, cx + nw, vt); p.Close();
+            using (var vp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - hw, 0), new SKPoint(cx + hw, 0), new[] { new SKColor(0x06, 0x06, 0x08), new SKColor(0x4A, 0x4E, 0x58), new SKColor(0x12, 0x13, 0x16), new SKColor(0x2A, 0x2C, 0x32), new SKColor(0x04, 0x04, 0x05) }, new[] { 0, .3f, .5f, .8f, 1 }, SKShaderTileMode.Clamp) }) c.DrawPath(p, vp);
+            using (var glowB = new SKPaint { IsAntialias = true, Color = col.WithAlpha((byte)(40 + 80 * pct)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6) }) c.DrawOval(new SKRect(cx - nw * 1.6f, vt - 4, cx + nw * 1.6f, vt + 4), glowB);
+            using (var rim = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(cx - nw, 0), new SKPoint(cx + nw, 0), new[] { new SKColor(0x50, 0x56, 0x60), SKColors.White, new SKColor(0x40, 0x44, 0x4C) }, null, SKShaderTileMode.Clamp) }) c.DrawRoundRect(cx - nw - 1.5f, vt - 2, nw * 2 + 3, 4, 2, 2, rim);
+            using (var sh = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 160), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) }) c.DrawOval(new SKRect(cx - hw, vb - 3, cx + hw, vb + 4), sh);
+        }
         const int n = 26;
-        using var strand = Glass.LinePaint(new SKColor(255, 255, 255, 56), 1);
         for (int i = 0; i < n; i++)
         {
             float a = -MathF.PI / 2 + (i / (float)(n - 1) - 0.5f) * 2.2f, len = h * (0.45f + 0.12f * Glass.Rnd(i)), sway = MathF.Sin(t * 1.2f + i) * 4;
             float ex = cx + MathF.Cos(a) * len * 0.7f + sway, ey = baseY + MathF.Sin(a) * len;
             bool lit = Glass.Rnd(i + 9) < pct; float tw = 0.5f + 0.5f * MathF.Sin(t * 3 + i * 1.3f);
-            using var p = new SKPath(); p.MoveTo(cx, baseY); p.QuadTo(cx + (ex - cx) * 0.3f, ey + len * 0.25f, ex, ey); c.DrawPath(p, strand);
-            using var tip = Glass.FillPaint(lit ? col.WithAlpha((byte)(255 * (0.6f + 0.4f * tw))) : new SKColor(0x55, 0x55, 0x66, 128));
-            c.DrawCircle(ex, ey, lit ? 3.4f : 1.8f, tip);
-            if (lit) { using var glow = Glass.FillPaint(col.WithAlpha((byte)(38 * tw))); c.DrawCircle(ex, ey, 8, glow); }
+            using var p = new SKPath(); p.MoveTo(cx, baseY); p.QuadTo(cx + (ex - cx) * 0.3f, ey + len * 0.25f, ex, ey);
+            // the strand carries the light: dark at the vase, bright towards the lit tip
+            using (var sp = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Shader = SKShader.CreateLinearGradient(new SKPoint(cx, baseY), new SKPoint(ex, ey), new[] { new SKColor(255, 255, 255, 30), lit ? col.WithAlpha(170) : new SKColor(255, 255, 255, 60) }, null, SKShaderTileMode.Clamp) }) c.DrawPath(p, sp);
+            if (lit) { using var glow = new SKPaint { IsAntialias = true, Color = col.WithAlpha((byte)(140 * tw)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5) }; c.DrawCircle(ex, ey, 6, glow); }
+            using var tip = Glass.FillPaint(lit ? Glass.Shade(col, 0.55f).WithAlpha((byte)(255 * (0.7f + 0.3f * tw))) : new SKColor(0x55, 0x55, 0x66, 128));
+            c.DrawCircle(ex, ey, lit ? 2.8f : 1.6f, tip);
         }
     }
 

@@ -388,9 +388,11 @@ public sealed partial class LumenHero
         float capH = h * .07f, baseH = h * .17f, gx = x0 + w * .12f, gw = w - 2 * w * .12f, gy = y0 + capH, gh = h - capH - baseH, rr = gw / 2;
         var metalR = new SKRect(x0, y0, x0 + w, y0 + h);
         using (var cap = Poly(P(x0 + w * .3, y0), P(x0 + w * .7, y0), P(gx + gw * .92, y0 + capH + 2), P(gx + gw * .08, y0 + capH + 2)))
-            Fill(cap, V(new SKRect(x0, y0, x0 + w, y0 + capH + 2), (Hex("#3A3F4A"), 0), (Hex("#15171C"), 1)));
+            Fill(cap, Hz(new SKRect(x0, y0, x0 + w, y0 + h), (Hex("#16181D"), 0), (Hex("#6A707C"), .22f), (Hex("#E4E8EE"), .36f), (Hex("#5A606A"), .55f), (Hex("#262A31"), .8f), (Hex("#0C0D10"), 1)));
         using (var foot = Poly(P(gx + gw * .05, y0 + h - baseH - 2), P(gx + gw * .95, y0 + h - baseH - 2), P(x0 + w - 1, y0 + h), P(x0 + 1, y0 + h)))
-            Fill(foot, V(new SKRect(x0, y0 + h - baseH - 2, x0 + w, y0 + h), (Hex("#3A3F4A"), 0), (Hex("#15171C"), 1)));
+            Fill(foot, Hz(new SKRect(x0, y0, x0 + w, y0 + h), (Hex("#16181D"), 0), (Hex("#6A707C"), .22f), (Hex("#E4E8EE"), .36f), (Hex("#5A606A"), .55f), (Hex("#262A31"), .8f), (Hex("#0C0D10"), 1)));
+        // the lamp lights the wall behind it
+        Oval(gx + gw / 2, gy + gh * .55f, gw * 1.3f, gh * .62f, Rad(gx + gw / 2, gy + gh * .55f, gw * 1.3f, gh * .62f, (A(lava, .22), 0), (A(lava, 0), 1)));
         var glass = Box(gx, gy, gw, gh);
         Fill(glass, rr * .7f, V(glass, (Back(Hex("#14121C")), 0), (Back(Hex("#0B0A10")), 1)));
         Stroke(glass, rr * .7f, Hex("#2E2A3A"), 1);
@@ -418,6 +420,8 @@ public sealed partial class LumenHero
         }
         c.Restore();
         Fill(Box(gx + gw * .16f, gy + gh * .06f, Math.Max(2, gw * .1f), gh * .6f), gw * .05f, W(40));
+        Fill(Box(gx + gw * .78f, gy + gh * .1f, Math.Max(1.5f, gw * .05f), gh * .45f), gw * .03f, W(22));
+        Stroke(glass, rr * .7f, W(34), 1);
         Fill(Box(x0 + w * .25f, y0 + h - baseH * .45f, w * .5f, 2), 1, A(lava, .5));
         return top;
     }

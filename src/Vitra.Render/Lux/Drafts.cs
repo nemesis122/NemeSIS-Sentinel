@@ -111,7 +111,16 @@ internal static class Drafts
             var dish = new SKRect(cx - 50, fy - 28, cx + 50, fy);
             using (var lq = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, dish.Top + 8), new SKPoint(0, dish.Bottom), new[] { Palette.Mix(col, SKColors.White, .35).WithAlpha(230), col.WithAlpha(200) }, null, SKShaderTileMode.Clamp) }) c.DrawOval(new SKRect(dish.Left + 6, dish.Top + 6, dish.Right - 6, dish.Top + 18), lq);
             using (var dg = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2, Color = new SKColor(255, 255, 255, 150) }) { c.DrawOval(new SKRect(dish.Left, dish.Top, dish.Right, dish.Top + 22), dg); using var bowl = new SKPath(); bowl.AddArc(new SKRect(dish.Left, dish.Top - 6, dish.Right, dish.Bottom + 2), 0, 180); c.DrawPath(bowl, dg); }
-            using (var post = new SKPaint { IsAntialias = true, Shader = ChromeEnv(new SKRect(cx + 50, 90, cx + 58, fy)) }) { c.DrawRect(cx + 52, 92, 6, fy - 92, post); c.DrawRect(cx - 4, 88, 62, 6, post); }
+            // a polished stand: two round posts and a cross bar, shaded like chrome cylinders, with ball caps
+            var cyl = new[] { new SKColor(0x2A, 0x2E, 0x36), new SKColor(0xD8, 0xDE, 0xE8), SKColors.White, new SKColor(0x7A, 0x82, 0x90), new SKColor(0x1A, 0x1C, 0x22) }; var cylP = new[] { 0, .3f, .42f, .65f, 1 };
+            foreach (float px0 in new[] { cx - 58f, cx + 58f })
+            {
+                using (var pp = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(px0 - 3, 0), new SKPoint(px0 + 3, 0), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawRoundRect(new SKRect(px0 - 3, 90, px0 + 3, fy - 2), 2, 2, pp);
+                using (var foot = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(px0 - 9, 0), new SKPoint(px0 + 9, 0), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawOval(new SKRect(px0 - 9, fy - 6, px0 + 9, fy + 1), foot);
+                ChromeSphere(c, px0, 89, 4.5f, col);
+            }
+            using (var bar = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, 88), new SKPoint(0, 95), cyl, cylP, SKShaderTileMode.Clamp) }) c.DrawRect(cx - 56, 88, 112, 6, bar);
+            using (var piv = new SKPaint { IsAntialias = true, Color = new SKColor(0x20, 0x22, 0x28) }) c.DrawCircle(cx, 94, 2.5f, piv);
             float sw = (8 + 26 * L) * MathF.Sin(T * 2.4f) * MathF.PI / 180, px = cx, py = 94, len = 120, bx = px + MathF.Sin(sw) * len, by = py + MathF.Cos(sw) * len;
             using (var wire = new SKPaint { IsAntialias = true, StrokeWidth = 1.2f, Color = new SKColor(200, 205, 215) }) c.DrawLine(px, py, bx, by - 16, wire);
             ChromeSphere(c, bx, by, 17, col);
@@ -178,7 +187,7 @@ internal static class Drafts
         }
         case 34: // glass drop: a huge drop of glass filled with liquid
         {
-            float y = 196; using var drop = new SKPath(); drop.MoveTo(cx, 100); drop.CubicTo(cx + 18, 140, cx + 52, 170, cx + 52, 206); drop.CubicTo(cx + 52, 240, cx + 26, 258, cx, 258); drop.CubicTo(cx - 26, 258, cx - 52, 240, cx - 52, 206); drop.CubicTo(cx - 52, 170, cx - 18, 140, cx, 100); drop.Close();
+            float y = 196; using var drop = new SKPath(); drop.MoveTo(cx, 104); drop.CubicTo(cx + 4, 110, cx + 54, 162, cx + 54, 206); drop.CubicTo(cx + 54, 240, cx + 27, 258, cx, 258); drop.CubicTo(cx - 27, 258, cx - 54, 240, cx - 54, 206); drop.CubicTo(cx - 54, 162, cx - 4, 110, cx, 104); drop.Close();
             using (var gb = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new SKPoint(cx - 14, y - 10), 70, new[] { new SKColor(255, 255, 255, 40), new SKColor(255, 255, 255, 8), new SKColor(255, 255, 255, 40) }, new[] { 0, .7f, 1 }, SKShaderTileMode.Clamp) }) c.DrawPath(drop, gb);
             c.Save(); c.ClipPath(drop, antialias: true);
             float lvl = 258 - 150 * Math.Clamp((tc - 20) / 80, .12f, 1);
