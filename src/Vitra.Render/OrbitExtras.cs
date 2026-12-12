@@ -10,11 +10,11 @@ internal static class OrbitExtras
     // design id → (x of the CPU object, x of the GPU object or -1 for one object in the middle, y, ring width, ring height, pad y or -1)
     private static readonly Dictionary<string, (float X0, float X1, float Y, float Rx, float Ry, float Pad)> Table = new()
     {
-        ["3d-plasma-globes"] = (106, 273, 207, 80, 24, -1),
-        ["3d-crystal-orbs"] = (105, 273, 230, 84, 25, -1),
-        ["3d-round-flask"] = (105, 273, 250, 66, 20, -1),
-        ["lumen-glass-spheres"] = (110, 265, 120, 62, 18, -1),
-        ["orig-liquid-orb"] = (115, 270, 170, 84, 24, -1),
+        ["3d-plasma-globes"] = (106, 273, 207, 80, 24, 0),
+        ["3d-crystal-orbs"] = (105, 273, 230, 84, 25, 0),
+        ["3d-round-flask"] = (105, 273, 250, 66, 20, 0),
+        ["lumen-glass-spheres"] = (110, 265, 120, 62, 18, 0),
+        ["orig-liquid-orb"] = (115, 270, 170, 84, 24, 0),
         ["ringed-planets"] = (100, 280, 198, 0, 0, 272),
         // a glowing floor ring (Pad < 0: ring at y = -Pad, Rx = ring width) for the glass classics
         ["glass-cylinders"] = (100, 280, 0, 70, 0, -295),

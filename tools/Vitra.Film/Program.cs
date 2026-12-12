@@ -406,7 +406,7 @@ void Outro(SKCanvas c, float t, float T)
     float a2 = Window(t, 6.5f, 13.6f, 1.0f);
     Text(c, "→", W / 2, H * .62f - 30, 60, gold, Fonts.Label, a2);
     Slam(c, newFx ? Designs.All.Count + " DESIGNS" : "FIRST LIGHT", W / 2, H * .62f + 90, 104, gold, Fonts.Orbitron, (t - 6.5f) * (a2 > 0 ? 1 : 0), 10, 1.8f, 0);
-    Text(c, newFx ? "Essentials · Phone view · Soft design change" : "Version 1.0.0", W / 2, H * .62f + 180, newFx ? 30 : 40, soft, Fonts.Exo, Window(t, 7.6f, 13.6f, 1), 6);
+    Text(c, newFx ? (Environment.GetEnvironmentVariable("OUTFEAT") ?? "Essentials · Phone view · Soft design change") : "Version 1.0.0", W / 2, H * .62f + 180, newFx ? 30 : 40, soft, Fonts.Exo, Window(t, 7.6f, 13.6f, 1), 6);
     float a3 = Window(t, 13.8f, 18.0f, 1.0f);
     Logo(c, W / 2, H * .40f, 230, a3);
     Text(c, "produced by NemeSIS", W / 2, H * .40f + 210, 50, gold, Fonts.Orbitron, a3, 3, glow: true);

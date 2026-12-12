@@ -62,7 +62,7 @@ public static class Fx
             c.DrawOval(x, y, rad, rad * .8f, p);
         }
         // heat shimmer: a faint warm haze over the surface
-        using var haze = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, surface), new SKPoint(0, surface - rise * .7f), new[] { new SKColor(255, 140, 80, (byte)(60 * k)), SKColors.Transparent }, SKShaderTileMode.Clamp) };
+        using var haze = new SKPaint { MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, Math.Max(4, rw * .12f)), Shader = SKShader.CreateLinearGradient(new SKPoint(0, surface), new SKPoint(0, surface - rise * .7f), new[] { new SKColor(255, 140, 80, (byte)(60 * k)), SKColors.Transparent }, SKShaderTileMode.Clamp) };
         c.DrawRect(r.MidX - rw * .4f, surface - rise * .7f, rw * .8f, rise * .7f, haze);
     }
 
