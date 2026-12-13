@@ -93,6 +93,40 @@ internal static class Studio
         return id == InstrumentFrames.FirstId ? 2 * rate : rate;
     }
 
+    /// <summary>Draws a loop picture and fades in the next one by the fraction of the way to it, so a loop with
+    /// few pictures still moves smoothly. Both go through one layer, so transparent edges blend exactly.</summary>
+    internal static void DrawBlend(SKCanvas c, SKImage a, SKImage b, float k, SKRect box, SKPaint paint)
+    {
+        k = Math.Clamp(k, 0, 1);
+        if (k < .02f || ReferenceEquals(a, b)) { c.DrawImage(a, box, paint); return; }
+        if (k > .98f) { c.DrawImage(b, box, paint); return; }
+        c.SaveLayer(box, null);
+        using var first = new SKPaint { FilterQuality = paint.FilterQuality, IsAntialias = paint.IsAntialias, Color = SKColors.White.WithAlpha((byte)Math.Round(255 * (1 - k))) };
+        using var second = new SKPaint { FilterQuality = paint.FilterQuality, IsAntialias = paint.IsAntialias, Color = SKColors.White.WithAlpha((byte)Math.Round(255 * k)), BlendMode = SKBlendMode.Plus };
+        c.DrawImage(a, box, first);
+        c.DrawImage(b, box, second);
+        c.Restore();
+    }
+
+    /// <summary>Two loop pictures of two load levels, mixed by loop fraction k and level fraction w.</summary>
+    internal static void DrawBlend(SKCanvas c, SKRect box, SKPaint paint, (SKImage a0, SKImage a1, SKImage b0, SKImage b1) im, float k, float w)
+    {
+        w = Math.Clamp(w, 0, 1);
+        if (w < .02f) { DrawBlend(c, im.a0, im.a1, k, box, paint); return; }
+        if (w > .98f) { DrawBlend(c, im.b0, im.b1, k, box, paint); return; }
+        k = Math.Clamp(k, 0, 1);
+        c.SaveLayer(box, null);
+        var parts = new[] { (im.a0, (1 - k) * (1 - w)), (im.a1, k * (1 - w)), (im.b0, (1 - k) * w), (im.b1, k * w) };
+        foreach (var (image, weight) in parts)
+        {
+            if (weight < .004f) continue;
+            using var part = new SKPaint { FilterQuality = paint.FilterQuality, IsAntialias = paint.IsAntialias, BlendMode = SKBlendMode.Plus,
+                Color = SKColors.White.WithAlpha((byte)Math.Round(255 * weight)) };
+            c.DrawImage(image, box, part);
+        }
+        c.Restore();
+    }
+
     public static void Draw(SKCanvas c, string hero, float ox, float oy, float scale, float t, bool animate,
         VitraSettings settings, Palette palette, Func<string,double> fill, double? cpu, double? gpu)
     {
@@ -112,10 +146,17 @@ internal static class Studio
             // so the sweep on design change opens it fully and lets it narrow again.
             float load = (float)Math.Clamp(Math.Max(fill("cpu.load"), fill("gpu.load")),0,1);
             float phase = motion ? Phase.Of(hero,t,PlaybackRate(id, load)) : 0;
-            var scene = InstrumentFrames.Image(id, InstrumentFrames.FrameIndex(id, phase, motion ? load : 0));
+            // Blend between neighbouring loop pictures and between neighbouring load levels,
+            // so the water flows and the fall widens smoothly instead of in steps.
+            const int phases = 16;
+            float along = phases * (phase - Floor(phase));
+            int f0 = (int)along % phases, f1 = (f0 + 1) % phases;
+            float lv = InstrumentFrames.LevelAt(id, motion ? load : 0);
+            int l0 = (int)Floor(lv), l1 = Math.Min(l0 + 1, 6);
             var box = new SKRect(2,30,354,222);
             c.ClipRoundRect(new SKRoundRect(box,8,8), antialias: true);
-            c.DrawImage(scene, box, p);
+            DrawBlend(c, box, p, (InstrumentFrames.Image(id, l0 * phases + f0), InstrumentFrames.Image(id, l0 * phases + f1), InstrumentFrames.Image(id, l1 * phases + f0), InstrumentFrames.Image(id, l1 * phases + f1)),
+                along - Floor(along), lv - l0);
             c.Restore();
             return;
         }

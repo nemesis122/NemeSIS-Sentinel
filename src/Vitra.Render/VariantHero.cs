@@ -50,7 +50,12 @@ internal sealed class VariantHero(
             {
                 canvas.Save();
                 canvas.ClipRoundRect(clip, antialias: true);
-                canvas.DrawImage(River[level * RiverPhases + frame].Value, lake, imagePaint);
+                // Blend neighbouring river pictures and load levels, so the spillway widens smoothly.
+                float along = (phase - MathF.Floor(phase)) * RiverPhases;
+                int next = (frame + 1) % RiverPhases;
+                float lv = motion ? 6 * load : 0; int l0 = (int)MathF.Floor(lv), l1 = Math.Min(l0 + 1, RiverLevels - 1);
+                Studio.DrawBlend(canvas, lake, imagePaint, (River[l0 * RiverPhases + frame].Value, River[l0 * RiverPhases + next].Value,
+                    River[l1 * RiverPhases + frame].Value, River[l1 * RiverPhases + next].Value), along - MathF.Floor(along), lv - l0);
                 if (animate)
                 {
                     double? temp = Math.Max(readout.Cpu?.Temp ?? double.NegativeInfinity, readout.Gpu?.Temp ?? double.NegativeInfinity);

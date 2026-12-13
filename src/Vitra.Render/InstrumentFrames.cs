@@ -37,6 +37,13 @@ internal static class InstrumentFrames
         return level * phases + frame;
     }
 
+    /// <summary>The load level as a fraction (0 .. levels-1), for models that blend between two levels.</summary>
+    public static float LevelAt(int id, float load)
+    {
+        var (_, levels) = Geometry[id - FirstId];
+        return Math.Clamp((load - .35f) / (.99f - .35f), 0, 1) * (levels - 1);
+    }
+
     public static SKImage Image(int id, int frame) => Images[id - FirstId][frame].Value;
     public static SKImage Mask(int id, int frame) => WaterMasks[id][frame].Value;
 
