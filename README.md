@@ -1,41 +1,20 @@
-## Local 1.3.10 build · Mechanics
-
-Mechanics uses the standard Designs group filter and Sweep on design change. Only the Mechanics sparks omit the bottom glow.
-
-The 294 designs include 68 Real 3D entries and 31 NemeSIS Mechanics entries. Ten animated mechanical models replace the experimental 1.3.1 artwork. Open NemeSIS Mechanics and select Piston Compressor, Spur Gearbox, Pumpjack, Reel to Reel, Belt Drive, Desk Fan, Steam Engine, V Twin, Marine Propeller or Metronome.
-
-Five further designs are Vortex Column, Tidal Globe, Chrome Pendulum, Regatta Chronograph and Cardan Gyroscope. Water and dial movements are illustrative loops, with speed linked to load.
-
-Gear Pump, Centrifugal Governor, Rotary Evaporator and Alpine Lake & Waterfall use separate Cycles renders. The governor opens as load rises. The waterfall widens and keeps its natural colour. The pump and evaporator use a separate mask to colour only their fluid.
-
-The latest eight models are Differential, Scotch Yoke Compressor, Magnetic Stirrer, Butterfly Valve, Bourdon Gauge, Glass Hydrometer, Eddy Current Brake and Satellite Reaction Wheel. Their motion follows the standard load and design-change sweep.
-
-The 31 Mechanics designs use a higher base speed at light load, with calmer movement for pendulums and instruments. The Blender loops for the newer models contain 28 to 48 poses. The Bourdon gauge uses 25 pressure positions. Full-load playback speed and the standard design-change sweep are unchanged.
-
-Silver Dial, Brass Drum Counter, Orbit Sphere and Moonlit Spillway are additional models with live readings and the standard sweep. The Magnetic Stirrer and Glass Hydrometer use temperature-dependent fluid masks.
-
-The Windows build embeds the Blender frames as transparent WebP images. The CPU and GPU clocks follow their respective loads. Hero motion controls playback. CPU and GPU temperatures appear directly below the models, without auxiliary glass tanks. No Blender installation is needed to run the app.
-
-The local assets are included. To rebuild just the animations, set MECH_OUT to an absolute output directory with a frames subdirectory and MECH_IDS to 0123456789ABCDE. From the repository root run Blender 4.5 LTS in background mode with --factory-startup --python-exit-code 1 -P tools/bake-cycles/mechanics.py. Then run dotnet run -c Release --project tools/Vitra.Mechanics -- <frames-directory>. Rendering is CPU based. Blender files include the packed studio environment credited in tools/bake-cycles/README.md.
-
-## Original 1.3.0 documentation
-
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 263 designs in 8 groups – Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 294 designs in 9 groups – NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
-![Real Light](docs/images/real-light.jpg)
+![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.4.0-Path-Traced.zip`
+**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.5.0-Mechanics.zip`
 
 ## Features
 
+- **NemeSIS Mechanics** – 31 animated machines and instruments rendered in Blender: piston compressor, gearbox, steam engine, V twin, centrifugal governor, gear pump, rotary evaporator, a 3D waterfall and more. Speed, fluid colour and motion follow your CPU and GPU – the governor's balls fly outwards, liquids turn from cold blue to hot red, the waterfall widens under load.
 - **Path traced** – 64 of the 68 real 3D designs are rendered with real light in Blender Cycles: real glass that refracts, polished copper, chrome and gold with studio highlights, soft shadows. The liquids, fans and glows still move with your values.
 - **Moving path-traced pieces** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
 - **Living waves and real liquid** – the liquid follows the load, sloshes on jumps, with caustics, meniscus and bursting bubbles; comet orbits and liquid-metal rings on the real 3D pieces.
-- **263 designs in 8 groups** – 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
+- **294 designs in 9 groups** – 31 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
 - **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi, up to 30 pictures a second, with the overheat alarm on the phone (off until you switch it on).

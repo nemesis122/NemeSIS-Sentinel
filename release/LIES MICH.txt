@@ -1,7 +1,7 @@
-NemeSIS Sentinel – Version 1.4.0 "Path Traced"
-==============================================
+NemeSIS Sentinel – Version 1.5.0 "Mechanics"
+============================================
 
-Animation > Sweep on design change steuert den Volllast-Test auch bei Mechanics. Die Wasserfarbe folgt dabei der angezeigten Temperatur.
+Animation > Sweep on design change steuert den Volllast-Test auch bei Mechanics. Die Flüssigkeiten färben sich dabei nach der angezeigten Temperatur, die Wasserfälle bleiben natürlich blau.
 
 Die Mechanics-Modelle laufen bei niedriger Last flüssiger. Neuere Bewegungszyklen haben 28 bis 48 Blender-Bilder. Der ursprüngliche Volllast-Sweep bleibt erhalten.
 
