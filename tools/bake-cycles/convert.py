@@ -153,6 +153,8 @@ for i, r in enumerate(man.get('rotors', [])):
 # liquid strips: every fill level, cut to the same box as the three.js strips
 for i, s in enumerate(man.get('slots', [])):
     if ONLY not in ('all', f'liq{i}'): continue
+    # the liquid keeps its full colour: the app tints it by temperature, a liquid tone-mapped towards white can not be tinted
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -1.25
     for o in meshes:
         if role(o) == 'liq': o.hide_render = True
     bx = (2 * s['x'], 2 * s['y'], 2 * s['w'], 2 * s['h'])

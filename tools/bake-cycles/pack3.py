@@ -22,7 +22,9 @@ else:   # no light-effects picture: a soft bloom on the brightest light
 save(full, 'base')
 # glass is added on top in the app: its light only, on black
 g = Image.open(os.path.join(SRC, 'glass.png')).convert('RGBA')
-save(Image.alpha_composite(Image.new('RGBA', g.size, (0, 0, 0, 255)), g).convert('RGB'), 'glass')
+# real glass also reflects its own back faces: at full strength that veils the liquid in milk, so it is toned down
+GLASS = float(os.environ.get('GLASS', '.6'))
+save(Image.alpha_composite(Image.new('RGBA', g.size, (0, 0, 0, 255)), g).convert('RGB').point(lambda v: int(v * GLASS)), 'glass')
 for i, s in enumerate(man.get('slots', [])):
     parts = [Image.open(os.path.join(SRC, f'liq{i}-{k:02d}.png')).convert('RGBA') for k in range(s['steps'])]
     w, h = 2 * s['w'], 2 * s['h']
