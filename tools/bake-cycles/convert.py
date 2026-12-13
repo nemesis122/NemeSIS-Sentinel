@@ -81,7 +81,7 @@ sc.cycles.film_transparent_glass = True
 # two tall softboxes left and right, seen only in reflections: polished metal and glass get the long studio highlights
 for name, x, e in (('strip-l', -2.6, 520), ('strip-r', 2.9, 360)):
     L = bpy.data.lights.new(name, 'AREA'); L.shape = 'RECTANGLE'; L.size = .5; L.size_y = 9; L.energy = e
-    ob = bpy.data.objects.new(name, L); sc.collection.objects.link(ob); ob.location = (x, -6.5, 1.6)
+    ob = bpy.data.objects.new(name, L); sc.collection.objects.link(ob); ob.location = (x * 2.3, -3.2, 1.6)
     ob.rotation_euler = (ob.location.copy() * 0 - ob.location + __import__('mathutils').Vector((0, 0, 1.2))).to_track_quat('-Z', 'Z').to_euler()
     ob.visible_diffuse = False
 # use the PC's graphics card when there is one
