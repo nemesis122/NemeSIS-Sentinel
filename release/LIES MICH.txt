@@ -1,5 +1,5 @@
 NemeSIS Sentinel – Version 1.4.0 "Path Traced"
-========================================================================================
+==============================================
 
 Animation > Sweep on design change steuert den Volllast-Test auch bei Mechanics. Die Wasserfarbe folgt dabei der angezeigten Temperatur.
 
