@@ -565,6 +565,7 @@ public sealed class Scene
     private void HeroBlock(SKRect b)
     {
         PanelAt(b.Left, b.Top, b.Width, b.Height, pal.Of(Tone.Cpu), pal.Opacity);
+        if (StripsOn && StripHero(b)) return;
         if (LumenOn && DrawBigHero(new SKRect(b.Left + 8, b.Top + 12, b.Right - 8, b.Bottom - 8), 10.5f)) return;
         if (Hero3DOn && DrawBigHero(new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1), 10.5f)) return;
         var heroes = new[] { r.Cpu, r.Gpu }.Where(h => h != null).ToArray();
@@ -580,6 +581,186 @@ public sealed class Scene
             C.Restore();
             ink.Text(h.Name, x + cw / 2, b.Bottom - 10, Fonts.Label, 11.5f, pal.Label, Align.Center, maxWidth: cw - 12);
         }
+    }
+
+    // ---------------------------------------------------------------- text strips
+    /// <summary>Real 3D, Luxury 3D and Mechanics with their texts above and below the model.</summary>
+    private bool StripsOn => set.TextStrips && !set.Horizontal && (design.Is3D() || design.IsLuxury()) && (LumenOn || Hero3DOn);
+    private readonly record struct StripFit(bool Ok, SKRect Box, SKRect Art, bool TempInside, bool LoadBelow);
+    private static readonly Dictionary<string, StripFit> stripFits = new();
+    private const float StripTop = 30, StripBottom = 24;
+    /// <summary>The hardware name without the maker's brand, so it fits the strip at a readable size ("RTX 4080").</summary>
+    /// <summary>Names a little brighter than the labels, on dark designs only.</summary>
+    private static SKColor NameColour(SKColor c)
+    {
+        float lum = (.3f * c.Red + .59f * c.Green + .11f * c.Blue) / 255;
+        return lum < .35f ? c : new SKColor((byte)(c.Red + (255 - c.Red) * .35f), (byte)(c.Green + (255 - c.Green) * .35f), (byte)(c.Blue + (255 - c.Blue) * .35f));
+    }
+    private static string ShortName(string n)
+    {
+        foreach (var p in new[] { "NVIDIA GeForce ", "AMD Radeon ", "Intel Arc ", "AMD ", "Intel Core ", "Intel " }) if (n.StartsWith(p)) return n[p.Length..];
+        return n;
+    }
+
+    /// <summary>Draws the hero once into a box without showing anything and finds its picture: what lies between its own
+    /// label row on top and its value rows below. Values drawn into the model (a temperature in a liquid) belong to the picture.</summary>
+    private StripFit MeasureStrips(SKRect box)
+    {
+        using var bmp = new SKBitmap(1, 1); using var cv = new SKCanvas(bmp);
+        var probe = new Ink(cv);
+        bool ok = LumenOn ? new LumenHero(cv, HeroReadout ?? r, pal, probe, 1.3f, false, set).Draw(design.Hero, box, 10.5f)
+                          : new Hero3D(cv, HeroReadout ?? r, pal, probe, 1.3f, false, set).Draw(design.Hero, box, 10.5f);
+        if (!ok || probe.Boxes.Count == 0) return default;
+        float y0 = probe.Boxes.Min(x => x.Box.Top), y1 = probe.Boxes.Max(x => x.Box.Bottom), h = y1 - y0;
+        var top = probe.Boxes.Where(x => x.Box.Bottom <= y0 + .2f * h).ToList();
+        var bottom = probe.Boxes.Where(x => x.Box.Top >= Math.Max(y0 + .7f * h, box.Top + .62f * box.Height)).ToList();
+        if (top.Count == 0 || bottom.Count == 0) return default;
+        // the top row may only hold labels: a value up there (a row of readings) means the design is built differently
+        if (top.Any(x => x.Text.Any(char.IsDigit))) return default;
+        var art = new SKRect(box.Left, top.Max(x => x.Box.Bottom) + 2, box.Right, bottom.Min(x => x.Box.Top) - 2);
+        if (art.Height < 60) return default;
+        var inside = probe.Boxes.Except(top).Except(bottom);
+        return new StripFit(true, box, art, inside.Any(x => x.Text.Contains('°')), bottom.Any(x => x.Text.Contains('%')));
+    }
+
+    /// <summary>True when the model itself (not its texts) has visible pixels where the strips will be.</summary>
+    private bool CutsModel(StripFit fit, SKRect zone)
+    {
+        var box = fit.Box; float dy = zone.MidY - fit.Art.MidY;    // where it will be drawn
+        box.Offset(0, dy);
+        int w = (int)Math.Ceiling(box.Width) + 2, h = (int)Math.Ceiling(box.Height) + 2;
+        if (w <= 0 || h <= 0 || h > 4000) return true;
+        using var pix = new SKBitmap(w, h); using var pc = new SKCanvas(pix); pc.Clear(SKColors.Black); pc.Translate(-box.Left, -box.Top);
+        var art = fit.Art; art.Offset(0, dy);
+        TextGate.Keep = new SKRect(-1e5f, art.Top, 1e5f, art.Bottom);
+        try { if (LumenOn) new LumenHero(pc, HeroReadout ?? r, pal, new Ink(pc), 1.3f, false, set).Draw(design.Hero, box, 10.5f); else new Hero3D(pc, HeroReadout ?? r, pal, new Ink(pc), 1.3f, false, set).Draw(design.Hero, box, 10.5f); }
+        finally { TextGate.Keep = null; }
+        bool Busy(float y0, float y1)
+        {
+            for (int y = Math.Max(0, (int)(y0 - box.Top)); y < Math.Min(h, (int)(y1 - box.Top)); y++)
+            {
+                int n = 0; for (int x = 0; x < w; x += 2) { var c = pix.GetPixel(x, y); if (c.Red + c.Green + c.Blue > 150) n++; }
+                if (n > w / 60) return true;
+            }
+            return false;
+        }
+        return Busy(zone.Bottom + 4, zone.Bottom + 22) || Busy(zone.Top - 22, zone.Top - 4);
+    }
+
+    /// <summary>Text strips: the label and the value in a strip on top, the name in a strip below, the model in between.
+    /// The hero is drawn so that its picture fills the space between the strips; its own label and value rows are left out.</summary>
+    private bool StripHero(SKRect b)
+    {
+        var zone = new SKRect(b.Left + 1, b.Top + StripTop, b.Right - 1, b.Bottom - StripBottom);
+        if (zone.Height < 120) return false;
+        string key = $"{design.Id}/{b.Width:0}x{b.Height:0}/{set.ShowHardwareNames}";
+        if (!stripFits.TryGetValue(key, out var fit))
+        {
+            fit = MeasureStrips(new SKRect(zone.Left, b.Top, zone.Right, b.Bottom));
+            // grow the box until the picture fills the zone (a picture bound by the width stops growing), then centre it
+            for (int k = 0; k < 3 && fit.Ok; k++)
+            {
+                float grow = Math.Clamp(zone.Height / fit.Art.Height, .6f, 1.6f);
+                float H = fit.Box.Height * grow, artMid = (fit.Art.MidY - fit.Box.Top) * grow;
+                float Y = zone.MidY - artMid;
+                var next = MeasureStrips(new SKRect(zone.Left, Y, zone.Right, Y + H));
+                if (!next.Ok) { fit = default; break; }
+                fit = next;
+                if (MathF.Abs(fit.Art.Height - zone.Height) < 2) break;
+            }
+            // a picture that cannot shrink into the space (a small hero, many sensors) keeps the old layout instead of being cut
+            if (fit.Ok && fit.Art.Height > zone.Height + 3) fit = default;
+            // and none whose model reaches past its own text rows (it would be cut by the strips): checked on the real pixels
+            if (fit.Ok && CutsModel(fit, zone)) fit = default;
+            if (fit.Ok)
+            {   // centre the picture between the strips
+                float dy = zone.MidY - fit.Art.MidY;
+                fit = fit with { Box = new SKRect(fit.Box.Left, fit.Box.Top + dy, fit.Box.Right, fit.Box.Bottom + dy), Art = new SKRect(fit.Art.Left, fit.Art.Top + dy, fit.Art.Right, fit.Art.Bottom + dy) };
+            }
+            stripFits[key] = fit;
+        }
+        if (!fit.Ok) return false;
+        // the model, clipped to the zone with soft edges; its own texts above and below its picture are left out
+        var keep = SKRect.Intersect(fit.Art, zone); keep.Inflate(0, 2);
+        // only the picture: marks that belong to the left-out rows (a status dot beside a label) stay outside too
+        var clip = new SKRect(zone.Left, Math.Max(zone.Top, keep.Top + 5), zone.Right, Math.Min(zone.Bottom, keep.Bottom + 4));
+        C.Save(); C.ClipRect(clip, antialias: true);
+        C.SaveLayer(clip, null);
+        TextGate.Keep = C.TotalMatrix.MapRect(keep);
+        try { DrawBigHero(fit.Box, 10.5f); }
+        finally { TextGate.Keep = null; }
+        using (var fade = SKShader.CreateLinearGradient(new SKPoint(0, clip.Top), new SKPoint(0, clip.Bottom),
+            new[] { SKColors.Transparent, SKColors.White, SKColors.White, SKColors.Transparent }, new[] { 0f, 10 / clip.Height, 1 - 10 / clip.Height, 1f }, SKShaderTileMode.Clamp))
+        using (var mask = new SKPaint { Shader = fade, BlendMode = SKBlendMode.DstIn })
+            C.DrawRect(clip, mask);
+        C.Restore(); C.Restore();
+        // the strips
+        var heroes = new[] { r.Cpu, r.Gpu }.Where(h => h != null).Select(h => h!).ToArray();
+        var hr = HeroReadout ?? r;
+        {
+            // glass strips: the metal of the group as a thin light edge, gold for Luxury 3D, brass for Mechanics, chrome for Real 3D
+            SKColor edge = design.IsLuxury() ? new SKColor(0xE8, 0xB4, 0x4A) : design.Family == Designs.Mechanics ? new SKColor(0xD0, 0x9A, 0x58) : new SKColor(0xC8, 0xD2, 0xDE);
+            // just before the overheat alarm the top strip pulses red
+            bool hot = new[] { r.Cpu, r.Gpu }.Any(h => h?.Temp >= set.AlarmTemp - 3);
+            foreach (var rr in new[] { new SKRect(b.Left + 8, b.Top + 5, b.Right - 8, b.Top + StripTop - 3), set.ShowHardwareNames ? new SKRect(b.Left + 8, b.Bottom - StripBottom + 1, b.Right - 8, b.Bottom - 4) : SKRect.Empty })
+            {
+                if (rr.IsEmpty) continue;
+                using var body = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, rr.Top), new SKPoint(0, rr.Bottom),
+                    new[] { edge.WithAlpha(34), new SKColor(255, 255, 255, 10), new SKColor(0, 0, 0, 40) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp) };
+                C.DrawRoundRect(rr, 8, 8, body);
+                using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Shader = SKShader.CreateLinearGradient(new SKPoint(rr.Left, 0), new SKPoint(rr.Right, 0),
+                    new[] { edge.WithAlpha(0), edge.WithAlpha(170), edge.WithAlpha(60), edge.WithAlpha(170), edge.WithAlpha(0) }, null, SKShaderTileMode.Clamp) };
+                C.DrawRoundRect(rr, 8, 8, rim);
+                {   // a slow gleam runs along the metal edge every few seconds, like light on polished metal
+                    float cyc = 5.5f, run = 1.6f, tt = (g.T + (rr.Top < b.MidY ? 0 : .45f)) % cyc;
+                    if (tt < run)
+                    {
+                        float u = tt / run; u = u * u * (3 - 2 * u);
+                        float gx = rr.Left - 60 + u * (rr.Width + 120), fade = MathF.Sin(MathF.PI * tt / run);
+                        var shine = SKColors.White.WithAlpha((byte)(235 * fade)); var warm = edge.WithAlpha((byte)(200 * fade));
+                        using var gleam = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 55, 0), new SKPoint(gx + 55, 0),
+                            new[] { warm.WithAlpha(0), warm, shine, warm, warm.WithAlpha(0) }, new[] { 0f, .35f, .5f, .65f, 1f }, SKShaderTileMode.Clamp) };
+                        C.DrawRoundRect(rr, 8, 8, gleam);
+                        using var sheen = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 40, rr.Top), new SKPoint(gx + 40, rr.Bottom),
+                            new[] { SKColors.White.WithAlpha(0), SKColors.White.WithAlpha((byte)(22 * fade)), SKColors.White.WithAlpha(0) }, null, SKShaderTileMode.Clamp) };
+                        C.DrawRoundRect(rr, 8, 8, sheen);
+                    }
+                }
+                if (hot && rr.Top < b.MidY)
+                {
+                    float pulse = .55f + .45f * MathF.Sin(g.T * 4);
+                    using var glow = new SKPaint { IsAntialias = true, Color = new SKColor(255, 50, 30, (byte)(150 * pulse)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 7) };
+                    C.DrawRoundRect(rr, 8, 8, glow);
+                    using var fillHot = new SKPaint { IsAntialias = true, Color = new SKColor(255, 40, 20, (byte)(60 * pulse)) };
+                    C.DrawRoundRect(rr, 8, 8, fillHot);
+                    using var rimHot = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = new SKColor(255, 90, 60, (byte)(220 * pulse)) };
+                    C.DrawRoundRect(rr, 8, 8, rimHot);
+                }
+            }
+        }
+        float cw = b.Width / Math.Max(1, heroes.Length);
+        for (int i = 0; i < heroes.Length; i++)
+        {
+            Hero h = heroes[i]; Hero shown = (ReferenceEquals(h, r.Gpu) ? hr.Gpu : hr.Cpu) ?? h;
+            float x = b.Left + i * cw, mid = b.Top + StripTop / 2 + 1;
+            g.Dot(x + 20, mid - 1, h.Temp);
+            Heading(x + 31, mid + 4, h.Label, h.Tone, 12.5f);
+            float lw = Ink.Measure(h.Label, Fonts.LabelBold, 12.5f);
+            string? value = !fit.TempInside && shown.Temp is double t ? Math.Round(t).ToString("0") + "°C" : null;
+            if (value == null && fit.LoadBelow)
+            {
+                var lr = ReferenceEquals(h, r.Cpu) ? r.CpuRows.FirstOrDefault(q => q.Key == "cpu.load") : r.GpuRows.FirstOrDefault(q => q.Key.EndsWith(".load"));
+                if (lr != null) value = lr.Value + " %";
+            }
+            if (value != null)
+            {
+                var col = Palette.Warned(set.TempGradient && !fit.TempInside && shown.Temp is double tt ? Fx.TempColour(tt) : pal.Value, pal.TempK(h.Temp));
+                ink.Text(value, x + 31 + lw + 9, mid + 5, Fonts.NumberBold, 15, fit.TempInside ? pal.Value : col, maxWidth: cw - lw - 48);
+            }
+            if (set.ShowHardwareNames)
+                ink.Text(ShortName(h.Name), x + cw / 2, b.Bottom - 8.5f, Fonts.LabelSemi, 12.5f, NameColour(pal.Label), Align.Center, maxWidth: cw - 20);
+        }
+        return true;
     }
 
     private void NoticeBlock(SKRect b)

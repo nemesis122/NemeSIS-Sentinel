@@ -345,6 +345,7 @@ public sealed class SettingsWindow : Window
         if (r == null) { p.Children.Add(Text("Reading sensors…", 14, Soft)); return p; }
         if (!controller.Demo && !PawnIo.Installed) p.Children.Add(PawnIoOption());
         p.Children.Add(Option("Hardware names", "The CPU and graphics card names under the big graphic", Toggle(s.ShowHardwareNames, v => Change(x => x.ShowHardwareNames = v, true))));
+        p.Children.Add(Option("Text in own strips", "Real 3D, Luxury 3D and Mechanics: labels and values in a strip above and below the model, never over it", Toggle(s.TextStrips, v => Change(x => x.TextStrips = v, true))));
         p.Children.Add(Option("Show stopped fans", "Lists every fan header of the board and the graphics card fan, also those standing still (0 rpm) – shown as stopped", Toggle(s.ShowStoppedFans, v => Change(x => x.ShowStoppedFans = v, true))));
         if (!controller.Demo) p.Children.Add(Option("Sensor report", "Saves every sensor Sentinel can see, with its value, to a text file and opens it – useful when a fan or sensor is missing.", Button("Save report", controller.SaveSensorReport)));
         if (r.Limited)

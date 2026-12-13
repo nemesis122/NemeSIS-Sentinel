@@ -124,6 +124,8 @@ public sealed class VitraSettings
     public bool ShowStoppedFans { get; set; }
     /// <summary>Show the CPU and graphics card names (under the big graphic, in the headings).</summary>
     public bool ShowHardwareNames { get; set; } = true;
+    /// <summary>Real 3D, Luxury 3D and Mechanics: labels and values in their own strips above and below the model, never over it.</summary>
+    public bool TextStrips { get; set; } = true;
     public string FanName(string key, string fallback) => FanNames.TryGetValue(key, out var n) && !string.IsNullOrWhiteSpace(n) ? n.Trim() : fallback;
     /// <summary>Fans that have been seen turning at least once: they stay listed even at 0 rpm.</summary>
     public List<string> KnownFans { get; set; } = new();

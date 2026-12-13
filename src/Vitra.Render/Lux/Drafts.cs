@@ -482,7 +482,7 @@ internal static class Drafts
         if (id is 0 or 2) OrbitExtras.FloorRing(c, cx, 290, 62, k == 1, T, 1, "liquid");
         if (id == 32) OrbitExtras.FloorRing(c, cx, 258, 52, k == 1, T, 1, "liquid");
         if (id == 4) NumD(c, s.Main.TrimEnd('C', '°'), cx, 150, 30);
-        if (id >= 20) { using var vp = new SKPaint { IsAntialias = true, Typeface = Fonts.NumberBold, TextSize = 24, TextAlign = SKTextAlign.Center, Color = SKColors.White }; c.DrawText(s.Main, cx, 298, vp); }
+        if (id >= 20) Lux.Text(c, s.Main, cx, 298, 24, Fonts.NumberBold, SKColors.White);   // told about like every text, so the strips find it
     }
 // ---- real instruments (ids 50–55): manometer, nixie, thermometer, pilot watch, tape reels, compass
     static void BrassRing(SKCanvas c, float x, float y, float R, float w, bool steel = false)

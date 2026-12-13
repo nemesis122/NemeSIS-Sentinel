@@ -21,7 +21,12 @@ internal static class SentinelIcon
         {
             var handle = window.TryGetPlatformHandle();
             if (handle?.HandleDescriptor != "HWND" || handle.Handle == 0) return;
-            if (ExtractIconEx(Platform.ExePath, 0, out var big, out var small, 1) != 1) return;
+            // the icons of the exe; if Windows cannot read them (a copied or freshly unpacked exe, a stale icon cache),
+            // the NemeSIS logo is made into icons directly, so the taskbar never falls back to the blank window
+            nint big = 0, small = 0;
+            if (ExtractIconEx(Platform.ExePath, 0, out var eb, out var es, 1) == 1) { big = eb; small = es; }
+            if (big == 0) big = FromLogo(GetSystemMetrics(11), GetSystemMetrics(12));      // SM_CXICON, SM_CYICON
+            if (small == 0) small = FromLogo(GetSystemMetrics(49), GetSystemMetrics(50));  // SM_CXSMICON, SM_CYSMICON
             if (big != 0) SendMessage(handle.Handle, 0x0080, 1, big);
             if (small != 0) SendMessage(handle.Handle, 0x0080, 0, small);
             window.Closed += (_, _) =>
@@ -32,6 +37,22 @@ internal static class SentinelIcon
         };
     }
 
+    /// <summary>An icon handle of the given size made from the logo PNG (Windows reads PNG icon data since Vista).</summary>
+    private static nint FromLogo(int w, int h)
+    {
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"));
+            using var ms = new MemoryStream(); stream.CopyTo(ms); var png = ms.ToArray();
+            return CreateIconFromResourceEx(png, (uint)png.Length, true, 0x00030000, w, h, 0);
+        }
+        catch { return 0; }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint CreateIconFromResourceEx(byte[] data, uint size, bool icon, uint version, int cx, int cy, uint flags);
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern uint ExtractIconEx(string file, int index, out nint big, out nint small, uint count);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

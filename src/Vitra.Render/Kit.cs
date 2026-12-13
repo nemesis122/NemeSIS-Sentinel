@@ -30,6 +30,19 @@ public enum Align { Left, Center, Right }
 /// <summary>A text that was drawn, kept for the automatic layout checks (overlap, cut off, too small).</summary>
 public sealed record TextBox(string Text, SKRect Box, float Size, string Owner);
 
+/// <summary>Text strips (Settings: "Text in own strips"): while a hero is drawn into the space between the strips, its own
+/// texts that would fall outside that space (its label above and its values below) are left out, drawn and counted nowhere.</summary>
+internal static class TextGate
+{
+    [ThreadStatic] public static SKRect? Keep;     // in device pixels
+    public static bool Hidden(SKCanvas c, SKRect local)
+    {
+        if (Keep is not SKRect k) return false;
+        var d = c.TotalMatrix.MapRect(local); var i = SKRect.Intersect(d, k);
+        return i.IsEmpty || i.Height < d.Height * .5f;
+    }
+}
+
 public sealed class Palette
 {
     public SKColor Value, Label, Panel, PanelEdge, Background;
@@ -169,6 +182,7 @@ public sealed class Ink
             w = Measure(text, tf, size);
         }
         float x0 = align switch { Align.Center => x - w / 2, Align.Right => x - w, _ => x };
+        if (TextGate.Hidden(canvas, new SKRect(x0, y - size * .78f, x0 + w, y + size * .2f))) return w;
         using var paint = new SKPaint { Color = color, IsAntialias = true };
         using var stroke = halo ? new SKPaint { Color = new SKColor(0, 0, 0, 140), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = size * 0.11f, StrokeJoin = SKStrokeJoin.Round } : null;
         // large values on light liquid: a soft dark shadow behind the digits, like an engraving, so a yellow number

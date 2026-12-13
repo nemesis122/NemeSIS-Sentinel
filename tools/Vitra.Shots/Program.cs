@@ -29,6 +29,7 @@ foreach (int cols in !fullMode && edge == Edge.Right && (lower == "auto" || !all
 {
     var set = new VitraSettings { Design = id, Edge = edge, LowerPart = lower, Columns = cols, Fullscreen = fullMode, FullscreenLayout = fullMode ? fullLayout : "middle", Essentials = essMode };
     if (int.TryParse(Environment.GetEnvironmentVariable("OPACITY"), out int op)) set.Opacity = op;
+    if (Environment.GetEnvironmentVariable("STRIPS") == "0") set.TextStrips = false;
     if (Environment.GetEnvironmentVariable("IGPU") == "1") foreach (var k in new[] { "igpu.temp", "igpu.load", "igpu.power" }) set.Sensors[k] = true;
     if (lower != "auto" && lower == Designs.Get(id).Lower) continue;
     if (profile == "many-sensors") { set.Sensors["gpu2"] = true; foreach (var t in new[] { "board.system", "board.chipset", "board.vrm-mos", "cpu.voltage" }) set.Sensors[t] = true; }

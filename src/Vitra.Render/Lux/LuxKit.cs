@@ -104,6 +104,7 @@ internal static partial class Lux
         using var f = new SKFont(tf, size) { Subpixel = true, Edging = SKFontEdging.Antialias };
         var p = custom ?? new SKPaint { Color = col, IsAntialias = true, Shader = sh };
         float w = Measure(s, tf, size); float xx = al == 0 ? x - w / 2 : al > 0 ? x - w : x;
+        if (TextGate.Hidden(c, new SKRect(xx, y - size * .72f, xx + w, y + size * .1f))) return w;
         c.DrawText(s, xx, y, f, p);
         if (rec && !raw) Rec(c, s, new SKRect(xx, y - size * .72f, xx + w, y + size * .1f), size);
         return w;
