@@ -4,12 +4,15 @@
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
+![Ultimate](docs/images/clear-view.jpg)
+
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.5.0-Mechanics.zip`
+**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.6.0-Ultimate.zip`
 
 ## Features
 
+- **Clear view** – on 164 designs the text never sits on the model: CPU and GPU with their temperature in a glass strip on top, short hardware names in a strip below, the model in between. Metal edge with a slow gleam (gold, brass or chrome), a red pulse just before the overheat alarm. Switchable under *Sensors*.
 - **NemeSIS Mechanics** – 33 animated machines and instruments rendered in Blender: a Tesla coil and a molten-metal crucible (one big scene, CPU on the left, GPU on the right), piston compressor, gearbox, steam engine, V twin, centrifugal governor, gear pump, rotary evaporator, a 3D waterfall and more. Speed, fluid colour and motion follow your CPU and GPU – the governor's balls fly outwards, liquids turn from cold blue to hot red, the waterfall widens under load.
 - **Path traced** – 64 of the 68 real 3D designs are rendered with real light in Blender Cycles: real glass that refracts, polished copper, chrome and gold with studio highlights, soft shadows. The liquids, fans and glows still move with your values.
 - **Moving path-traced pieces** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.

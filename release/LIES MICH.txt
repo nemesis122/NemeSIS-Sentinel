@@ -1,5 +1,19 @@
-NemeSIS Sentinel – Version 1.5.0 "Mechanics"
-============================================
+NemeSIS Sentinel – Version 1.6.0 "Ultimate"
+===========================================
+
+Text steht nie mehr auf dem Modell: Bei 164 Designs (Real 3D, Luxury 3D und
+NemeSIS Mechanics) stehen CPU und GPU mit Temperatur in einer Glas-Leiste oben,
+die kurzen Hardware-Namen in einer Leiste unten, das Modell dazwischen.
+Die Leisten haben eine Metallkante (Gold, Messing oder Chrom) mit einem
+langsamen Lichtschimmer. Kurz vor dem Überhitzungs-Alarm glüht die obere
+Leiste rot. Ein- und ausschalten: Einstellungen > Sensors > Text in own strips.
+
+Neu in NemeSIS Mechanics: Tesla Coil (Blitze links für die CPU, rechts für
+die GPU) und Molten Crucible (gießt ab 20 % Last glühendes Metall).
+Das NemeSIS-Symbol ist wieder in der Taskleiste.
+
+Version 1.5.0 "Mechanics"
+--------------------------
 
 Animation > Sweep on design change steuert den Volllast-Test auch bei Mechanics. Die Flüssigkeiten färben sich dabei nach der angezeigten Temperatur, die Wasserfälle bleiben natürlich blau.
 
