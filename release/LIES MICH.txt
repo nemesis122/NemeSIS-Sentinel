@@ -1,4 +1,4 @@
-NemeSIS Sentinel – Version 1.2.1 "Live Phone"
+NemeSIS Sentinel – Version 1.3.0 "Real Light"
 =============================================
 
 Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
@@ -21,10 +21,17 @@ Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
 
 Was drin ist
 ------------
-- 211 Designs in 8 Gruppen: 36 Luxury 3D (Metall, Gold, Kristall und Glas mit
-  Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 61 echtes 3D,
+- 263 Designs in 8 Gruppen: 81 Luxury 3D (Metall, Gold, Kristall und Glas mit
+  Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 echtes 3D,
   11 NemeSIS-Originale, 15 Lumen-Klassiker, 27 Glasformen. Gruppen-Knöpfe,
   Vorschau für jedes Design, Suche und Favoriten.
+- Neu in 1.3.0 "Real Light": 52 neue Designs – 7 mit echtem Licht gerenderte
+  (path traced: Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling
+  Engine, Jet Turbine, Hard Drive, Retro CRT; Zeiger, Quecksilber, Horizont,
+  Rad, Flamme, Turbine, Lesearm und CRT-Bild bewegen sich mit den Werten) und
+  45 neue Luxury 3D; Kometen-Bahnen, Liquid-Metal-Ringe, lebendige Wellen und
+  echte Flüssigkeit; neues Laufwerk-Glas im 3D-Unterteil; Calm-Tempo und 2 s
+  Sensor-Update als Standard, Sensor-Update auch 3 s und 5 s; Tinte-Effekt entfernt.
 - Neu in 1.2.1: Phone view läuft flüssig (Extras > Motion: Saving 1, Normal 12,
   Smooth 30 Bilder pro Sekunde); der Überhitzungs-Alarm kommt auch aufs Handy
   (roter Rand, Hinweis, Ton nach einmal Tippen, auf Android Vibration).
@@ -33,7 +40,7 @@ Was drin ist
   (die Sidebar im Handy-Browser im eigenen WLAN, standardmäßig aus);
   weicher Design-Wechsel; Vollbild-Dashboard.
 - Neu in 1.1.0: 14 NemeSIS-Originale; eigene Animation (Hero motion) für
-  48 Designs; 10 Smart-Effekte (Schwappen, Lichtpuls, Tinte, Einfrieren,
+  48 Designs; 9 Smart-Effekte (Schwappen, Lichtpuls, Einfrieren,
   Überkochen, Befüllen beim Start, Download-Tropfen, Hitzeflimmern,
   Lichtmuster, Blasen nach Last) – alles unter Einstellungen > Animation
   einzeln schaltbar.

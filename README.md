@@ -1,20 +1,24 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 211 designs in 8 groups – Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 263 designs in 8 groups – Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.2.1-Live-Phone.zip`
+![Real Light](docs/images/real-light.jpg)
+
+**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.3.0-Real-Light.zip`
 
 ## Features
 
-- **211 designs in 8 groups** – 36 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 61 real 3D, 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
+- **Path-traced designs** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
+- **Living waves and real liquid** – the liquid follows the load, sloshes on jumps, with caustics, meniscus and bursting bubbles; comet orbits and liquid-metal rings on the real 3D pieces.
+- **263 designs in 8 groups** – 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (7 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
 - **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi, up to 30 pictures a second, with the overheat alarm on the phone (off until you switch it on).
 - **Soft design change**, a **sweep to full scale** after every design change and a **full screen dashboard**.
 - **Hero motion** – 48 designs move their own way: waves in the glasses, boiling flasks, a vortex in the pump, coolant flowing through tubes, LN2 fog spilling over the rim, frost creeping up the dewar … live with the real values.
-- **Smart effects** – short effects when something happens: the liquid sloshes when a value jumps, a ring of light runs up on a load spike, a big temperature change spreads like ink, cold glasses freeze over, the liquid boils over at the alarm limit, the glasses are poured full at start, downloads drop into the drive glass; plus heat shimmer, caustic light and bubbles by load. One effect per glass at a time, each one switchable.
+- **Smart effects** – short effects when something happens: the liquid sloshes when a value jumps, a ring of light runs up on a load spike, cold glasses freeze over, the liquid boils over at the alarm limit, the glasses are poured full at start, downloads drop into the drive glass; plus heat shimmer, caustic light and bubbles by load. One effect per glass at a time, each one switchable.
 - **14 NemeSIS originals** – thermometers, oscilloscope, energy blades, car dashboard, aurora, fireflies, rain window, Jacob's ladder, waterfall, spectrum ring, galaxy, storm, liquid orb and ocean.
 - **PawnIO driver** – when it is missing, a button in the sidebar downloads the official signed installer and opens it; Sentinel restarts by itself afterwards.
 - **Backgrounds** – 16 background colours and 9 live backgrounds (ocean, aurora, stars, rain, lava, particles, matrix, clouds, sunset) that react to load and temperature.
@@ -76,7 +80,7 @@ Windows 10/11, x64.
 dotnet publish src/Vitra.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 ```
 
-The 3D designs are rendered ahead of time with three.js (`tools/bake3d`) into layers that ship inside the exe; the app puts them together live and draws everything that depends on a value on top. Tests: `dotnet test tests/Vitra.Tests`; layout check of every design: `tools/Vitra.Shots --all`.
+The 3D designs are rendered ahead of time with three.js (`tools/bake3d`) or path traced with Blender Cycles (`tools/bake-cycles`) into layers that ship inside the exe; the app puts them together live and draws everything that depends on a value on top. Tests: `dotnet test tests/Vitra.Tests`; layout check of every design: `tools/Vitra.Shots --all`.
 
 ## License
 
