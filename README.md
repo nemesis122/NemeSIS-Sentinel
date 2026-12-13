@@ -1,12 +1,18 @@
-## Local 1.3.7 build · Mechanics
+## Local 1.3.10 build · Mechanics
 
 Mechanics uses the standard Designs group filter and Sweep on design change. Only the Mechanics sparks omit the bottom glow.
 
-The 282 designs include 68 Real 3D entries and 19 NemeSIS Mechanics entries. Ten animated mechanical models replace the experimental 1.3.1 artwork. Open NemeSIS Mechanics and select Piston Compressor, Spur Gearbox, Pumpjack, Reel to Reel, Belt Drive, Desk Fan, Steam Engine, V Twin, Marine Propeller or Metronome.
+The 294 designs include 68 Real 3D entries and 31 NemeSIS Mechanics entries. Ten animated mechanical models replace the experimental 1.3.1 artwork. Open NemeSIS Mechanics and select Piston Compressor, Spur Gearbox, Pumpjack, Reel to Reel, Belt Drive, Desk Fan, Steam Engine, V Twin, Marine Propeller or Metronome.
 
 Five further designs are Vortex Column, Tidal Globe, Chrome Pendulum, Regatta Chronograph and Cardan Gyroscope. Water and dial movements are illustrative loops, with speed linked to load.
 
 Gear Pump, Centrifugal Governor, Rotary Evaporator and Alpine Lake & Waterfall use separate Cycles renders. The governor opens as load rises. The waterfall widens and keeps its natural colour. The pump and evaporator use a separate mask to colour only their fluid.
+
+The latest eight models are Differential, Scotch Yoke Compressor, Magnetic Stirrer, Butterfly Valve, Bourdon Gauge, Glass Hydrometer, Eddy Current Brake and Satellite Reaction Wheel. Their motion follows the standard load and design-change sweep.
+
+The 31 Mechanics designs use a higher base speed at light load, with calmer movement for pendulums and instruments. The Blender loops for the newer models contain 28 to 48 poses. The Bourdon gauge uses 25 pressure positions. Full-load playback speed and the standard design-change sweep are unchanged.
+
+Silver Dial, Brass Drum Counter, Orbit Sphere and Moonlit Spillway are additional models with live readings and the standard sweep. The Magnetic Stirrer and Glass Hydrometer use temperature-dependent fluid masks.
 
 The Windows build embeds the Blender frames as transparent WebP images. The CPU and GPU clocks follow their respective loads. Hero motion controls playback. CPU and GPU temperatures appear directly below the models, without auxiliary glass tanks. No Blender installation is needed to run the app.
 

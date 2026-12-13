@@ -11,7 +11,7 @@ public class SensorTests
     [Fact]
     public void Only_water_changes_colour_and_tracks_each_sensor_when_motion_is_off()
     {
-        foreach (var d in Designs.All.Where(d => d.Family == Designs.Mechanics))
+        foreach (var d in Designs.All.Where(d => d.Family == Designs.Mechanics && d.Hero.StartsWith("studio")))
         {
             var s = new VitraSettings { Design = d.Id, Animation = false, FxOrbits = false, WarnColours = false };
             var snapshot = Profiles.Get("amd-nvidia");
@@ -32,7 +32,7 @@ public class SensorTests
                     hash.AppendData(bmp.GetPixelSpan().Slice(4 * (380*y + (right ? 193 : 16)), 170*4));
                 return Convert.ToHexString(hash.GetHashAndReset());
             }
-            if (d.Hero is not ("studio10" or "studio11" or "studio15" or "studio17"))
+            if (d.Hero is not ("studio10" or "studio11" or "studio15" or "studio17" or "studio21" or "studio24"))
             {
                 Assert.Equal(Half(30, 85), Half(85, 30));
                 Assert.Equal(Half(30, 85, true), Half(85, 30, true));
@@ -52,13 +52,13 @@ public class SensorTests
     public void Studio_instruments_respond_to_motion_and_freeze_when_disabled()
     {
         var designs = Designs.All.Where(d => d.Hero.StartsWith("studio")).ToArray();
-        Assert.Equal(19, designs.Length);
-        Assert.Equal(designs, Designs.All.Where(d => d.Family == Designs.Mechanics).ToArray());
+        Assert.Equal(27, designs.Length);
+        Assert.Equal(31, Designs.All.Count(d => d.Family == Designs.Mechanics));
         Assert.Equal(68, Designs.All.Count(d => d.Family == "Real 3D"));
         Assert.All(designs, d => Assert.True(d.Is3D()));
         foreach (var design in designs)
         {
-            Assert.Equal(design.Hero is "studio10" or "studio11" or "studio15" or "studio17", Baked.HasLiquid(design.Hero));
+            Assert.Equal(design.Hero is "studio10" or "studio11" or "studio15" or "studio17" or "studio21" or "studio24", Baked.HasLiquid(design.Hero));
             var settings = new VitraSettings { Design = design.Id, FxOrbits = false, Fx3DMotion = false };
             var readout = Build(settings);
             string Render(float time, bool animate, bool heroMotion)
@@ -74,10 +74,45 @@ public class SensorTests
                 return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bmp.GetPixelSpan().Slice(380 * 4 * 105, 380 * 4 * 140)));
             }
             Assert.Equal(Render(.3f, false, true), Render(2f, false, true));
+            // The Bourdon gauge's needle follows pressure directly.
+            if (design.Hero == "studio23") continue;
             Assert.NotEqual(Render(.3f, true, true), Render(2f, true, true));
             Assert.NotEqual(Render(2f, true, true), Render(2f, true, false));
         }
     }
+    [Fact]
+    public void Workshop_instruments_react_to_the_same_full_scale_readout_as_the_other_designs()
+    {
+        foreach (string id in new[] { "3d-magnetic-stirrer", "3d-butterfly-valve", "3d-mechanics-bourdon",
+                                      "3d-glass-hydrometer", "3d-eddy-current-brake" })
+        {
+            var settings = new VitraSettings
+            {
+                Design = id, FxOrbits = false, Fx3DMotion = false, FxSteam = false,
+                FxSparks = false, FxFrost = false, SmartShimmer = false, WarnColours = false
+            };
+            var snapshot = Profiles.Get("amd-nvidia");
+            snapshot = snapshot with
+            {
+                Cpu = snapshot.Cpu! with { Load = 28, Temperature = 35 },
+                Gpus = new[] { snapshot.Gpus[0] with { Load = 28, Temperature = 35 } }
+            };
+            var source = new ReadoutBuilder().Build(snapshot, settings);
+            string Model(Readout input)
+            {
+                using var bmp = new SkiaSharp.SKBitmap(380, 320);
+                using var canvas = new SkiaSharp.SKCanvas(bmp);
+                canvas.Clear(SkiaSharp.SKColors.Black);
+                new Scene(canvas, source, settings, 1, null) { HeroReadout = input }.Draw(380, 1080, "21:47");
+                canvas.Flush();
+                // Keep the model and leave the numeric temperature outside this hash.
+                return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    bmp.GetPixelSpan().Slice(380 * 4 * 113, 380 * 4 * 152)));
+            }
+            Assert.NotEqual(Model(source), Model(ReadoutBlend.Sweep(source, 1)));
+        }
+    }
+
     [Fact]
     public void Defaults_are_written_only_on_the_first_start()
     {
@@ -206,11 +241,11 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_282_designs_exist_with_unique_ids()
+    public void All_294_designs_exist_with_unique_ids()
     {
-        Assert.Equal(282, Designs.All.Count);
-        Assert.Equal(282, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(87, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(294, Designs.All.Count);
+        Assert.Equal(294, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(99, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(11, Designs.All.Count(d => d.IsOriginal()));
@@ -219,7 +254,7 @@ public class SensorTests
         Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
         Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
-        Assert.Equal(280, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(292, Designs.All.Select(d => d.Name).Distinct().Count());
         Assert.Equal(81, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 

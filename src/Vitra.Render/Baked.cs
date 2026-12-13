@@ -81,7 +81,7 @@ public static class Baked
 
     /// <summary>True when the baked hero has a temperature liquid (not needles, crystals, vials or coils).</summary>
     public static bool HasLiquid(string hero) => Studio.HasWater(hero) || Hero(hero) is { } set && set.M.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0);
-    public static bool Has(string hero) => Studio.IsStudio(hero) || names.ContainsKey("baked/" + hero + "/manifest.json");
+    public static bool Has(string hero) => Studio.IsStudio(hero) || VariantHero.Has(hero) || names.ContainsKey("baked/" + hero + "/manifest.json");
     public static bool HasParts => Parts() is { } p && p.Img.Count == 8;
 
     internal static (BakedManifest M, Dictionary<string, SKImage> Img)? Hero(string hero)
@@ -93,6 +93,8 @@ public static class Baked
             var set = new Set();
             if (Studio.IsStudio(hero))
                 set.M = Studio.Manifest(hero);
+            else if (VariantHero.Has(hero))
+                set.M = VariantHero.Manifest(hero);
             else
             {
                 using Stream? ms = Open(hero + "/manifest.json");
@@ -260,6 +262,8 @@ internal sealed class Hero3D
         bool vec = Redrawn.Has(m.hero);
         if (Studio.IsStudio(hero))
             Studio.Draw(c, hero, ox, oy, s, animate ? t : 0, animate, cfg ?? new VitraSettings(), pal, Fill, r.Cpu?.Temp, r.Gpu?.Temp);
+        else if (VariantHero.Has(hero))
+            new VariantHero(c, ink, pal, cfg, r, t, animate, Fill).Draw(hero, ox, oy, s);
         else if (vec) Redrawn.Draw(c, m.hero, ox, oy, s, r.Cpu?.Temp, r.Gpu?.Temp, Fill("cpu.load"), Fill("gpu.load"), animate ? t : 1.3f, animate);
         else
         {

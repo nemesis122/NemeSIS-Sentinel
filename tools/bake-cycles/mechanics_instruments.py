@@ -182,7 +182,7 @@ for idx in map(int,os.environ.get('MODELS','012')):
     for name in ('sc','steel','black','gold','iron','blue','ivory','green','view','group','finish','box','cyl','ring','rod','key','base','gear','ball','crystal','mat'):
         globals()[name]=g[name]
     name,model=models[idx]
-    count = 16 if idx == 1 else 24
+    count = 32 if idx == 1 else 48
     levels = 7 if idx == 1 else 1
     turn = 1/6 if idx == 0 else 1
     data = [(level/max(1,levels-1),tau*turn*f/count) for level in range(levels) for f in range(count)]
@@ -192,7 +192,7 @@ for idx in map(int,os.environ.get('MODELS','012')):
     b.context.preferences.filepaths.save_version=0
     sc.render.filepath='//'+name+'_'
     b.ops.wm.save_as_mainfile(filepath=str(out/(name+'.blend')),compress=True)
-    sc.render.filepath=str(root/'frames'/f'{idx}_')
+    sc.render.filepath=str(root/'frames'/f'instrument{idx}_')
     b.ops.render.render(animation=True)
 
 
@@ -206,7 +206,7 @@ for idx in map(int,os.environ.get('MODELS','012')):
     sc.cycles.max_bounces=0
     sc.view_settings.view_transform='Standard'
     sc.view_settings.look='None'
-    sc.render.filepath=str(root/'masks'/f'{idx}_')
+    sc.render.filepath=str(root/'masks'/f'instrument{idx}_')
     names={'Hydraulic fluid','Water inside the evaporating flask'}
     hidden={'Borosilicate','Polished polycarbonate'}
     for obj in sc.objects:

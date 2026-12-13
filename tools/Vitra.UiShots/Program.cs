@@ -59,8 +59,16 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Click(mechanics);
         Shot(settings, "settings-mechanics");
         var cards = settings.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), Designs.Mechanics)).ToList();
-        if (cards.Count != 19) throw new InvalidOperationException($"Mechanics cards: {cards.Count}");
+        if (cards.Count != 31) throw new InvalidOperationException($"Mechanics cards: {cards.Count}");
         Console.WriteLine($"NemeSIS Mechanics: {cards.Count} cards");
+        var mechanicsScroll = settings.GetVisualDescendants().OfType<ScrollViewer>()
+            .OrderByDescending(x => x.Extent.Height).FirstOrDefault();
+        if (mechanicsScroll != null)
+        {
+            mechanicsScroll.Offset = new Vector(0, Math.Max(0, mechanicsScroll.Extent.Height - mechanicsScroll.Viewport.Height));
+            Shot(settings, "settings-mechanics-workshop");
+            mechanicsScroll.Offset = new Vector(0, 0);
+        }
         Click(Chip("Real 3D")); Shot(settings, "settings-designs-group");
         if (box != null) { box.Text = "ring"; Shot(settings, "settings-designs-group-search"); box.Text = "zzzz"; Shot(settings, "settings-designs-none"); box.Text = ""; }
         Click(Chip("All ")); Shot(settings, "settings-designs-back");

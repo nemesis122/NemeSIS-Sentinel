@@ -37,9 +37,9 @@ internal static class Studio
     };
 
     // Fit the visible geometry, allowing for the transparent margins of each Cycles camera.
-    static readonly float[] Radius = { 96, 99, 93, 104, 98, 98, 94, 96, 96, 103, 101, 99, 97, 90, 96, 93, 96, 98, 99 };
+    static readonly float[] Radius = { 96, 99, 93, 104, 98, 98, 94, 96, 96, 103, 101, 99, 97, 90, 96, 93, 96, 98, 99, 96, 97, 97, 93, 93, 97, 96, 94 };
 
-    public static bool HasWater(string hero) => hero is "studio10" or "studio11" or "studio15" or "studio17";
+    public static bool HasWater(string hero) => hero is "studio10" or "studio11" or "studio15" or "studio17" or "studio21" or "studio24";
 
     // Coverage rendered from the moving water mesh. Chrome, glass and scale remain untouched.
     static readonly Lazy<SKImage>[] Masks = Enumerable.Range(0, 2 * Count)
@@ -76,6 +76,23 @@ internal static class Studio
         using (table) return SKColorFilter.CreateCompose(table, grey);
     }
 
+    // Keep the original full-load speed. Raise the floor for driven
+    // mechanisms and flowing liquids while leaving pendulums and dials calmer.
+    private static float PlaybackRate(int id, float load)
+    {
+        const float FullScale = .99f;
+        float idle = id switch
+        {
+            9 or 12 or 13 or 23 or 24 => .52f, // pendulums, dials and hydrometer
+            10 or 11 or 17 or 18 or 21 => .78f, // liquid motion
+            _ => .88f
+        };
+        float original = .28f + load * 1.34f;
+        float headroom = 1 - Min(load / FullScale, 1);
+        float rate = original + (idle - .28f) * headroom;
+        return id == InstrumentFrames.FirstId ? 2 * rate : rate;
+    }
+
     public static void Draw(SKCanvas c, string hero, float ox, float oy, float scale, float t, bool animate,
         VitraSettings settings, Palette palette, Func<string,double> fill, double? cpu, double? gpu)
     {
@@ -94,7 +111,7 @@ internal static class Studio
             // One wide 3D scene across the card. The fall follows the busier of CPU and GPU,
             // so the sweep on design change opens it fully and lets it narrow again.
             float load = (float)Math.Clamp(Math.Max(fill("cpu.load"), fill("gpu.load")),0,1);
-            float phase = motion ? Phase.Of(hero,t,.28f + load * 1.34f) : 0;
+            float phase = motion ? Phase.Of(hero,t,PlaybackRate(id, load)) : 0;
             var scene = InstrumentFrames.Image(id, InstrumentFrames.FrameIndex(id, phase, motion ? load : 0));
             var box = new SKRect(2,30,354,222);
             c.ClipRoundRect(new SKRoundRect(box,8,8), antialias: true);
@@ -106,8 +123,7 @@ internal static class Studio
         {
             var temp = side==0 ? cpu : gpu;
             float load = (float)Math.Clamp(fill(side==0 ? "cpu.load" : "gpu.load"),0,1);
-            float rate = .28f + load * 1.34f;
-            if (id == InstrumentFrames.FirstId) rate *= 2;
+            float rate = PlaybackRate(id, load);
             float phase = motion ? Phase.Of(hero+side,t,rate) : 0;
             int frame = (int)(Count * (phase - Floor(phase))) % Count;
             var tone = Fx.TempColour(temp);

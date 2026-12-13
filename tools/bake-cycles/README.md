@@ -42,5 +42,12 @@ Create frames and masks directories within it. Run the following from the reposi
     blender -b --factory-startup --python-exit-code 1 -P tools/bake-cycles/mechanics_alpine.py
     dotnet run -c Release --project tools/Vitra.Mechanics -- --instruments <MECH_OUT>
 
-The pump and rotary evaporator bake 24 frames with matching fluid masks.
-The governor and waterfall bake 16 phase frames at each of seven load levels.
+The pump and rotary evaporator bake 48 frames with matching fluid masks.
+The governor and waterfall bake 32 phase frames at each of seven load levels.
+
+To bake the eight workshop instruments, set MECH_OUT to a writable absolute output path, then run these commands from the repository root.
+
+    blender -b --factory-startup --python-exit-code 1 -P tools/bake-cycles/mechanics_workshop.py
+    dotnet run -c Release --project tools/Vitra.Mechanics -- --workshop <MECH_OUT>
+
+The frames for each load level are contiguous. The order, frame counts and the geometry per load level must match InstrumentFrames.cs.

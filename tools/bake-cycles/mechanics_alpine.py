@@ -15,10 +15,10 @@ def aimed(target):
 cam.location=(5.9,-9.5,6.0);aimed((0,.25,1.06));cam.data.ortho_scale=10.55
 sc.render.resolution_x=320;sc.render.resolution_y=256;sc.cycles.samples=9
 sc.cycles.max_bounces=9
-sc.render.threads_mode='FIXED';sc.render.threads=8
+sc.render.threads_mode='FIXED';sc.render.threads=int(os.getenv('RENDER_THREADS','6'))
 sc.render.use_persistent_data=True
-data=[(level/6,0,0,0) for level in range(7) for frame in range(16)]
-phases=[tau*frame/16 for level in range(7) for frame in range(16)]
+data=[(level/6,0,0,0) for level in range(7) for frame in range(32)]
+phases=[tau*frame/32 for level in range(7) for frame in range(32)]
 sc.frame_end=len(data)
 sc.view_settings.look='AgX - Medium High Contrast'
 rng=random.Random(88)
@@ -172,5 +172,5 @@ sc.frame_set(1)
 b.context.preferences.filepaths.save_version=0
 sc.render.filepath='//frames/Bergsee_'
 b.ops.wm.save_as_mainfile(filepath=str(out/'Bergsee-Wasserfall.blend'),compress=True)
-sc.render.filepath=str(root/'frames'/'3_')
+sc.render.filepath=str(root/'frames'/'alpine_')
 b.ops.render.render(animation=True)

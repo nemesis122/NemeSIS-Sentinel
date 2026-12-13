@@ -3,7 +3,11 @@ NemeSIS Sentinel – Version 1.4.0 "Path Traced"
 
 Animation > Sweep on design change steuert den Volllast-Test auch bei Mechanics. Die Wasserfarbe folgt dabei der angezeigten Temperatur.
 
-Unter Designs findest du die 19 Blender-Modelle in der neuen Gruppe
+Die Mechanics-Modelle laufen bei niedriger Last flüssiger. Neuere Bewegungszyklen haben 28 bis 48 Blender-Bilder. Der ursprüngliche Volllast-Sweep bleibt erhalten.
+
+Neu sind Silver Dial, Brass Drum Counter, Orbit Sphere und Moonlit Spillway. Der Magnetrührer und das Glas-Aräometer färben jetzt ihre Flüssigkeit nach Temperatur.
+
+Unter Designs findest du die 31 Blender-Modelle in der neuen Gruppe
 „NemeSIS Mechanics“. Deine bisherigen Favoriten und Design-IDs bleiben erhalten.
 
 Kolbenkompressor      Piston Compressor
@@ -32,6 +36,10 @@ Rotationsverdampfer   Rotary Evaporator
 Bergsee mit Wasserfall  Alpine Lake & Waterfall
 
 Beim Volllast-Sweep wird der Wasserfall breiter. Seine Wasserfarbe bleibt erhalten.
+
+Acht weitere Modelle in NemeSIS Mechanics
+Differenzialgetriebe, Kulissenkompressor, Magnetrührer, Absperrklappe,
+Bourdon-Manometer, Glas-Aräometer, Wirbelstrombremse und Satelliten-Reaktionsrad.
 
 Wasser und Zeiger sind animierte Darstellungen. Die Geschwindigkeit folgt
 der Auslastung. Die Temperatur wird darunter als Zahl angezeigt.
@@ -62,9 +70,9 @@ Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
 
 Was drin ist
 ------------
-- 282 Designs in 9 Gruppen: 81 Luxury 3D (Metall, Gold, Kristall und Glas mit
+- 294 Designs in 9 Gruppen: 81 Luxury 3D (Metall, Gold, Kristall und Glas mit
   Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 echtes 3D (64 davon path traced),
-  19 NemeSIS Mechanics,
+  31 NemeSIS Mechanics,
   11 NemeSIS-Originale, 15 Lumen-Klassiker, 27 Glasformen. Gruppen-Knöpfe,
   Vorschau für jedes Design, Suche und Favoriten.
 - Neu in 1.4.0 "Path Traced": 57 weitere echte 3D-Designs mit echtem Licht
