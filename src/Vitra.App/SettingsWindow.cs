@@ -41,7 +41,7 @@ public sealed class SettingsWindow : Window
         Width = 1180; Height = 800; MinWidth = 900; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Bg;
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
+        SentinelIcon.Apply(this);
 
         var logo = new Image { Width = 26, Height = 26, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
         var top = new DockPanel { Height = 50, Margin = new Thickness(18, 0) };
@@ -172,8 +172,8 @@ public sealed class SettingsWindow : Window
         DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right); bar.Children.Add(box);
         var grid = new StackPanel { Spacing = 4 };
         var chips = new WrapPanel { Orientation = Orientation.Horizontal };
-        static string GroupOf(Design d) => d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? "Real 3D" : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
-        string[] order = { "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
+        static string GroupOf(Design d) => d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
+        string[] order = { Designs.Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
         void Fill()
         {
             grid.Children.Clear(); chips.Children.Clear();

@@ -3,6 +3,8 @@ using Vitra.Core;
 using Vitra.Render;
 using Xunit;
 
+// Scene shares text and animation caches, as in the app under Scene.Gate.
+[Xunit.Collection("Scene renderer")]
 public class FeatureTests
 {
     private static Readout Hot(double cpu, double gpu)

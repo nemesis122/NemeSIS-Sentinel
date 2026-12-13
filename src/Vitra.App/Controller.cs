@@ -203,7 +203,7 @@ public sealed class Controller
         var exit = new NativeMenuItem("Exit"); exit.Click += (_, _) => Exit();
         menu.Items.Add(open); menu.Items.Add(show); menu.Items.Add(admin); menu.Items.Add(new NativeMenuItemSeparator()); menu.Items.Add(exit);
         tray = new TrayIcon { ToolTipText = "NemeSIS Sentinel", Menu = menu };
-        try { tray.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
+        tray.Icon = SentinelIcon.Load();
         tray.Clicked += (_, _) => OpenSettings();
         TrayIcon.SetIcons(Application.Current!, new TrayIcons { tray });
     }

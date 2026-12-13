@@ -26,7 +26,7 @@ public sealed class SidebarWindow : Window
         ShowActivated = false;
         Background = Brushes.Transparent;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
+        SentinelIcon.Apply(this);
         View = new GlassView(s);
         Content = View;
         ScalingChanged += (_, _) => Place();

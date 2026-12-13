@@ -20,7 +20,7 @@ public sealed class AlarmWindow : Window
         CanResize = false; ShowInTaskbar = false; ShowActivated = false; Topmost = true;
         Width = 360; SizeToContent = SizeToContent.Height;
         Background = new SolidColorBrush(Color.Parse("#14080A"));
-        try { Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Sentinel/Assets/vitra.ico"))); } catch { }
+        SentinelIcon.Apply(this);
         Image? logo = null;
         try { logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))), Width = 40, Height = 40 }; } catch { }
         var texts = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children =

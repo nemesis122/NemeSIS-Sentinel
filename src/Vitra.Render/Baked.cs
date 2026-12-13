@@ -80,8 +80,8 @@ public static class Baked
     }
 
     /// <summary>True when the baked hero has a temperature liquid (not needles, crystals, vials or coils).</summary>
-    public static bool HasLiquid(string hero) => Hero(hero) is { } set && set.M.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0);
-    public static bool Has(string hero) => names.ContainsKey("baked/" + hero + "/manifest.json");
+    public static bool HasLiquid(string hero) => Studio.HasWater(hero) || Hero(hero) is { } set && set.M.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0);
+    public static bool Has(string hero) => Studio.IsStudio(hero) || names.ContainsKey("baked/" + hero + "/manifest.json");
     public static bool HasParts => Parts() is { } p && p.Img.Count == 8;
 
     internal static (BakedManifest M, Dictionary<string, SKImage> Img)? Hero(string hero)
@@ -90,8 +90,15 @@ public static class Baked
         {
             for (var n = cache.First; n != null; n = n.Next)
                 if (n.Value.Id == hero) { cache.Remove(n); cache.AddFirst(n); return (n.Value.Set.M, n.Value.Set.Img); }
-            using Stream? ms = Open(hero + "/manifest.json"); if (ms == null) return null;
-            var set = new Set { M = JsonSerializer.Deserialize<BakedManifest>(ms) ?? new() };
+            var set = new Set();
+            if (Studio.IsStudio(hero))
+                set.M = Studio.Manifest(hero);
+            else
+            {
+                using Stream? ms = Open(hero + "/manifest.json");
+                if (ms == null) return null;
+                set.M = JsonSerializer.Deserialize<BakedManifest>(ms) ?? new();
+            }
             foreach (string key in names.Keys.Where(k => k.StartsWith("baked/" + hero + "/") && k.EndsWith(".webp")))
             {
                 string file = key[("baked/" + hero + "/").Length..^5];
@@ -251,7 +258,9 @@ internal sealed class Hero3D
         if (m.artK > 0) { s = sFull * m.artK; ox = oxFull + m.w * (sFull - s) / 2; oy = oyFull + m.artY * (sFull - s); }
         var art = new SKRect(ox, oy, ox + m.w * s, oy + m.h * s); // where the picture itself goes
         bool vec = Redrawn.Has(m.hero);
-        if (vec) Redrawn.Draw(c, m.hero, ox, oy, s, r.Cpu?.Temp, r.Gpu?.Temp, Fill("cpu.load"), Fill("gpu.load"), animate ? t : 1.3f, animate);
+        if (Studio.IsStudio(hero))
+            Studio.Draw(c, hero, ox, oy, s, animate ? t : 0, animate, cfg ?? new VitraSettings(), pal, Fill, r.Cpu?.Temp, r.Gpu?.Temp);
+        else if (vec) Redrawn.Draw(c, m.hero, ox, oy, s, r.Cpu?.Temp, r.Gpu?.Temp, Fill("cpu.load"), Fill("gpu.load"), animate ? t : 1.3f, animate);
         else
         {
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);

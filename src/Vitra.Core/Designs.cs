@@ -13,6 +13,7 @@ public sealed record Design(string Id, string Name, string Hero, LiquidEffect Ef
 
 public static class Designs
 {
+    public const string Mechanics = "NemeSIS Mechanics";
     public static readonly IReadOnlyList<Design> All = new[]
     {
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
@@ -103,6 +104,25 @@ public static class Designs
         new Design("3d-radiator-loop", "Radiator Loop", "glassrad", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-liquid-fans", "Liquid Fans", "liqfans", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-twin-ln2-pots", "Twin LN2 Pots", "twinpots", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
+        new Design("3d-piston-compressor", "Piston Compressor", "studio0", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-spur-gearbox", "Spur Gearbox", "studio1", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-pumpjack", "Pumpjack", "studio2", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-reel-to-reel", "Reel to Reel", "studio3", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-belt-drive", "Belt Drive", "studio4", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-desk-fan", "Desk Fan", "studio5", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-steam-engine", "Steam Engine", "studio6", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-v-twin", "V Twin", "studio7", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-marine-propeller", "Marine Propeller", "studio8", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-metronome", "Metronome", "studio9", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-vortex-column", "Vortex Column", "studio10", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-tidal-globe", "Tidal Globe", "studio11", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-chrome-pendulum", "Chrome Pendulum", "studio12", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-regatta-chronograph", "Regatta Chronograph", "studio13", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-cardan-gyroscope", "Cardan Gyroscope", "studio14", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-gear-pump", "Gear Pump", "studio15", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-centrifugal-governor", "Centrifugal Governor", "studio16", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-rotary-evaporator", "Rotary Evaporator", "studio17", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-alpine-waterfall", "Alpine Lake & Waterfall", "studio18", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
         new Design("3d-bourdon-gauge", "Bourdon Gauge", "bourdon", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-ring-thermometer", "Ring Thermometer", "ringthermo", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-attitude-indicator", "Attitude Indicator", "attitude", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
@@ -284,7 +304,7 @@ public static class Designs
     };
 
     public static Design Get(string? id) => All.FirstOrDefault(d => d.Id == id) ?? All[0];
-    public static bool Is3D(this Design d) => d.Family == "Real 3D";
+    public static bool Is3D(this Design d) => d.Family is "Real 3D" or Mechanics;
     public static bool IsLumen(this Design d) => d.Family == "Lumen classics";
     /// <summary>Hero designs drawn by the Lumen renderer that are new in Sentinel.</summary>
     public static bool IsOriginal(this Design d) => d.Family == "NemeSIS originals";

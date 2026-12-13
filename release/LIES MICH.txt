@@ -1,5 +1,46 @@
 NemeSIS Sentinel – Version 1.4.0 "Path Traced"
-==============================================
+========================================================================================
+
+Animation > Sweep on design change steuert den Volllast-Test auch bei Mechanics. Die Wasserfarbe folgt dabei der angezeigten Temperatur.
+
+Unter Designs findest du die 19 Blender-Modelle in der neuen Gruppe
+„NemeSIS Mechanics“. Deine bisherigen Favoriten und Design-IDs bleiben erhalten.
+
+Kolbenkompressor      Piston Compressor
+Stirnradgetriebe      Spur Gearbox
+Ölförderpumpe         Pumpjack
+Tonbandgerät          Reel to Reel
+Riemenantrieb         Belt Drive
+Tischventilator       Desk Fan
+Dampfmaschine         Steam Engine
+V-Zweizylinder        V Twin
+Schiffspropeller      Marine Propeller
+Metronom              Metronome
+
+Fünf weitere Modelle in NemeSIS Mechanics
+
+Glaszylinder         Vortex Column
+Wasserkugel          Tidal Globe
+Chrompendel          Chrome Pendulum
+Chronograph          Regatta Chronograph
+Kreisel              Cardan Gyroscope
+
+Vier weitere Modelle in NemeSIS Mechanics
+Zahnradpumpe          Gear Pump
+Fliehkraftregler      Centrifugal Governor
+Rotationsverdampfer   Rotary Evaporator
+Bergsee mit Wasserfall  Alpine Lake & Waterfall
+
+Beim Volllast-Sweep wird der Wasserfall breiter. Seine Wasserfarbe bleibt erhalten.
+
+Wasser und Zeiger sind animierte Darstellungen. Die Geschwindigkeit folgt
+der Auslastung. Die Temperatur wird darunter als Zahl angezeigt.
+
+Suche im Designfenster nach dem englischen Namen. Aktiviere für die
+Mechanik „Animation“ und „Hero motion“. Beide Modelle spielen jeweils
+48 in Blender Cycles gerenderte Bilder ab. Die Geschwindigkeit folgt
+der CPU- bzw. GPU-Auslastung. Die Temperaturen stehen direkt unter den Modellen.
+Blender wird für den Betrieb der Sidebar nicht benötigt.
 
 Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
 Die Einstellungen werden als sentinel-settings.json neben der Exe gespeichert.
@@ -21,8 +62,9 @@ Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
 
 Was drin ist
 ------------
-- 263 Designs in 8 Gruppen: 81 Luxury 3D (Metall, Gold, Kristall und Glas mit
+- 282 Designs in 9 Gruppen: 81 Luxury 3D (Metall, Gold, Kristall und Glas mit
   Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 echtes 3D (64 davon path traced),
+  19 NemeSIS Mechanics,
   11 NemeSIS-Originale, 15 Lumen-Klassiker, 27 Glasformen. Gruppen-Knöpfe,
   Vorschau für jedes Design, Suche und Favoriten.
 - Neu in 1.4.0 "Path Traced": 57 weitere echte 3D-Designs mit echtem Licht

@@ -105,6 +105,11 @@ public static class Fx
     {
         using var glow = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Shader = SKShader.CreateRadialGradient(new SKPoint(r.MidX, r.Bottom), r.Width * .9f, new[] { new SKColor(255, 120, 40, (byte)(150 * k * (.75f + .25f * MathF.Sin(t * 9 + seed)))), SKColors.Transparent }, SKShaderTileMode.Clamp) };
         c.DrawOval(r.MidX, r.Bottom, r.Width * .9f, r.Width * .35f, glow);
+        SparkParticles(c, r, surface, k, t, seed);
+    }
+
+    internal static void SparkParticles(SKCanvas c, SKRect r, float surface, double k, float t, int seed)
+    {
         using var sp = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, StrokeCap = SKStrokeCap.Round };
         int n = (int)(18 + 30 * k);
         for (int i = 0; i < n; i++)

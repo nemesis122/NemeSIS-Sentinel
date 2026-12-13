@@ -52,6 +52,15 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Button Chip(string start) => settings.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content is string c && c.StartsWith(start));
         void Click(Button b) => b?.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         var box = settings.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+        if (settings.GetVisualDescendants().OfType<Button>().Any(b => b.Content is StackPanel p &&
+            p.Children.OfType<TextBlock>().Any(t => t.Text == Designs.Mechanics)))
+            throw new InvalidOperationException("Duplicate Mechanics navigation item");
+        var mechanics = Chip(Designs.Mechanics) ?? throw new InvalidOperationException("Missing Mechanics filter");
+        Click(mechanics);
+        Shot(settings, "settings-mechanics");
+        var cards = settings.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), Designs.Mechanics)).ToList();
+        if (cards.Count != 19) throw new InvalidOperationException($"Mechanics cards: {cards.Count}");
+        Console.WriteLine($"NemeSIS Mechanics: {cards.Count} cards");
         Click(Chip("Real 3D")); Shot(settings, "settings-designs-group");
         if (box != null) { box.Text = "ring"; Shot(settings, "settings-designs-group-search"); box.Text = "zzzz"; Shot(settings, "settings-designs-none"); box.Text = ""; }
         Click(Chip("All ")); Shot(settings, "settings-designs-back");
@@ -148,7 +157,10 @@ foreach (int cols in new[] { 1, 2 })
     controller.LastReadout.Alarm = null;
     Console.WriteLine($"phone state: {st0} -> {st1}");
     phone.Apply(false, 18765);
-    bool closed; try { http.GetStringAsync("http://127.0.0.1:18765/").Wait(2000); closed = false; } catch { closed = true; }
+    // A two-second HTTP timeout can race the Windows connection-refused response.
+    bool closed = !phone.Running && !System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties()
+        .GetActiveTcpListeners().Any(endpoint => endpoint.Port == 18765);
+    if (!closed) throw new InvalidOperationException("Phone listener still open after shutdown");
     Console.WriteLine($"phone: off again -> closed {closed}");
 }
 Console.WriteLine("ok");

@@ -34,3 +34,13 @@ Parts only move in the picture plane: a part that would turn in depth (a globe, 
 
 `hdri/studio.exr` is a CC0 studio HDRI (from the @pmndrs/assets package). The textures in `textures/` are drawn for
 this project.
+
+For the four additional Mechanics designs, set MECH_OUT to a writable absolute path.
+Create frames and masks directories within it. Run the following from the repository root.
+
+    blender -b --factory-startup --python-exit-code 1 -P tools/bake-cycles/mechanics_instruments.py
+    blender -b --factory-startup --python-exit-code 1 -P tools/bake-cycles/mechanics_alpine.py
+    dotnet run -c Release --project tools/Vitra.Mechanics -- --instruments <MECH_OUT>
+
+The pump and rotary evaporator bake 24 frames with matching fluid masks.
+The governor and waterfall bake 16 phase frames at each of seven load levels.

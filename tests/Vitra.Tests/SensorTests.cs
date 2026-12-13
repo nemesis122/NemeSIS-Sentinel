@@ -2,10 +2,82 @@ using Vitra.Core;
 using Vitra.Render;
 using Xunit;
 
+// Scene shares text and animation caches, as in the app under Scene.Gate.
+[Xunit.Collection("Scene renderer")]
 public class SensorTests
 {
     private static Readout Build(VitraSettings s, string profile = "amd-nvidia") => new ReadoutBuilder().Build(Profiles.Get(profile), s);
 
+    [Fact]
+    public void Only_water_changes_colour_and_tracks_each_sensor_when_motion_is_off()
+    {
+        foreach (var d in Designs.All.Where(d => d.Family == Designs.Mechanics))
+        {
+            var s = new VitraSettings { Design = d.Id, Animation = false, FxOrbits = false, WarnColours = false };
+            var snapshot = Profiles.Get("amd-nvidia");
+            string Half(double cpu, double gpu, bool right = false)
+            {
+                var r = new ReadoutBuilder().Build(snapshot with
+                {
+                    Cpu = snapshot.Cpu! with { Temperature = cpu },
+                    Gpus = new[] { snapshot.Gpus[0] with { Temperature = gpu } }
+                }, s);
+                using var bmp = new SkiaSharp.SKBitmap(380, 360);
+                using var canvas = new SkiaSharp.SKCanvas(bmp);
+                canvas.Clear(SkiaSharp.SKColors.Black);
+                new Scene(canvas, r, s, 1, null).Draw(380, 1080, "21:47");
+                canvas.Flush();
+                using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+                for (int y = 112; y < 260; y++)
+                    hash.AppendData(bmp.GetPixelSpan().Slice(4 * (380*y + (right ? 193 : 16)), 170*4));
+                return Convert.ToHexString(hash.GetHashAndReset());
+            }
+            if (d.Hero is not ("studio10" or "studio11" or "studio15" or "studio17"))
+            {
+                Assert.Equal(Half(30, 85), Half(85, 30));
+                Assert.Equal(Half(30, 85, true), Half(85, 30, true));
+                continue;
+            }
+            Assert.Equal(4, new[] { 30, 50, 68, 85 }.Select(t => Half(t, 50)).Distinct().Count());
+            Assert.Equal(Half(30, 30), Half(30, 85));
+            Assert.Equal(Half(30, 30, true), Half(85, 30, true));
+            Assert.NotEqual(Half(30, 30, true), Half(30, 85, true));
+            s.TempGradient = false;
+            Assert.Equal(Half(30, 30), Half(85, 85));
+            s.WarnColours = true;
+            Assert.NotEqual(Half(30, 30), Half(95, 30));
+        }
+    }
+    [Fact]
+    public void Studio_instruments_respond_to_motion_and_freeze_when_disabled()
+    {
+        var designs = Designs.All.Where(d => d.Hero.StartsWith("studio")).ToArray();
+        Assert.Equal(19, designs.Length);
+        Assert.Equal(designs, Designs.All.Where(d => d.Family == Designs.Mechanics).ToArray());
+        Assert.Equal(68, Designs.All.Count(d => d.Family == "Real 3D"));
+        Assert.All(designs, d => Assert.True(d.Is3D()));
+        foreach (var design in designs)
+        {
+            Assert.Equal(design.Hero is "studio10" or "studio11" or "studio15" or "studio17", Baked.HasLiquid(design.Hero));
+            var settings = new VitraSettings { Design = design.Id, FxOrbits = false, Fx3DMotion = false };
+            var readout = Build(settings);
+            string Render(float time, bool animate, bool heroMotion)
+            {
+                settings.Animation = animate;
+                settings.FxHeroMotion = heroMotion;
+                using var bmp = new SkiaSharp.SKBitmap(380, 360);
+                using var canvas = new SkiaSharp.SKCanvas(bmp);
+                canvas.Clear(SkiaSharp.SKColors.Black);
+                var scene = new Scene(canvas, readout, settings, time, null);
+                scene.Draw(380, 1080, "21:47");
+                canvas.Flush();
+                return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bmp.GetPixelSpan().Slice(380 * 4 * 105, 380 * 4 * 140)));
+            }
+            Assert.Equal(Render(.3f, false, true), Render(2f, false, true));
+            Assert.NotEqual(Render(.3f, true, true), Render(2f, true, true));
+            Assert.NotEqual(Render(2f, true, true), Render(2f, true, false));
+        }
+    }
     [Fact]
     public void Defaults_are_written_only_on_the_first_start()
     {
@@ -134,11 +206,11 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_263_designs_exist_with_unique_ids()
+    public void All_282_designs_exist_with_unique_ids()
     {
-        Assert.Equal(263, Designs.All.Count);
-        Assert.Equal(263, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(68, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(282, Designs.All.Count);
+        Assert.Equal(282, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(87, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(11, Designs.All.Count(d => d.IsOriginal()));
@@ -147,7 +219,7 @@ public class SensorTests
         Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
         Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
-        Assert.Equal(261, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(280, Designs.All.Select(d => d.Name).Distinct().Count());
         Assert.Equal(81, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 

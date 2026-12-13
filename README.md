@@ -1,3 +1,19 @@
+## Local 1.3.7 build · Mechanics
+
+Mechanics uses the standard Designs group filter and Sweep on design change. Only the Mechanics sparks omit the bottom glow.
+
+The 282 designs include 68 Real 3D entries and 19 NemeSIS Mechanics entries. Ten animated mechanical models replace the experimental 1.3.1 artwork. Open NemeSIS Mechanics and select Piston Compressor, Spur Gearbox, Pumpjack, Reel to Reel, Belt Drive, Desk Fan, Steam Engine, V Twin, Marine Propeller or Metronome.
+
+Five further designs are Vortex Column, Tidal Globe, Chrome Pendulum, Regatta Chronograph and Cardan Gyroscope. Water and dial movements are illustrative loops, with speed linked to load.
+
+Gear Pump, Centrifugal Governor, Rotary Evaporator and Alpine Lake & Waterfall use separate Cycles renders. The governor opens as load rises. The waterfall widens and keeps its natural colour. The pump and evaporator use a separate mask to colour only their fluid.
+
+The Windows build embeds the Blender frames as transparent WebP images. The CPU and GPU clocks follow their respective loads. Hero motion controls playback. CPU and GPU temperatures appear directly below the models, without auxiliary glass tanks. No Blender installation is needed to run the app.
+
+The local assets are included. To rebuild just the animations, set MECH_OUT to an absolute output directory with a frames subdirectory and MECH_IDS to 0123456789ABCDE. From the repository root run Blender 4.5 LTS in background mode with --factory-startup --python-exit-code 1 -P tools/bake-cycles/mechanics.py. Then run dotnet run -c Release --project tools/Vitra.Mechanics -- <frames-directory>. Rendering is CPU based. Blender files include the packed studio environment credited in tools/bake-cycles/README.md.
+
+## Original 1.3.0 documentation
+
 # NemeSIS Sentinel Sidebar
 
 **Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 263 designs in 8 groups – Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
