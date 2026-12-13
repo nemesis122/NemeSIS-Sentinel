@@ -5314,6 +5314,37 @@ void Frame(int si, float vT)
     if (sc.Name.EndsWith("title")) using (var fl = new SKPaint { Color = SKColors.White.WithAlpha((byte)(255 * Clamp01(1 - t / .5f))) }) canvas.DrawRect(0, 0, W, H, fl);
     Vignette(canvas); Bars(canvas);
 }
+if (args.Contains("--hero-clips"))
+{
+    // close-ups of the hero of each design in RDLIST, rendered big by the app's own renderer (for video edits)
+    float hs = float.Parse(Environment.GetEnvironmentVariable("HSCALE") ?? "2.4", System.Globalization.CultureInfo.InvariantCulture);
+    float hlen = float.Parse(Environment.GetEnvironmentVariable("HLEN") ?? "5", System.Globalization.CultureInfo.InvariantCulture);
+    bool whole = Environment.GetEnvironmentVariable("WHOLE") == "1";   // the whole sidebar instead of the hero
+    int hw = (int)((whole ? 380 : 364) * hs) & ~1, hh = (int)((whole ? 1080 : 296) * hs) & ~1;
+    using var hsurf = SKSurface.Create(new SKImageInfo(hw, hh, SKColorType.Rgba8888, SKAlphaType.Premul)); var hc = hsurf.Canvas;
+    var hbuf = new byte[hw * hh * 4]; var hpin = System.Runtime.InteropServices.GCHandle.Alloc(hbuf, System.Runtime.InteropServices.GCHandleType.Pinned); var hptr = hpin.AddrOfPinnedObject();
+    int di = 0;
+    foreach (var d in draftIds)
+    {
+        string pre = Environment.GetEnvironmentVariable("WHOLE") == "1" ? "side" : "hero";
+        string tmp = Path.Combine(outDir, $"{pre}-{d.Id}.part.mp4"), fin = Path.Combine(outDir, $"{pre}-{d.Id}.mp4");
+        var hpsi = new ProcessStartInfo("ffmpeg", $"-y -v error -f rawvideo -pix_fmt rgba -s {hw}x{hh} -r {FPS} -i - -c:v libx264 -crf 17 -preset veryfast -pix_fmt yuv420p -r {FPS} \"{tmp}\"") { RedirectStandardInput = true, UseShellExecute = false };
+        using var hff = Process.Start(hpsi)!; var hin = hff.StandardInput.BaseStream;
+        float T0 = 20 + (di++ % 9) * 7.3f;   // each design gets another stretch of the value changes
+        for (int f = 0; f < (int)(hlen * FPS); f++)
+        {
+            float T = T0 + f / (float)FPS;
+            double cl = premLoad(T, 0), gl = premLoad(T, 1); var r = With(32 + 64 * cl, 32 + 64 * gl, cl, gl);
+            hc.Clear(new SKColor(8, 9, 12)); hc.Save();
+            Sidebar(hc, new VitraSettings { Design = d.Id, SmartShimmer = Environment.GetEnvironmentVariable("NOSHIMMER") != "1" }, r, T, whole ? 0 : -8 * hs, whole ? 0 : -56 * hs, hs);
+            hc.Restore(); hc.Flush();
+            hsurf.ReadPixels(new SKImageInfo(hw, hh, SKColorType.Rgba8888, SKAlphaType.Premul), hptr, hw * 4, 0, 0);
+            hin.Write(hbuf, 0, hbuf.Length);
+        }
+        hin.Close(); hff.WaitForExit(); File.Move(tmp, fin, true); Console.WriteLine($"hero {d.Id}");
+    }
+    hpin.Free(); return;
+}
 if (stills != null)
 {
     foreach (float gt in stills)
