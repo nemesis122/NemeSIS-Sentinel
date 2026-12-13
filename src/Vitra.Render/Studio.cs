@@ -89,6 +89,19 @@ internal static class Studio
         var bounds = new SKRect(-radius,-radius,radius,radius);
         c.Save(); c.Translate(ox, oy); c.Scale(scale);
         c.ClipRect(new SKRect(0,29,356,222));
+        if (landscape)
+        {
+            // One wide 3D scene across the card. The fall follows the busier of CPU and GPU,
+            // so the sweep on design change opens it fully and lets it narrow again.
+            float load = (float)Math.Clamp(Math.Max(fill("cpu.load"), fill("gpu.load")),0,1);
+            float phase = motion ? Phase.Of(hero,t,.28f + load * 1.34f) : 0;
+            var scene = InstrumentFrames.Image(id, InstrumentFrames.FrameIndex(id, phase, motion ? load : 0));
+            var box = new SKRect(2,30,354,222);
+            c.ClipRoundRect(new SKRoundRect(box,8,8), antialias: true);
+            c.DrawImage(scene, box, p);
+            c.Restore();
+            return;
+        }
         for (int side=0; side<2; side++)
         {
             var temp = side==0 ? cpu : gpu;
