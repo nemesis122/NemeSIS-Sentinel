@@ -1,5 +1,5 @@
-NemeSIS Sentinel – Version 1.3.0 "Real Light"
-=============================================
+NemeSIS Sentinel – Version 1.4.0 "Path Traced"
+==============================================
 
 Start: "NemeSIS Sentinel.exe" doppelklicken (portable, keine Installation).
 Die Einstellungen werden als sentinel-settings.json neben der Exe gespeichert.
@@ -22,9 +22,14 @@ Ohne Windows-Sensoren oder zum Ausprobieren: "NemeSIS Sentinel.exe" --demo
 Was drin ist
 ------------
 - 263 Designs in 8 Gruppen: 81 Luxury 3D (Metall, Gold, Kristall und Glas mit
-  Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 echtes 3D,
+  Flüssigkeit), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 echtes 3D (64 davon path traced),
   11 NemeSIS-Originale, 15 Lumen-Klassiker, 27 Glasformen. Gruppen-Knöpfe,
   Vorschau für jedes Design, Suche und Favoriten.
+- Neu in 1.4.0 "Path Traced": 57 weitere echte 3D-Designs mit echtem Licht
+  gerechnet (Blender Cycles): echtes Glas mit Lichtbrechung, poliertes Kupfer,
+  Chrom und Gold mit Studio-Lichtern, weiche Schatten, Lüfter mit echt
+  beleuchteten Blättern. Flüssigkeiten, Glühen und Nebel bewegen sich weiter
+  mit den Werten. Jetzt sind 64 der 68 echten 3D-Designs path traced.
 - Neu in 1.3.0 "Real Light": 52 neue Designs – 7 mit echtem Licht gerenderte
   (path traced: Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling
   Engine, Jet Turbine, Hard Drive, Retro CRT; Zeiger, Quecksilber, Horizont,

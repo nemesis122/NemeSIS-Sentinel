@@ -6,13 +6,14 @@
 
 ![Real Light](docs/images/real-light.jpg)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.3.0-Real-Light.zip`
+**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.4.0-Path-Traced.zip`
 
 ## Features
 
-- **Path-traced designs** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
+- **Path traced** – 64 of the 68 real 3D designs are rendered with real light in Blender Cycles: real glass that refracts, polished copper, chrome and gold with studio highlights, soft shadows. The liquids, fans and glows still move with your values.
+- **Moving path-traced pieces** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
 - **Living waves and real liquid** – the liquid follows the load, sloshes on jumps, with caustics, meniscus and bursting bubbles; comet orbits and liquid-metal rings on the real 3D pieces.
-- **263 designs in 8 groups** – 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (7 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
+- **263 designs in 8 groups** – 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
 - **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi, up to 30 pictures a second, with the overheat alarm on the phone (off until you switch it on).
