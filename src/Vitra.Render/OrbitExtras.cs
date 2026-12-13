@@ -61,7 +61,7 @@ internal static class OrbitExtras
         if (CylComet && animate && set.FxOrbits && CylTable.TryGetValue(id, out var cy0))
         {
             float s0 = b.Width / 356f; c.Save(); c.Translate(b.Left, b.Top); c.Scale(s0); c.Translate(-12, -60);
-            for (int i = 0; i < 2; i++) Lux.Comet(c, i == 0 ? cy0.X0 : cy0.X1, cy0.Y, cy0.Rx, cy0.Ry, i, Fx.TempColour(i == 0 ? r.Cpu?.Temp : r.Gpu?.Temp), front, t);
+            for (int i = 0; i < 2; i++) Lux.Comet(c, i == 0 ? cy0.X0 : cy0.X1, cy0.Y, cy0.Rx, cy0.Ry, i, Fx.HeatColour(i == 0 ? r.Cpu?.Temp : r.Gpu?.Temp, set, i), front, t);
             c.Restore();
         }
         if (Shelves.TryGetValue(id, out var sh0) || Rings.TryGetValue(id, out _))
@@ -83,7 +83,7 @@ internal static class OrbitExtras
         int n = e.X1 < 0 ? 1 : 2;
         for (int i = 0; i < n; i++)
         {
-            float x = i == 0 ? e.X0 : e.X1; var tc = Fx.TempColour(n == 1 ? (temps[0] ?? temps[1]) : temps[i]);
+            float x = i == 0 ? e.X0 : e.X1; var tc = Fx.HeatColour(n == 1 ? (temps[0] ?? temps[1]) : temps[i], set, n == 1 ? (temps[0] != null ? 0 : 1) : i);
             if (front && e.Pad > 0) Lux.HoverPad(c, x, e.Pad, e.Y + 50, tc, t, set.FxSparks);
             if (e.Pad < 0) { if (!front) FloorPlate(c, x, -e.Pad, e.Ry > 0 ? (id == "orig-jacobs-ladder" ? 48 : 74) : e.Rx, t); if (e.Ry <= 0 || !animate) continue; }
             if (e.Rx > 0 && set.FxOrbits) Lux.Comet(c, x, e.Y, e.Rx, e.Ry, i, tc, front, t);

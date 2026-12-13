@@ -264,7 +264,7 @@ internal sealed class Hero3D
             Studio.Draw(c, hero, ox, oy, s, animate ? t : 0, animate, cfg ?? new VitraSettings(), pal, Fill, r.Cpu?.Temp, r.Gpu?.Temp);
         else if (VariantHero.Has(hero))
             new VariantHero(c, ink, pal, cfg, r, t, animate, Fill).Draw(hero, ox, oy, s);
-        else if (vec) Redrawn.Draw(c, m.hero, ox, oy, s, r.Cpu?.Temp, r.Gpu?.Temp, Fill("cpu.load"), Fill("gpu.load"), animate ? t : 1.3f, animate);
+        else if (vec) Redrawn.Draw(c, m.hero, ox, oy, s, r.Cpu?.Temp, r.Gpu?.Temp, Fill("cpu.load"), Fill("gpu.load"), animate ? t : 1.3f, animate, cfg);
         else
         {
         SKRect R(float x, float y, float w, float h) => new(ox + x * s, oy + y * s, ox + (x + w) * s, oy + (y + h) * s);
@@ -732,7 +732,7 @@ internal sealed class Hero3D
         if (m.hero is "ice" or "cydrum" or "cyetched" or "cyfluted" or "cynested")
             foreach (var sl in m.slots.Take(2))
             {
-                bool gpuSide = sl.x + sl.w / 2 > m.w / 2; var lc = Fx.TempColour(gpuSide ? r.Gpu?.Temp : r.Cpu?.Temp);
+                bool gpuSide = sl.x + sl.w / 2 > m.w / 2; var lc = Fx.HeatColour(gpuSide ? r.Gpu?.Temp : r.Cpu?.Temp, cfg, gpuSide ? 1 : 0);
                 float fx = ox + (sl.x + sl.w / 2) * s, fy = oy + (sl.y + sl.h + 10) * s;
                 float rw = sl.w * .7f * s, rh = m.hero == "hexprism" ? 0 : Math.Min(26 * s, sl.h * .2f * s);
                 if (rh > 0) using (var refl = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Shader = SKShader.CreateLinearGradient(new SKPoint(0, fy - 4 * s), new SKPoint(0, fy - 4 * s + rh), new[] { lc.WithAlpha(95), lc.WithAlpha(0) }, null, SKShaderTileMode.Clamp), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4 * s) })
@@ -751,7 +751,7 @@ internal sealed class Hero3D
         if (animate && cfg is not { FxOrbits: false } && m.hero is "ice" or "cynested" or "cyetched" or "cyfluted" or "cydrum")
             foreach (var sl in m.slots.Take(2))
             {
-                bool gpuSide = sl.x + sl.w / 2 > m.w / 2; var lc = Fx.TempColour(gpuSide ? r.Gpu?.Temp : r.Cpu?.Temp);
+                bool gpuSide = sl.x + sl.w / 2 > m.w / 2; var lc = Fx.HeatColour(gpuSide ? r.Gpu?.Temp : r.Cpu?.Temp, cfg, gpuSide ? 1 : 0);
                 float ccx = ox + (sl.x + sl.w / 2) * s, ccy = oy + (sl.y + sl.h * .55f) * s;
                 c.Save(); c.Translate(ccx, ccy); c.Scale(s); c.Translate(-ccx, -ccy);
                 Lux.Comet(c, ccx, ccy, sl.w * .82f, 22, gpuSide ? 1 : 0, lc, false, time); Lux.Comet(c, ccx, ccy, sl.w * .82f, 22, gpuSide ? 1 : 0, lc, true, time);

@@ -209,6 +209,9 @@ public static class External
 		return Encoding.Latin1.GetString(bytes).Trim();
 	}
 
+	/// <summary>The time of HWiNFO's last sensor poll (header bytes 12–19); it stops changing when HWiNFO no longer updates.</summary>
+	public static long HwinfoPollTime(ReadOnlySpan<byte> header) => header.Length >= 20 ? BitConverter.ToInt64(header.Slice(12, 8)) : 0;
+
 	public static int? HwinfoSize(ReadOnlySpan<byte> header)
 	{
 		if (header.Length < 44 || BitConverter.ToUInt32(header.Slice(0, 4)) != 1399412552)

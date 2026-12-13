@@ -645,13 +645,16 @@ public sealed partial class LumenHero
             float w = Math.Min(Ink.Measure(x.Text, x.Tf, size), maxW > 0 ? maxW : float.MaxValue);
             SKFontMetrics m; using (var f2 = new SKFont(x.Tf, size)) f2.GetFontMetrics(out m);
             float left = x.Al switch { Align.Center => px - w / 2, Align.Right => px - w, _ => px };
-            for (int pass = 0; pass < 4; pass++)
+            bool free = false;
+            for (int pass = 0; pass < 5; pass++)
             {
                 var box = new SKRect(left, py + m.Ascent * .78f, left + w, py + m.Descent * .5f);
                 var hit = placed.FirstOrDefault(o => { var i = SKRect.Intersect(o, box); return !i.IsEmpty && i.Width > 1 && i.Height > 1; });
-                if (hit.IsEmpty) break;
-                py += hit.Bottom - box.Top + 1.5f;
+                if (hit.IsEmpty) { free = true; break; }
+                if (pass < 4) py += hit.Bottom - box.Top + 1.5f;
             }
+            // still on top of another text (a very small hero with many values): this one is left out rather than overlap
+            if (!free) continue;
             placed.Add(new SKRect(left, py + m.Ascent * .78f, left + w, py + m.Descent * .5f));
             ink.Text(x.Text, px, py, x.Tf, size, x.Col, x.Al, maxWidth: maxW, glow: x.Glow);
         }
@@ -724,7 +727,7 @@ public sealed partial class LumenHero
         {
             var i = items[k]; float w = i.Big ? 54 : 46, h = i.Big ? 200 : 180;
             var rr = Box(xs[k] - w / 2, 4 + 200 - h, w, h);
-            var lava = Palette.Warned(i.Temp != null || i.Key == "ram" ? LavaGlow(i.Temp) : LavaGlow(null), K(i));
+            var lava = Palette.Warned(set.TempGradient && (i.Temp != null || i.Key == "ram") ? LavaGlow(i.Temp) : LavaGlow(null), K(i));
             float surface = LavaLamp(rr, Lv(i), lava, k * 7 + 3, M(k * 7 + 3, 0));
             Effects(i, rr, surface, k * 3 + 1);
             Text(i.Value, xs[k], 230, Fonts.Exo, i.Big ? 20 : 17.5f, Palette.Warned(pal.Value, K(i)), maxW: 70);

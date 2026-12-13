@@ -29,6 +29,11 @@ public static class Fx
     }
 
     /// <summary>Colour by temperature: cold blue, green, orange, hot red.</summary>
+    /// <summary>Colour by temperature when "Colour by temperature" is on; otherwise the side's own colour
+    /// (CPU warm orange, GPU blue), so nothing changes colour with the temperature when it is switched off.</summary>
+    public static SKColor HeatColour(double? celsius, VitraSettings? s, int side) =>
+        s?.TempGradient != false ? TempColour(celsius) : side == 0 ? new SKColor(0xFF, 0x7A, 0x3D) : new SKColor(0x3D, 0x8B, 0xFF);
+
     public static SKColor TempColour(double? celsius)
     {
         if (celsius is not double c || !double.IsFinite(c)) return new SKColor(0x6F, 0x7D, 0x8B);

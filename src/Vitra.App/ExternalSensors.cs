@@ -24,6 +24,16 @@ public sealed class ExternalSensors
 
 	public string? LastText { get; private set; }
 
+	/// <summary>A source that is still there but no longer updates (HWiNFO with paused sensors, AIDA64 with its
+	/// shared memory frozen) counts as missing after this time, so Sentinel falls back to its own sensors instead of
+	/// showing frozen values.</summary>
+	public static readonly double StaleSeconds = 30.0;
+
+	private long hwinfoPoll = long.MinValue;
+	private double hwinfoChangedAt;
+	private int aidaHash;
+	private double aidaChangedAt;
+
 	public (string Name, List<SensorNode> Nodes)? Read(SensorSource wanted)
 	{
 		Active = null;
@@ -74,6 +84,9 @@ public sealed class ExternalSensors
 			list.Add((byte)num);
 		}
 		string text = (LastText = Encoding.Latin1.GetString(list.ToArray()));
+		int hash = text.GetHashCode();
+		if (hash != aidaHash) { aidaHash = hash; aidaChangedAt = clock.Elapsed.TotalSeconds; }
+		else if (clock.Elapsed.TotalSeconds - aidaChangedAt > StaleSeconds) return new List<SensorNode>();
 		return External.AidaNodes(External.ParseAida(text));
 	}
 
@@ -83,6 +96,9 @@ public sealed class ExternalSensors
 		using MemoryMappedViewAccessor memoryMappedViewAccessor = memoryMappedFile.CreateViewAccessor(0L, 0L, MemoryMappedFileAccess.Read);
 		byte[] array = new byte[44];
 		memoryMappedViewAccessor.ReadArray(0L, array, 0, array.Length);
+		long poll = External.HwinfoPollTime(array);
+		if (poll != hwinfoPoll) { hwinfoPoll = poll; hwinfoChangedAt = clock.Elapsed.TotalSeconds; }
+		else if (clock.Elapsed.TotalSeconds - hwinfoChangedAt > StaleSeconds) return new List<SensorNode>();
 		int? num = External.HwinfoSize(array);
 		if (num.HasValue)
 		{

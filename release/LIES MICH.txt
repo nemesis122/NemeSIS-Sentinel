@@ -1,5 +1,22 @@
-NemeSIS Sentinel – Version 1.6.0 "Ultimate"
+NemeSIS Sentinel – Version 1.6.1 "Ultimate"
 ===========================================
+
+Fehlerbehebungen:
+- Ein zweiter Überhitzungs-Alarm nach einer Entwarnung kommt wieder mit
+  Hinweis und Ton (frühestens 1 Minute nach dem letzten).
+- Fällt ein Sensor kurz aus, bleibt der Alarm bestehen (bis der Wert wieder
+  da und kühl ist, oder 1 Minute lang fehlt).
+- Eingefrorene Werte aus HWiNFO oder AIDA64: nach 30 Sekunden ohne Änderung
+  nimmt Sentinel wieder seine eigenen Sensoren.
+- Die rote Leiste pulsiert nur noch, wenn der Alarm eingeschaltet ist.
+- Der Admin- bzw. PawnIO-Hinweis ist jetzt ein goldener Knopf oben im Kopf;
+  das Design verschiebt sich nicht mehr.
+- "Colour by temperature" aus: keine Farbwechsel mehr nach Temperatur.
+- Fehlt eine Temperatur, bleibt in den Leisten CPU links und GPU rechts ("—").
+- Vorschaubilder in der Designauswahl werden nach Umschalten erneuert.
+
+Version 1.6.0 "Ultimate"
+------------------------
 
 Text steht nie mehr auf dem Modell: Bei 164 Designs (Real 3D, Luxury 3D und
 NemeSIS Mechanics) stehen CPU und GPU mit Temperatur in einer Glas-Leiste oben,

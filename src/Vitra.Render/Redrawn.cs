@@ -21,14 +21,14 @@ internal static class Redrawn
     static readonly SKColor[] Chrome = { new(0x30, 0x33, 0x3A), new(0xE8, 0xEC, 0xF2), new(0x5A, 0x60, 0x6A), new(0x16, 0x18, 0x1C), new(0xB8, 0xBE, 0xC8), new(0x3A, 0x3E, 0x46) };
     static float H(int n) { uint x = (uint)n * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 0xFFFFFF) / 16777216f; }
 
-    public static void Draw(SKCanvas c, string hero, float ox, float oy, float s, double? cpuT, double? gpuT, double cpuL, double gpuL, float t, bool animate)
+    public static void Draw(SKCanvas c, string hero, float ox, float oy, float s, double? cpuT, double? gpuT, double cpuL, double gpuL, float t, bool animate, Vitra.Core.VitraSettings? settings = null)
     {
         c.Save(); c.Translate(ox, oy); c.Scale(s);
         for (int k = 0; k < 2; k++)
         {
             double? tp = k == 0 ? cpuT : gpuT; if (tp == null && k == 1) continue;
             float temp = (float)(tp ?? 50), L = (float)Math.Clamp(k == 0 ? cpuL : gpuL, 0, 1), cx = k == 0 ? 88 : 268, fill = Math.Clamp((temp - 20) / 80f, 0, 1);
-            var col = Fx.TempColour(temp);
+            var col = Fx.HeatColour(temp, settings, k);
             switch (hero)
             {
                 case "vu": Vu(c, cx, temp, col, t, k, animate); break;

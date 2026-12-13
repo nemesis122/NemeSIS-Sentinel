@@ -10,7 +10,7 @@ public sealed partial class LumenHero
     private static float Hs(int i) { uint x = (uint)i * 747796405u + 2891336453u; x = ((x >> (int)((x >> 28) + 4)) ^ x) * 277803737u; x = (x >> 22) ^ x; return (x & 0xFFFFFF) / (float)0x1000000; }
     private Item? Cpu(List<Item> items) => items.FirstOrDefault(i => i.Key == "cpu") ?? items.FirstOrDefault();
     private Item? Gpu(List<Item> items) => items.FirstOrDefault(i => i.Key == "gpu");
-    private SKColor TempCol(Item? i) => i == null ? new SKColor(0x4D, 0xC8, 0xFF) : Palette.Warned(i.Temp != null ? Fx.TempColour(i.Temp) : LumenArt.Colours("")[Math.Min(i.Colour, 3)], K(i));
+    private SKColor TempCol(Item? i) => i == null ? new SKColor(0x4D, 0xC8, 0xFF) : Palette.Warned(i.Temp != null && set.TempGradient ? Fx.TempColour(i.Temp) : LumenArt.Colours("")[Math.Min(i.Colour, 3)], K(i));
     private float LoadOf(Item? i) => i == null ? 0 : (float)LvOf(i, LoadFill(i));
 
     /// <summary>Value above name for every part, spread along a line at the bottom.</summary>

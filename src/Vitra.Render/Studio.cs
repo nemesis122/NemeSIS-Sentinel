@@ -134,7 +134,8 @@ internal static class Studio
         int id = int.Parse(hero.AsSpan(6));
         if (SceneFrames.Has(id))
         {
-            SceneFrames.Draw(c, hero, id, ox, oy, scale, t, animate && settings.FxHeroMotion, fill, cpu, gpu);
+            // the arcs and the melt change with the temperature only when "Colour by temperature" is on
+            SceneFrames.Draw(c, hero, id, ox, oy, scale, t, animate && settings.FxHeroMotion, fill, settings.TempGradient ? cpu : null, settings.TempGradient ? gpu : null);
             return;
         }
 
@@ -173,7 +174,7 @@ internal static class Studio
             float rate = PlaybackRate(id, load);
             float phase = motion ? Phase.Of(hero+side,t,rate) : 0;
             int frame = (int)(Count * (phase - Floor(phase))) % Count;
-            var tone = Fx.TempColour(temp);
+            var tone = Fx.HeatColour(temp, settings, side);
             c.Save(); c.Translate(88+180*side,126);
             if (!landscape && animate && settings.Fx3DMotion)
                 c.Translate(0, 1.45f * Sin(t*1.6f+side));

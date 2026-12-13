@@ -123,6 +123,9 @@ public sealed class Scene
     private void DrawSidebar(float W, float H, string clock)
     {
         float scale = 1;
+        // The administrator / PawnIO notice is a pulsing button in the header: as an own row it took space from the
+        // design, which then moved and shrank whenever the notice came or went.
+        adminInHeader = ButtonOn;
         var blocks = SidebarBlocks(W - Pad * 2);
         float need = blocks.Sum(b => b.Min) + Gap * (blocks.Count - 1) + Pad * 2;
         if (need > H)
@@ -212,7 +215,8 @@ public sealed class Scene
         var (left, right) = WideColumns(cw);
         bool hasHero = r.Cpu != null || r.Gpu != null;
         float heroMin = hasHero ? (BigHero ? 240 : 190) : r.Limited ? 90 : 0;
-        float adminH = ButtonOn ? 46 + Gap : 0;
+        adminInHeader = ButtonOn;   // the notice is a button in the header, the design keeps its place
+        float adminH = 0;
         float need = Pad * 2 + Header + Gap + adminH + (heroMin > 0 ? heroMin + Gap : 0) + Math.Max(ColH(left, true), ColH(right, true));
         if (need > H)
         {
@@ -499,10 +503,12 @@ public sealed class Scene
         ink.Text("NemeSIS Sentinel", b.Left + 40, b.Top + 25, Fonts.NumberBold, 17, Palette.Gold, maxWidth: b.Width - 128);
         // settings button: a gear at the right end of the header (the whole header opens the settings)
         Gear(b.Right - 10, b.Top + 20, 9, pal.Label);
-        if (adminInHeader)
+        if (adminInHeader && r.Alarm == null)
         {
             var pill = new SKRect(b.Right - 92, b.Top + 7, b.Right - 22, b.Top + 33);
-            using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha(70) }) C.DrawRoundRect(pill, 13, 13, bg);
+            float pulse = g.Animate ? .5f + .5f * MathF.Sin(g.T * 3) : 1;
+            using (var bg = new SKPaint { IsAntialias = true, Color = Palette.Gold.WithAlpha((byte)(50 + 40 * pulse)) }) C.DrawRoundRect(pill, 13, 13, bg);
+            using (var fr = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = Palette.Gold.WithAlpha((byte)(120 + 120 * pulse)) }) C.DrawRoundRect(pill, 13, 13, fr);
             ink.Text(r.NeedsAdmin ? "Admin" : "PawnIO", pill.MidX, pill.MidY + 5, Fonts.LabelBold, 13, Palette.Gold, Align.Center);
             AdminButton = Local(pill);
         }
@@ -586,7 +592,7 @@ public sealed class Scene
     // ---------------------------------------------------------------- text strips
     /// <summary>Real 3D, Luxury 3D and Mechanics with their texts above and below the model.</summary>
     private bool StripsOn => set.TextStrips && !set.Horizontal && (design.Is3D() || design.IsLuxury()) && (LumenOn || Hero3DOn);
-    private readonly record struct StripFit(bool Ok, SKRect Box, SKRect Art, bool TempInside, bool LoadBelow);
+    private readonly record struct StripFit(bool Ok, SKRect Box, SKRect Art, bool TempInside, bool LoadBelow, bool TwoSides = false);
     private static readonly Dictionary<string, StripFit> stripFits = new();
     private const float StripTop = 30, StripBottom = 24;
     /// <summary>The hardware name without the maker's brand, so it fits the strip at a readable size ("RTX 4080").</summary>
@@ -620,7 +626,10 @@ public sealed class Scene
         var art = new SKRect(box.Left, top.Max(x => x.Box.Bottom) + 2, box.Right, bottom.Min(x => x.Box.Top) - 2);
         if (art.Height < 60) return default;
         var inside = probe.Boxes.Except(top).Except(bottom);
-        return new StripFit(true, box, art, inside.Any(x => x.Text.Contains('°')), bottom.Any(x => x.Text.Contains('%')));
+        // a design that draws a CPU half on the left and a GPU half on the right (also when one value is missing)
+        var cpuL = top.FirstOrDefault(x => x.Text == "CPU"); var gpuL = top.FirstOrDefault(x => x.Text == "GPU");
+        bool twoSides = cpuL != null && gpuL != null && cpuL.Box.MidX < gpuL.Box.MidX;
+        return new StripFit(true, box, art, inside.Any(x => x.Text.Contains('°')), bottom.Any(x => x.Text.Contains('%')), twoSides);
     }
 
     /// <summary>True when the model itself (not its texts) has visible pixels where the strips will be.</summary>
@@ -653,7 +662,7 @@ public sealed class Scene
     {
         var zone = new SKRect(b.Left + 1, b.Top + StripTop, b.Right - 1, b.Bottom - StripBottom);
         if (zone.Height < 120) return false;
-        string key = $"{design.Id}/{b.Width:0}x{b.Height:0}/{set.ShowHardwareNames}";
+        string key = $"{design.Id}/{b.Width:0}x{b.Height:0}/{set.ShowHardwareNames}/{r.Cpu != null}{r.Gpu != null}";
         if (!stripFits.TryGetValue(key, out var fit))
         {
             fit = MeasureStrips(new SKRect(zone.Left, b.Top, zone.Right, b.Bottom));
@@ -700,8 +709,8 @@ public sealed class Scene
         {
             // glass strips: the metal of the group as a thin light edge, gold for Luxury 3D, brass for Mechanics, chrome for Real 3D
             SKColor edge = design.IsLuxury() ? new SKColor(0xE8, 0xB4, 0x4A) : design.Family == Designs.Mechanics ? new SKColor(0xD0, 0x9A, 0x58) : new SKColor(0xC8, 0xD2, 0xDE);
-            // just before the overheat alarm the top strip pulses red
-            bool hot = new[] { r.Cpu, r.Gpu }.Any(h => h?.Temp >= set.AlarmTemp - 3);
+            // just before the overheat alarm the top strip pulses red (only while the alarm is switched on)
+            bool hot = set.Alarm && new[] { r.Cpu, r.Gpu }.Any(h => h?.Temp >= set.AlarmTemp - 3);
             foreach (var rr in new[] { new SKRect(b.Left + 8, b.Top + 5, b.Right - 8, b.Top + StripTop - 3), set.ShowHardwareNames ? new SKRect(b.Left + 8, b.Bottom - StripBottom + 1, b.Right - 8, b.Bottom - 4) : SKRect.Empty })
             {
                 if (rr.IsEmpty) continue;
@@ -738,15 +747,21 @@ public sealed class Scene
                 }
             }
         }
-        float cw = b.Width / Math.Max(1, heroes.Length);
-        for (int i = 0; i < heroes.Length; i++)
+        // A design with a CPU half and a GPU half keeps CPU left and GPU right, also when one temperature is
+        // missing; the missing one shows "—" instead of the other label sliding over to its side.
+        var cols = fit.TwoSides
+            ? new (Hero? H, string Label, Tone Tone, string Name)[] { (r.Cpu, "CPU", Tone.Cpu, r.CpuName), (r.Gpu, "GPU", Tone.Gpu, r.GpuName) }
+            : heroes.Select(h => ((Hero?)h, h.Label, h.Tone, h.Name)).ToArray();
+        float cw = b.Width / Math.Max(1, cols.Length);
+        for (int i = 0; i < cols.Length; i++)
         {
-            Hero h = heroes[i]; Hero shown = (ReferenceEquals(h, r.Gpu) ? hr.Gpu : hr.Cpu) ?? h;
+            var (h, label, tone, name) = cols[i];
+            Hero? shown = h == null ? null : (ReferenceEquals(h, r.Gpu) ? hr.Gpu : hr.Cpu) ?? h;
             float x = b.Left + i * cw, mid = b.Top + StripTop / 2 + 1;
-            g.Dot(x + 20, mid - 1, h.Temp);
-            Heading(x + 31, mid + 4, h.Label, h.Tone, 12.5f);
-            float lw = Ink.Measure(h.Label, Fonts.LabelBold, 12.5f);
-            string? value = !fit.TempInside && shown.Temp is double t ? Math.Round(t).ToString("0") + "°C" : null;
+            g.Dot(x + 20, mid - 1, h?.Temp);
+            Heading(x + 31, mid + 4, label, tone, 12.5f);
+            float lw = Ink.Measure(label, Fonts.LabelBold, 12.5f);
+            string? value = h == null ? "—" : !fit.TempInside && shown!.Temp is double t ? Math.Round(t).ToString("0") + "°C" : null;
             if (value == null && fit.LoadBelow)
             {
                 var lr = ReferenceEquals(h, r.Cpu) ? r.CpuRows.FirstOrDefault(q => q.Key == "cpu.load") : r.GpuRows.FirstOrDefault(q => q.Key.EndsWith(".load"));
@@ -754,11 +769,12 @@ public sealed class Scene
             }
             if (value != null)
             {
-                var col = Palette.Warned(set.TempGradient && !fit.TempInside && shown.Temp is double tt ? Fx.TempColour(tt) : pal.Value, pal.TempK(h.Temp));
-                ink.Text(value, x + 31 + lw + 9, mid + 5, Fonts.NumberBold, 15, fit.TempInside ? pal.Value : col, maxWidth: cw - lw - 48);
+                var col = h == null ? pal.Label : Palette.Warned(set.TempGradient && !fit.TempInside && shown!.Temp is double tt ? Fx.TempColour(tt) : pal.Value, pal.TempK(h.Temp));
+                ink.Text(value, x + 31 + lw + 9, mid + 5, Fonts.NumberBold, 15, h != null && fit.TempInside ? pal.Value : col, maxWidth: cw - lw - 48);
             }
-            if (set.ShowHardwareNames)
-                ink.Text(ShortName(h.Name), x + cw / 2, b.Bottom - 8.5f, Fonts.LabelSemi, 12.5f, NameColour(pal.Label), Align.Center, maxWidth: cw - 20);
+            string nm = h?.Name ?? name ?? "";
+            if (set.ShowHardwareNames && nm.Length > 0)
+                ink.Text(ShortName(nm), x + cw / 2, b.Bottom - 8.5f, Fonts.LabelSemi, 12.5f, NameColour(pal.Label), Align.Center, maxWidth: cw - 20);
         }
         return true;
     }

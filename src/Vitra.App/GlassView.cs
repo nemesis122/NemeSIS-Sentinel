@@ -84,7 +84,7 @@ public sealed class GlassView : Control
     {
         bool sameShape = s.Edge == settings.Edge && s.Columns == settings.Columns && s.Fullscreen == settings.Fullscreen && s.Width == settings.Width && s.BarHeight == settings.BarHeight && s.BarRows == settings.BarRows;
         if (s.SoftDesignChange && s.Animation && !Resting && readout != null && s.Design != settings.Design && sameShape)
-        { fadeSettings = settings; fadeReadout = Shown(); fadeAt = clock.Elapsed.TotalSeconds; }
+        { fadeSettings = settings; fadeReadout = Swept(Shown()); fadeAt = clock.Elapsed.TotalSeconds; }   // swept: the old design fades out from where it was, no jump
         else if (s.Design != settings.Design || !sameShape) { fadeSettings = null; fadeReadout = null; }
         if (s.DesignSweep && s.Animation && !Resting && readout != null && s.Design != settings.Design) sweepAt = clock.Elapsed.TotalSeconds;
         settings = s;

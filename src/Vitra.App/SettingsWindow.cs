@@ -235,7 +235,8 @@ public sealed class SettingsWindow : Window
 
     private Bitmap Thumb(Design d)
     {
-        string key = d.Id + (s.Colourful ? "c" : "n") + s.LowerPart;
+        // everything that changes how the top of a design looks belongs in the key, so no old preview is shown
+        string key = $"{d.Id}|{(s.Colourful ? "c" : "n")}|{s.LowerPart}|{s.TextStrips}|{s.ShowHardwareNames}|{s.IsOn("cpu.temp")}|{s.IsOn("gpu.temp")}";
         if (thumbs.TryGetValue(key, out var b)) return b;
         var set = s.Copy(); set.Design = d.Id; set.Edge = Vitra.Core.Edge.Right; set.Animation = false;
         var rb = new ReadoutBuilder();
@@ -344,8 +345,8 @@ public sealed class SettingsWindow : Window
         Readout? r = controller.LastReadout;
         if (r == null) { p.Children.Add(Text("Reading sensors…", 14, Soft)); return p; }
         if (!controller.Demo && !PawnIo.Installed) p.Children.Add(PawnIoOption());
-        p.Children.Add(Option("Hardware names", "The CPU and graphics card names under the big graphic", Toggle(s.ShowHardwareNames, v => Change(x => x.ShowHardwareNames = v, true))));
-        p.Children.Add(Option("Text in own strips", "Real 3D, Luxury 3D and Mechanics: labels and values in a strip above and below the model, never over it", Toggle(s.TextStrips, v => Change(x => x.TextStrips = v, true))));
+        p.Children.Add(Option("Hardware names", "The CPU and graphics card names under the big graphic", Toggle(s.ShowHardwareNames, v => { thumbs.Clear(); Change(x => x.ShowHardwareNames = v, true); })));
+        p.Children.Add(Option("Text in own strips", "Real 3D, Luxury 3D and Mechanics: labels and values in a strip above and below the model, never over it", Toggle(s.TextStrips, v => { thumbs.Clear(); Change(x => x.TextStrips = v, true); })));
         p.Children.Add(Option("Show stopped fans", "Lists every fan header of the board and the graphics card fan, also those standing still (0 rpm) – shown as stopped", Toggle(s.ShowStoppedFans, v => Change(x => x.ShowStoppedFans = v, true))));
         if (!controller.Demo) p.Children.Add(Option("Sensor report", "Saves every sensor Sentinel can see, with its value, to a text file and opens it – useful when a fan or sensor is missing.", Button("Save report", controller.SaveSensorReport)));
         if (r.Limited)

@@ -35,6 +35,75 @@ public class FeatureTests
         Assert.Null(w.Check(Hot(99, 99), s, t0.AddMinutes(20))); Assert.Null(w.Active);
     }
 
+    private static Readout Without(Readout r, bool cpu, bool gpu)
+    {
+        var clone = (Readout)typeof(Readout).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(r, null)!;
+        if (cpu) typeof(Readout).GetProperty("Cpu")!.SetValue(clone, null);
+        if (gpu) typeof(Readout).GetProperty("Gpu")!.SetValue(clone, null);
+        return clone;
+    }
+
+    [Fact]
+    public void A_new_alarm_after_an_all_clear_is_announced_again()
+    {
+        var s = new VitraSettings { AlarmTemp = 95, AlarmSeconds = 10 };
+        var w = new AlarmWatch(); var t0 = new DateTime(2026, 12, 13, 22, 0, 0);
+        w.Check(Hot(96, 60), s, t0);
+        Assert.Equal("CPU 96 °C", w.Check(Hot(96, 60), s, t0.AddSeconds(10)));
+        Assert.Null(w.Check(Hot(80, 60), s, t0.AddSeconds(40))); Assert.Null(w.Active);   // all-clear
+        w.Check(Hot(96, 60), s, t0.AddSeconds(120));
+        Assert.Equal("CPU 96 °C", w.Check(Hot(96, 60), s, t0.AddSeconds(131)));          // a new alarm: announced again
+        Assert.Null(w.Check(Hot(96, 60), s, t0.AddSeconds(200)));                        // the same alarm: no repeat yet
+    }
+
+    [Fact]
+    public void A_sensor_that_drops_out_is_no_all_clear()
+    {
+        var s = new VitraSettings { AlarmTemp = 95, AlarmSeconds = 10 };
+        var w = new AlarmWatch(); var t0 = new DateTime(2026, 12, 13, 22, 0, 0);
+        w.Check(Hot(97, 60), s, t0); w.Check(Hot(97, 60), s, t0.AddSeconds(10));
+        Assert.Equal("CPU 97 °C", w.Active);
+        w.Check(Without(Hot(97, 60), cpu: true, gpu: false), s, t0.AddSeconds(15));
+        Assert.Equal("CPU 97 °C", w.Active);                                                // still on while the CPU is silent
+        w.Check(Without(Hot(97, 60), cpu: true, gpu: false), s, t0.AddSeconds(80));
+        Assert.Null(w.Active);                                                              // silent for a minute: off
+    }
+
+    [Fact]
+    public void Strips_keep_cpu_left_and_gpu_right_when_a_temperature_is_missing()
+    {
+        foreach (var id in new[] { "3d-bourdon-gauge", "3d-molten-crucible", "3d-piston-compressor" })
+        {
+            var set = new VitraSettings { Design = id };
+            var b = new ReadoutBuilder(); b.Build(Profiles.Get("amd-nvidia", 0), set); var r = Without(b.Build(Profiles.Get("amd-nvidia", 1), set), cpu: true, gpu: false);
+            using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+            var sc = new Scene(surface.Canvas, r, set, 1.3f, null); sc.Draw(380, 1080, "21:47");
+            var top = sc.Texts.Where(t => t.Box.Top > 52 && t.Box.Bottom < 100).ToList();
+            var cpu = top.FirstOrDefault(t => t.Text == "CPU"); var gpu = top.FirstOrDefault(t => t.Text == "GPU");
+            Assert.True(cpu != null && gpu != null, id);
+            Assert.True(cpu!.Box.MidX < 190 && gpu!.Box.MidX > 190, id);
+            Assert.Contains(top, t => t.Text == "—");
+        }
+    }
+
+    [Fact]
+    public void The_admin_and_pawnio_notice_does_not_move_the_design()
+    {
+        foreach (var id in new[] { "lux-chrome-spheres", "3d-tesla-coil", "glass-cylinders" })
+        {
+            var set = new VitraSettings { Design = id };
+            var b = new ReadoutBuilder(); b.Build(Profiles.Get("amd-nvidia", 0), set); var r = b.Build(Profiles.Get("amd-nvidia", 1), set);
+            List<(string, SKRect)> Boxes(bool notice)
+            {
+                r.NeedsDriver = notice;
+                using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+                var sc = new Scene(surface.Canvas, r, set, 1.3f, null); sc.Draw(380, 1080, "21:47");
+                return sc.Texts.Where(t => t.Box.Top > 52).Select(t => (t.Text, t.Box)).ToList();
+            }
+            Assert.Equal(Boxes(false), Boxes(true));
+        }
+    }
+
     [Fact]
     public void Warning_colours_start_at_the_limits()
     {

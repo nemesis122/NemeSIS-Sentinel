@@ -84,7 +84,7 @@ internal sealed class VariantHero(
             float x = 88 + side * 180;
             double? temp = side == 0 ? readout.Cpu?.Temp : readout.Gpu?.Temp;
             double load = Math.Clamp(side == 0 ? cpuLoad : gpuLoad, 0, 1);
-            SKColor tint = Fx.TempColour(temp);
+            SKColor tint = Fx.HeatColour(temp, options, side);
             SKColor accent = hero == Orbit && side == 0 ? new SKColor(240, 192, 90) : new SKColor(111, 227, 215);
             float bob = hero == Orbit && animate && options.Fx3DMotion ? 1.5f * MathF.Sin(time * 2.1f + side) : 0;
             float middle = hero == Counter ? 137 : 122 + bob;
