@@ -193,11 +193,9 @@ public static class SensorPicker
 			}
 			return false;
 		}).ToList();
-		double? voltage = Find(list4, "Voltage", "Core (SVI2 TFN)", "Core (SVI3 TFN)", "CPU Core", "Core", "CPU Cores", "Vcore") ?? (from s in list4
-			where s.Type == "Voltage" && PerCore.IsMatch(s.Name.Trim())
-			select s.Value).Max() ?? (from s in list4
-			where s.Type == "Voltage" && s.Name.EndsWith(" VID", StringComparison.OrdinalIgnoreCase)
-			select s.Value).Max() ?? (from s in source.Where(delegate(SensorValue s)
+		// The real core voltage comes first: the CPU's own reading, else the board's Vcore. A per-core VID is only the
+		// voltage a core asks for (0.3–0.4 V while it sleeps on Ryzen), so it is the last resort.
+		double? boardVcore = (from s in source.Where(delegate(SensorValue s)
 			{
 				if (s.Type == "Voltage")
 				{
@@ -218,6 +216,11 @@ public static class SensorPicker
 				return false;
 			})
 			select s.Value).FirstOrDefault();
+		double? voltage = Find(list4, "Voltage", "Core (SVI2 TFN)", "Core (SVI3 TFN)", "CPU Core", "Core", "CPU Cores", "Vcore") ?? boardVcore ?? (from s in list4
+			where s.Type == "Voltage" && PerCore.IsMatch(s.Name.Trim())
+			select s.Value).Max() ?? (from s in list4
+			where s.Type == "Voltage" && s.Name.EndsWith(" VID", StringComparison.OrdinalIgnoreCase)
+			select s.Value).Max();
 		return new CpuInfo(sensorNode.Name.Trim(), num, load, array, clockMhz, powerW, voltage, CpuFan(hardware));
 	}
 

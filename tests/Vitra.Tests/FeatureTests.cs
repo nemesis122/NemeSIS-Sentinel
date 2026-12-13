@@ -196,3 +196,25 @@ public class FeatureTests
         Assert.Equal(0, px.GetPixelColor(20, 20).Alpha);
     }
 }
+
+public class RealHardwareTests
+{
+    // Values from the owner's PC (Ryzen 7 9800X3D on an ASUS ProArt X670E, LibreHardwareMonitor 0.9.6), 13.12.2026.
+    [Fact]
+    public void Ryzen_core_voltage_is_the_board_vcore_not_the_vid_of_a_sleeping_core()
+    {
+        var board = new SensorNode("Motherboard", "ASUS ProArt X670E-CREATOR WIFI", "/motherboard", new List<SensorValue>(),
+            new[] { new SensorNode("SuperIO", "Nuvoton NCT6799D", "/lpc/nct6799d/0", new List<SensorValue> {
+                new("Voltage", "Vcore", 1.104), new("Voltage", "+12V", 12.192), new("Temperature", "CPU", 42), new("Temperature", "Motherboard", 29),
+                new("Fan", "Fan #2", 754.6) }, new List<SensorNode>()) });
+        var cpuSensors = new List<SensorValue> { new("Load", "CPU Total", 10.06), new("Power", "Package", 55.462), new("Clock", "Cores (Average)", 4423),
+            new("Temperature", "Core (Tctl/Tdie)", 51.125), new("Temperature", "CCD1 (Tdie)", 38.625) };
+        for (int i = 1; i <= 8; i++) { cpuSensors.Add(new("Clock", $"Core #{i}", 5225)); cpuSensors.Add(new("Voltage", $"Core #{i} VID", 0.331)); }
+        var cpuNode = new SensorNode("Cpu", "AMD Ryzen 7 9800X3D", "/amdcpu/0", cpuSensors, new List<SensorNode>());
+        var cpu = SensorPicker.Cpu(new[] { board, cpuNode })!;
+        Assert.Equal(1.104, cpu.Voltage!.Value, 3);
+        Assert.Equal(42, cpu.Temperature!.Value, 1);     // the board's CPU sensor, as the owner wants
+        Assert.Equal(4423, cpu.ClockMhz!.Value, 0);
+        Assert.Equal(55.462, cpu.PowerW!.Value, 3);
+    }
+}

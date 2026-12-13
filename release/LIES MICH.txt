@@ -1,7 +1,9 @@
-NemeSIS Sentinel – Version 1.6.1 "Ultimate"
+NemeSIS Sentinel – Version 1.6.2 "Ultimate"
 ===========================================
 
 Fehlerbehebungen:
+- CPU-Spannung: Angezeigt wird jetzt die echte Kernspannung (Vcore vom
+  Mainboard) statt der VID eines schlafenden Kerns (ca. 0,3 V bei Ryzen).
 - Ein zweiter Überhitzungs-Alarm nach einer Entwarnung kommt wieder mit
   Hinweis und Ton (frühestens 1 Minute nach dem letzten).
 - Fällt ein Sensor kurz aus, bleibt der Alarm bestehen (bis der Wert wieder
