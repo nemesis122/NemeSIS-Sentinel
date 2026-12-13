@@ -632,7 +632,7 @@ public sealed class Scene
         if (w <= 0 || h <= 0 || h > 4000) return true;
         using var pix = new SKBitmap(w, h); using var pc = new SKCanvas(pix); pc.Clear(SKColors.Black); pc.Translate(-box.Left, -box.Top);
         var art = fit.Art; art.Offset(0, dy);
-        TextGate.Keep = new SKRect(-1e5f, art.Top, 1e5f, art.Bottom);
+        TextGate.Keep = pc.TotalMatrix.MapRect(new SKRect(box.Left, art.Top, box.Right, art.Bottom));   // the gate works in device pixels
         try { if (LumenOn) new LumenHero(pc, HeroReadout ?? r, pal, new Ink(pc), 1.3f, false, set).Draw(design.Hero, box, 10.5f); else new Hero3D(pc, HeroReadout ?? r, pal, new Ink(pc), 1.3f, false, set).Draw(design.Hero, box, 10.5f); }
         finally { TextGate.Keep = null; }
         bool Busy(float y0, float y1)
@@ -640,7 +640,7 @@ public sealed class Scene
             for (int y = Math.Max(0, (int)(y0 - box.Top)); y < Math.Min(h, (int)(y1 - box.Top)); y++)
             {
                 int n = 0; for (int x = 0; x < w; x += 2) { var c = pix.GetPixel(x, y); if (c.Red + c.Green + c.Blue > 150) n++; }
-                if (n > w / 60) return true;
+                if (n > w / 30) return true;   // more than a status dot beside a label (those stay outside the clip anyway)
             }
             return false;
         }
