@@ -62,8 +62,7 @@ def fix_materials(objs):
                     nt.links.new(t.outputs['Alpha'], sc_.inputs[0]); nt.links.new(sc_.outputs['Value'], e.inputs['Strength'])
                 tr = nt.nodes.new('ShaderNodeBsdfTransparent'); ad = nt.nodes.new('ShaderNodeAddShader')
                 nt.links.new(e.outputs['Emission'], ad.inputs[0]); nt.links.new(tr.outputs['BSDF'], ad.inputs[1]); nt.links.new(ad.outputs['Shader'], out.inputs['Surface'])
-                o.visible_shadow = False
-                continue
+                continue   # hidden below: glows and mist come from the three.js light-effects picture (fx.png)
             if not b: continue
             tw = b.inputs['Transmission Weight'].default_value
             if tw > .5:
@@ -92,8 +91,11 @@ if dev != 'CPU':
         try:
             pr.compute_device_type = kind; pr.refresh_devices()
             gpus = [d for d in pr.devices if d.type == kind]
+            # a graphics card next to the processor's own graphics: use only the card, the small one slows it down
+            big = [d for d in gpus if not any(w in d.name for w in ('(TM) Graphics', 'Intel', 'Vega'))]
+            if big: gpus = big
             if gpus:
-                for d in pr.devices: d.use = d.type == kind
+                for d in pr.devices: d.use = d in gpus
                 sc.cycles.device = 'GPU'; print('device', kind, [d.name for d in gpus], flush=True); break
         except Exception: pass
 
@@ -113,6 +115,9 @@ for o in meshes:
 for o in meshes:
     if not o.get('bakeVisible', True): o.hide_render = True
 fix_materials(meshes)
+for o in meshes:
+    m = o.active_material
+    if m and m.get('blend') == 2 and o.get('bakeRole') != 'glass': o.hide_render = True; o['bakeVisible'] = False
 role = lambda o: o.get('bakeRole', '')
 slot = lambda o: o.get('bakeSlot', '')
 # the hero's own crop of the 760 x 2160 sidebar picture
@@ -138,6 +143,13 @@ if ONLY in ('all', 'base'):
     show(is_base); shoot('base')
 if ONLY in ('all', 'glass'):
     show(lambda o: role(o) == 'glass'); shoot('glass', max(32, SPP // 2))
+# rotors (fans, turbines): each alone, the app turns the picture round its centre
+def box_border(r):
+    x0, y0, x1, y1 = X0 + 2 * r['x'], Y0 + 2 * r['y'], X0 + 2 * (r['x'] + r['w']), Y0 + 2 * (r['y'] + r['h'])
+    return (max(0, x0 / 760), min(1, x1 / 760), max(0, 1 - y1 / 2160), min(1, 1 - y0 / 2160))
+for i, r in enumerate(man.get('rotors', [])):
+    if ONLY not in ('all', f'rot{i}'): continue
+    show(lambda o, i=i: role(o) == 'rot' and o.get('bakeRot', -1) == i); shoot(f'rot{i}', max(32, SPP // 2), box_border(r))
 # liquid strips: every fill level, cut to the same box as the three.js strips
 for i, s in enumerate(man.get('slots', [])):
     if ONLY not in ('all', f'liq{i}'): continue
@@ -157,6 +169,6 @@ for i, s in enumerate(man.get('slots', [])):
         mine = set(liq)
         for o in meshes: o.hide_render = not is_base(o) or bool(o.get('catcher')) or not o.get('bakeVisible', True); o.is_holdout = is_base(o)
         for o in liq: o.hide_render = False; o.is_holdout = False
-        shoot(f'liq{i}-{k:02d}', max(32, SPP // 2), bd)
+        shoot(f'liq{i}-{k:02d}', max(32, SPP // 4), bd)
         for o in new: bpy.data.objects.remove(o)
     for o in meshes: o.is_holdout = False

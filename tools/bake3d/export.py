@@ -15,5 +15,6 @@ with sync_playwright() as pw:
         open(f'{d}/scene.glb', 'wb').write(base64.b64decode(r['scene']))
         for k, s in enumerate(r['steps']): open(f'{d}/step{k:02d}.glb', 'wb').write(base64.b64decode(s))
         json.dump(r['cam'], open(f'{d}/camera.json', 'w'))
+        open(f'{d}/fx.png', 'wb').write(base64.b64decode(r['fx']))
         print(h, len(r['steps']), 'steps', sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d)) // 1024, 'KB', errs[-2:], flush=True); errs.clear()
     b.close()
