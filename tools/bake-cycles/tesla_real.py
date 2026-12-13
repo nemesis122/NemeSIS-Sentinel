@@ -24,7 +24,7 @@ if os.environ.get('DEVICE', 'AUTO') != 'CPU':
             g = [d for d in pr.devices if d.type == kind]; g = [d for d in g if not any(w in d.name for w in ('(TM) Graphics', 'Intel', 'Vega'))] or g
             if g:
                 for d in pr.devices: d.use = d in g
-                sc.cycles.device = 'GPU'; break
+                sc.cycles.device = 'GPU'; print('device', kind, [d.name for d in g]); break
         except Exception: pass
 world = b.data.worlds.new('Studio'); sc.world = world; world.use_nodes = True; nt = world.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = b.data.images.load(str(Path(__file__).parent / 'hdri' / 'studio.exr'))

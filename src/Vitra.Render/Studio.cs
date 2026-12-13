@@ -37,7 +37,8 @@ internal static class Studio
     };
 
     // Fit the visible geometry, allowing for the transparent margins of each Cycles camera.
-    static readonly float[] Radius = { 96, 99, 93, 104, 98, 98, 94, 96, 96, 103, 101, 99, 97, 90, 96, 93, 96, 98, 99, 96, 97, 97, 93, 93, 97, 96, 94 };
+    static readonly float[] Radius = { 96, 99, 93, 104, 98, 98, 94, 96, 96, 103, 101, 99, 97, 90, 96, 93, 96, 98, 99, 96, 97, 97, 93, 93, 97, 96, 94,
+        96, 96 };   // 27, 28: wide scenes (SceneFrames), the radius is not used
 
     public static bool HasWater(string hero) => hero is "studio10" or "studio11" or "studio15" or "studio17" or "studio21" or "studio24";
 
@@ -131,6 +132,11 @@ internal static class Studio
         VitraSettings settings, Palette palette, Func<string,double> fill, double? cpu, double? gpu)
     {
         int id = int.Parse(hero.AsSpan(6));
+        if (SceneFrames.Has(id))
+        {
+            SceneFrames.Draw(c, hero, id, ox, oy, scale, t, animate && settings.FxHeroMotion, fill, cpu, gpu);
+            return;
+        }
 
         bool newModel = id >= InstrumentFrames.FirstId;
         bool landscape = id == InstrumentFrames.WaterfallId;

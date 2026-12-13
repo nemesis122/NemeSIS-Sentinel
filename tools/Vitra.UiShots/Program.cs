@@ -59,7 +59,7 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Click(mechanics);
         Shot(settings, "settings-mechanics");
         var cards = settings.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), Designs.Mechanics)).ToList();
-        if (cards.Count != 31) throw new InvalidOperationException($"Mechanics cards: {cards.Count}");
+        if (cards.Count != 33) throw new InvalidOperationException($"Mechanics cards: {cards.Count}");
         Console.WriteLine($"NemeSIS Mechanics: {cards.Count} cards");
         var mechanicsScroll = settings.GetVisualDescendants().OfType<ScrollViewer>()
             .OrderByDescending(x => x.Extent.Height).FirstOrDefault();

@@ -135,6 +135,8 @@ public static class Designs
         new Design("3d-brass-counter", "Brass Drum Counter", "variant-counter", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
         new Design("3d-orbit-sphere", "Orbit Sphere", "variant-orbit", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
         new Design("3d-moonlit-spillway", "Moonlit Spillway", "variant-spillway", LiquidEffect.Vortex, Mechanics) { Lower = "3d" },
+        new Design("3d-tesla-coil", "Tesla Coil", "studio27", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
+        new Design("3d-molten-crucible", "Molten Crucible", "studio28", LiquidEffect.Bubbles, Mechanics) { Lower = "3d" },
         new Design("3d-bourdon-gauge", "Bourdon Gauge", "bourdon", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-ring-thermometer", "Ring Thermometer", "ringthermo", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },
         new Design("3d-attitude-indicator", "Attitude Indicator", "attitude", LiquidEffect.Bubbles, "Real 3D") { Lower = "3d" },

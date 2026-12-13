@@ -276,10 +276,9 @@ public sealed class SettingsWindow : Window
             edges.Children.Add(b);
         }
         p.Children.Add(edges);
-        // full screen dashboard: the whole monitor, two layouts
-        var full = new UniformGrid { Columns = 3 };
+        // full screen dashboard: the whole monitor, two layouts. Back to the sidebar or bar with one of the four positions above.
+        var full = new UniformGrid { Columns = 2 };
         foreach (var (label, on, act) in new (string, bool, Action<VitraSettings>)[] {
-            ("Sidebar / bar", !s.Fullscreen, v => v.Fullscreen = false),
             ("Full screen · hero in the middle", s.Fullscreen && s.FullscreenLayout != "left", v => { v.Fullscreen = true; v.FullscreenLayout = "middle"; }),
             ("Full screen · hero on the left", s.Fullscreen && s.FullscreenLayout == "left", v => { v.Fullscreen = true; v.FullscreenLayout = "left"; }) })
         {

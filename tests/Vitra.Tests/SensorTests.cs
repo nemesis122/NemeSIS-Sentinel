@@ -32,6 +32,13 @@ public class SensorTests
                     hash.AppendData(bmp.GetPixelSpan().Slice(4 * (380*y + (right ? 193 : 16)), 170*4));
                 return Convert.ToHexString(hash.GetHashAndReset());
             }
+            if (d.Hero is "studio27" or "studio28")
+            {
+                // the wide scenes: the left half glows with the CPU temperature, the right half with the GPU temperature
+                Assert.NotEqual(Half(30, 50), Half(85, 50));
+                Assert.NotEqual(Half(50, 30, true), Half(50, 85, true));
+                continue;
+            }
             if (d.Hero is not ("studio10" or "studio11" or "studio15" or "studio17" or "studio21" or "studio24"))
             {
                 Assert.Equal(Half(30, 85), Half(85, 30));
@@ -52,8 +59,8 @@ public class SensorTests
     public void Studio_instruments_respond_to_motion_and_freeze_when_disabled()
     {
         var designs = Designs.All.Where(d => d.Hero.StartsWith("studio")).ToArray();
-        Assert.Equal(27, designs.Length);
-        Assert.Equal(31, Designs.All.Count(d => d.Family == Designs.Mechanics));
+        Assert.Equal(29, designs.Length);
+        Assert.Equal(33, Designs.All.Count(d => d.Family == Designs.Mechanics));
         Assert.Equal(68, Designs.All.Count(d => d.Family == "Real 3D"));
         Assert.All(designs, d => Assert.True(d.Is3D()));
         foreach (var design in designs)
@@ -241,11 +248,11 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_294_designs_exist_with_unique_ids()
+    public void All_296_designs_exist_with_unique_ids()
     {
-        Assert.Equal(294, Designs.All.Count);
-        Assert.Equal(294, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(99, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(296, Designs.All.Count);
+        Assert.Equal(296, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(101, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(11, Designs.All.Count(d => d.IsOriginal()));
@@ -254,7 +261,7 @@ public class SensorTests
         Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
         Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
-        Assert.Equal(292, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(294, Designs.All.Select(d => d.Name).Distinct().Count());
         Assert.Equal(81, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 
