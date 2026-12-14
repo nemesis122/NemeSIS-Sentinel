@@ -165,6 +165,7 @@ public sealed class SettingsWindow : Window
     {
         var panel = new StackPanel { Spacing = 16 };
         var box = new TextBox { Text = search, Watermark = "Search designs…", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
+        Avalonia.Automation.AutomationProperties.SetAutomationId(box, "DesignSearch");
         var fav = new ToggleButton { Content = "★ Favourites", IsChecked = favouritesOnly, Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) };
         var reset = new Button { Content = "Reset this page", Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) };
         var bar = new DockPanel { LastChildFill = true };
@@ -172,8 +173,8 @@ public sealed class SettingsWindow : Window
         DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right); bar.Children.Add(box);
         var grid = new StackPanel { Spacing = 4 };
         var chips = new WrapPanel { Orientation = Orientation.Horizontal };
-        static string GroupOf(Design d) => d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
-        string[] order = { Designs.Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
+        static string GroupOf(Design d) => d.Family == Designs.Glassworks ? Designs.Glassworks : d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
+        string[] order = { Designs.Glassworks, Designs.Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
         void Fill()
         {
             grid.Children.Clear(); chips.Children.Clear();
@@ -183,6 +184,8 @@ public sealed class SettingsWindow : Window
             {
                 bool on = group == key;
                 var b = new Button { Content = label + "   " + count, Padding = new Thickness(12, 7), Margin = new Thickness(0, 0, 8, 8), CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, BorderThickness = new Thickness(1), BorderBrush = on ? GoldB : Brush("#2A323C"), Foreground = on ? GoldB : Ink };
+                if (key == Designs.Glassworks)
+                    Avalonia.Automation.AutomationProperties.SetAutomationId(b, "GlassworksGroup");
                 b.Click += (_, _) => { group = key; Fill(); };
                 chips.Children.Add(b);
             }
@@ -199,7 +202,7 @@ public sealed class SettingsWindow : Window
         }
         box.TextChanged += (_, _) => { search = box.Text ?? ""; Fill(); };
         fav.IsCheckedChanged += (_, _) => { favouritesOnly = fav.IsChecked == true; Fill(); };
-        reset.Click += (_, _) => Change(v => { v.Design = Designs.All[0].Id; v.LowerPart = "auto"; v.Colourful = true; }, true);
+        reset.Click += (_, _) => Change(v => { v.Design = Designs.StackedDies; v.LowerPart = "auto"; v.Colourful = true; }, true);
         Fill();
         panel.Children.Add(bar);
         panel.Children.Add(chips);
@@ -216,7 +219,8 @@ public sealed class SettingsWindow : Window
     private Control DesignCard(Design d)
     {
         bool selected = s.Design == d.Id, star = s.Favourites.Contains(d.Id);
-        var img = new Image { Width = 172, Height = 156, Stretch = Stretch.UniformToFill, Source = Thumb(d) };
+        bool fullPreview = d.Family == Designs.Glassworks;
+        var img = new Image { Width = 172, Height = 156, Stretch = fullPreview ? Stretch.Uniform : Stretch.UniformToFill, Source = Thumb(d) };
         var picture = new Panel { Children = { img } };
         var starBtn = new Button { Content = "★", Foreground = star ? Brush("#FFC940") : Brush("#3A434E"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 0), FontSize = 16 };
         starBtn.Click += (_, e) => { e.Handled = true; Change(v => { if (!v.Favourites.Remove(d.Id)) v.Favourites.Add(d.Id); }, true); };
@@ -228,6 +232,7 @@ public sealed class SettingsWindow : Window
             Content = content, Padding = new Thickness(0), Margin = new Thickness(0, 0, 12, 12), Background = Card, CornerRadius = new CornerRadius(12),
             BorderBrush = selected ? GoldB : Edge, BorderThickness = new Thickness(selected ? 2 : 1)
         };
+        Avalonia.Automation.AutomationProperties.SetAutomationId(card, d.Id);
         ToolTip.SetTip(card, d.Family);
         card.Click += (_, _) => Change(v => v.Design = d.Id, true);
         return card;
@@ -241,10 +246,12 @@ public sealed class SettingsWindow : Window
         var set = s.Copy(); set.Design = d.Id; set.Edge = Vitra.Core.Edge.Right; set.Animation = false;
         var rb = new ReadoutBuilder();
         Readout r = rb.Build(Profiles.Get("amd-nvidia"), set);
-        // only the top of the sidebar (header and hero): that is where the designs differ
-        using var surface = SKSurface.Create(new SKImageInfo(344, 312));
+        // Glassworks designs change the full sidebar. Other cards show the header and hero.
+        bool fullPreview = d.Family == Designs.Glassworks;
+        if (fullPreview) { set.Fullscreen = false; set.Columns = 1; }
+        using var surface = SKSurface.Create(new SKImageInfo(344, fullPreview ? 688 : 312));
         surface.Canvas.Scale(344f / 380f);
-        lock (Scene.Gate) new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, 1080, "21:47");
+        lock (Scene.Gate) new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, fullPreview ? 760 : 1080, "21:47");
         using var img = surface.Snapshot();
         using var data = img.Encode(SKEncodedImageFormat.Png, 90);
         var bmp = new Bitmap(new MemoryStream(data.ToArray()));

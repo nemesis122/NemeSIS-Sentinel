@@ -111,7 +111,7 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 
 	private double physicalAt = -100.0;
 
-	private readonly Dictionary<int, (long read, long write, double at)> diskCounters = new Dictionary<int, (long, long, double)>();
+	private readonly Dictionary<string, (long read, long write, double at)> diskCounters = new(StringComparer.OrdinalIgnoreCase);
 
 	public bool Paused { get; private set; }
 
@@ -245,7 +245,7 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 				if (num.HasValue)
 				{
 					int valueOrDefault2 = num.GetValueOrDefault();
-					(double?, double?)? tuple2 = DiskRates(valueOrDefault2);
+					(double?, double?)? tuple2 = DiskRates($"\\\\.\\PhysicalDrive{valueOrDefault2}");
 					if (tuple2.HasValue)
 					{
 						var (readBytesPerSecond, writeBytesPerSecond) = tuple2.GetValueOrDefault();
@@ -291,6 +291,8 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 				Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64)
 			}),
 			Volumes = volumes,
+			SystemVolumeRates = DiskRates(@"\\.\C:", out bool systemVolumeAccessDenied),
+			SystemVolumeAccessDenied = systemVolumeAccessDenied,
 			BoardName = hardwareView.BoardName,
             HardwareSensors = hardwareView.Nodes,
 			Fans = Spinning(hardwareView.Fans),
@@ -565,15 +567,20 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 		return physical;
 	}
 
-	private (double?, double?)? DiskRates(int disk)
+	private (double? Read, double? Write)? DiskRates(string device) => DiskRates(device, out _);
+
+	private (double? Read, double? Write)? DiskRates(string device, out bool accessDenied)
 	{
+		const int errorAccessDenied = 5;
+		accessDenied = false;
 		if (!OperatingSystem.IsWindows())
 		{
 			return null;
 		}
-		nint num = CreateFile("\\\\.\\PhysicalDrive" + disk, 0u, 3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
+		nint num = CreateFile(device, 0u, 3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
 		if (num == new IntPtr(-1))
 		{
+			accessDenied = Marshal.GetLastWin32Error() == errorAccessDenied;
 			return null;
 		}
 		try
@@ -581,14 +588,15 @@ public sealed class WindowsSource : ISnapshotSource, IDisposable, ISensorReport
 			byte[] array = new byte[88];
 			if (!DeviceIoControl(num, 458784u, IntPtr.Zero, 0, array, array.Length, out var _, IntPtr.Zero))
 			{
+				accessDenied = Marshal.GetLastWin32Error() == errorAccessDenied;
 				return null;
 			}
 			long num2 = BitConverter.ToInt64(array, 0);
 			long num3 = BitConverter.ToInt64(array, 8);
 			double totalSeconds = clock.Elapsed.TotalSeconds;
 			(long, long, double) value;
-			bool num4 = diskCounters.TryGetValue(disk, out value);
-			diskCounters[disk] = (num2, num3, totalSeconds);
+			bool num4 = diskCounters.TryGetValue(device, out value);
+			diskCounters[device] = (num2, num3, totalSeconds);
 			if (!num4 || totalSeconds <= value.Item3)
 			{
 				return (null, null);

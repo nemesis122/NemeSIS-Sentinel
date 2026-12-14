@@ -7,6 +7,72 @@ using Xunit;
 [Xunit.Collection("Scene renderer")]
 public class FeatureTests
 {
+    [Fact]
+    public void Glassworks_keeps_transfer_rates_anchored_in_the_headers()
+    {
+        foreach (var design in Designs.All.Where(d => d.IsRealSidebar()))
+        foreach (var edge in Enum.GetValues<Edge>())
+        {
+            var settings = new VitraSettings { Design = design.Id, Edge = edge, Animation = false };
+            var snapshot = Profiles.Get("amd-nvidia", 1) with { SystemVolumeRates = (8_192, 960_000_000) };
+            var readout = new ReadoutBuilder().Build(snapshot, settings);
+            Assert.NotNull(readout.Net);
+            Assert.Single(readout.Drives);
+            using var surface = SKSurface.Create(new SKImageInfo(settings.Horizontal ? 1920 : 380, settings.Horizontal ? 220 : 1080));
+            var scene = new Scene(surface.Canvas, readout, settings, 1, null);
+            scene.Draw(surface.Canvas.LocalClipBounds.Width, surface.Canvas.LocalClipBounds.Height, "21:47");
+            var nvme = scene.Texts.Where(t => t.Owner == "NVMe" || t.Text.StartsWith("NVMe", StringComparison.Ordinal)).ToArray();
+            var storageCaption = Assert.Single(nvme, t => t.Text == "NVMe · C:");
+            Assert.Single(nvme, t => t.Text == "R");
+            Assert.Single(nvme, t => t.Text == "W");
+            Assert.Single(nvme, t => t.Text.EndsWith("°C", StringComparison.Ordinal));
+            var storageRates = nvme.Where(t => t.Text.EndsWith("/s", StringComparison.Ordinal)).OrderBy(t => t.Box.Left).ToArray();
+            Assert.True(storageRates.Length == 2, $"{design.Id}/{edge}: {string.Join(" | ", nvme.Select(t => t.Text))}");
+            Assert.All(storageRates, rate => Assert.InRange(Math.Abs(rate.Box.MidY - storageCaption.Box.MidY), 0, 5));
+
+            var changed = new ReadoutBuilder().Build(snapshot with { SystemVolumeRates = (0, 1_048_576) }, settings);
+            var changedScene = new Scene(surface.Canvas, changed, settings, 1, null);
+            changedScene.Draw(surface.Canvas.LocalClipBounds.Width, surface.Canvas.LocalClipBounds.Height, "21:47");
+            var changedRates = changedScene.Texts.Where(t => t.Owner == "NVMe" && t.Text.EndsWith("/s", StringComparison.Ordinal))
+                .OrderBy(t => t.Box.Left).ToArray();
+            Assert.Equal(2, changedRates.Length);
+            for (int direction = 0; direction < 2; direction++)
+            {
+                Assert.NotEqual(storageRates[direction].Text, changedRates[direction].Text);
+                Assert.Equal(storageRates[direction].Box.Left, changedRates[direction].Box.Left);
+                Assert.Equal(storageRates[direction].Box.MidY, changedRates[direction].Box.MidY);
+            }
+            var network = scene.Texts.Where(t => t.Owner == "NETWORK").ToArray();
+            var caption = Assert.Single(network, t => t.Text == "NETWORK");
+            Assert.Single(network, t => t.Text == "↓");
+            Assert.Single(network, t => t.Text == "↑");
+            var rates = network.Where(t => t.Text.EndsWith("/s", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(2, rates.Length);
+            Assert.All(rates, rate => Assert.InRange(Math.Abs(rate.Box.MidY - caption.Box.MidY), 0, 5));
+            Assert.DoesNotContain(network, t => t.Text is "RX" or "TX" or "DOWN" or "UP");
+        }
+    }
+    [Fact]
+    public void Glassworks_shows_full_load_during_a_design_change()
+    {
+        foreach (var design in Designs.All.Where(d => d.IsRealSidebar()))
+        foreach (var edge in new[] { Edge.Right, Edge.Top })
+        {
+            var settings = new VitraSettings { Design = design.Id, Edge = edge };
+            var sample = Profiles.Get("amd-nvidia", 1);
+            var live = new ReadoutBuilder().Build(sample, settings);
+            int width = settings.Horizontal ? 1920 : 380, height = settings.Horizontal ? 220 : 1080;
+            using var surface = SKSurface.Create(new SKImageInfo(width, height));
+            var scene = new Scene(surface.Canvas, live, settings, 1, null)
+            {
+                HeroReadout = ReadoutBlend.Sweep(live, 1)
+            };
+            scene.Draw(width, height, "21:47");
+            Assert.Contains(scene.Texts, t => t.Owner == "CPU" && t.Text.Contains("100%", StringComparison.Ordinal));
+            Assert.Contains(scene.Texts, t => t.Owner == "GPU" && t.Text.Contains("100%", StringComparison.Ordinal));
+        }
+    }
+
     private static Readout Hot(double cpu, double gpu)
     {
         var set = new VitraSettings();

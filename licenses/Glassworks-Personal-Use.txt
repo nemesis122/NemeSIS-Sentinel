@@ -1,0 +1,14 @@
+NemeSIS Glassworks — Personal Use License
+Copyright (c) 2026 NemeSIS
+
+NemeSIS grants individuals permission to install and run the proprietary
+NemeSIS Glassworks portions included in NemeSIS Sentinel 1.7.0 free of
+charge for personal, noncommercial use. Commercial use or redistribution
+of the proprietary portions requires separate permission from NemeSIS.
+All other rights in those portions are reserved, subject to applicable law.
+
+This permission applies to the NemeSIS-owned Glassworks code, designs,
+artwork and previews identified in LICENSE, to the extent they are proprietary.
+It does not limit rights previously granted under MIT or rights granted
+by the separate licenses of open-source components. For those components,
+see the accompanying license notices.

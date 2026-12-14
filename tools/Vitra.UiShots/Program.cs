@@ -73,6 +73,30 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Click(Chip("Real 3D")); Shot(settings, "settings-designs-group");
         if (box != null) { box.Text = "ring"; Shot(settings, "settings-designs-group-search"); box.Text = "zzzz"; Shot(settings, "settings-designs-none"); box.Text = ""; }
         Click(Chip("All ")); Shot(settings, "settings-designs-back");
+        Click(cards[0]);
+        if (controller.Settings.Design == Designs.StackedDies)
+            throw new InvalidOperationException("Could not activate a different design before the Glassworks test");
+        var glassworks = Chip(Designs.Glassworks) ?? throw new InvalidOperationException("Missing Glassworks filter");
+        if (!Equals(glassworks.Content, "Glassworks   42"))
+            throw new InvalidOperationException("The Glassworks filter should show its 42 designs like the other groups");
+        Click(glassworks);
+        Shot(settings, "settings-glassworks");
+        var glassworksIds = settings.GetVisualDescendants().OfType<Button>()
+            .Where(b => Equals(ToolTip.GetTip(b), Designs.Glassworks))
+            .Select(Avalonia.Automation.AutomationProperties.GetAutomationId).ToArray();
+        var expectedIds = Designs.All.Where(d => d.IsRealSidebar()).Select(d => d.Id).ToArray();
+        if (expectedIds.Length != 42 || !glassworksIds.SequenceEqual(expectedIds))
+            throw new InvalidOperationException($"Incorrect Glassworks catalogue: {glassworksIds.Length} visible cards");
+        var searchBox = settings.GetVisualDescendants().OfType<TextBox>().First();
+        searchBox.Text = "Stacked Dies";
+        Shot(settings, "settings-glassworks-search");
+        var stacked = settings.GetVisualDescendants().OfType<Button>().Single(b => Equals(ToolTip.GetTip(b), Designs.Glassworks));
+        if (!stacked.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == Designs.Get(Designs.StackedDies).Name))
+            throw new InvalidOperationException("Stacked Dies missing from the Glassworks search");
+        Click(stacked);
+        if (controller.Settings.Design != Designs.StackedDies)
+            throw new InvalidOperationException("Stacked Dies did not activate");
+        Console.WriteLine($"Glassworks: {glassworksIds.Length} visible cards, Stacked Dies searchable and selectable");
     }
     if (page is "Animation" or "About")
     {
@@ -88,14 +112,22 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
 }
 settings.Close();
 
-foreach (Edge edge in new[] { Edge.Right, Edge.Top })
+foreach (Edge edge in new[] { Edge.Right, Edge.Left, Edge.Top, Edge.Bottom })
 {
     var s = controller.Settings.Copy(); s.Edge = edge; s.Animation = false;
     var view = new GlassView(s);
     view.Apply(s);
     view.Update(controller.LastReadout!);
-    var win = new Window { Content = view, Width = edge == Edge.Top ? 1920 : 380, Height = edge == Edge.Top ? 220 : 1080, Background = Avalonia.Media.Brushes.Black };
+    var win = new Window { Content = view, Width = s.Horizontal ? 1920 : 380, Height = s.Horizontal ? 220 : 1080, Background = Avalonia.Media.Brushes.Black };
     Shot(win, "sidebar-" + edge.ToString().ToLowerInvariant());
+    int settingsRequests = 0;
+    view.SettingsRequested += () => settingsRequests++;
+    var gear = new Point(view.Bounds.Width - 22, 28);
+    win.MouseDown(gear, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+    win.MouseUp(gear, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
+    Dispatcher.UIThread.RunJobs();
+    if (settingsRequests != 1)
+        throw new InvalidOperationException($"The Sentinel gear did not open settings on the {edge} Glassworks sidebar.");
     win.Close();
 }
 {

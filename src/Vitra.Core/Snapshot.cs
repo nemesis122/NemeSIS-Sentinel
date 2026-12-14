@@ -29,6 +29,8 @@ public sealed record Snapshot(DateTime Time, CpuInfo? Cpu, IReadOnlyList<GpuInfo
 	public SystemInfo? System { get; init; }
 
 	public IReadOnlyList<VolumeInfo> Volumes { get; init; } = Array.Empty<VolumeInfo>();
+	public (double? Read, double? Write)? SystemVolumeRates { get; init; }
+	public bool SystemVolumeAccessDenied { get; init; }
 
 	public FpsInfo? Fps { get; init; }
 	public double? RefreshHz { get; init; }

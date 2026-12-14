@@ -306,16 +306,40 @@ public class SensorTests
     }
 
     [Fact]
+    public void Portable_upgrade_keeps_the_standard_settings_and_can_import_the_glassworks_preview()
+    {
+        var folder = Directory.CreateTempSubdirectory("sentinel-upgrade-");
+        try
+        {
+            string path = Path.Combine(folder.FullName, "sentinel-settings.json");
+            string preview = Path.Combine(folder.FullName, "sentinel-stacked-dies-settings.json");
+            new VitraSettings { Design = Designs.StackedDies, Edge = Edge.Left }.Save(preview);
+
+            var imported = VitraSettings.Load(path);
+            Assert.Equal(Designs.StackedDies, imported.Design);
+            Assert.Equal(Edge.Left, imported.Edge);
+            Assert.False(File.Exists(path));
+
+            new VitraSettings { Design = "geode", Edge = Edge.Bottom }.Save(path);
+            var existing = VitraSettings.Load(path);
+            Assert.Equal("geode", existing.Design);
+            Assert.Equal(Edge.Bottom, existing.Edge);
+            Assert.Equal(Designs.StackedDies, VitraSettings.Load(preview).Design);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void Values_have_fixed_width_digits()
     {
         Assert.Equal(Ink.Measure("1111", Fonts.NumberBold, 18), Ink.Measure("8888", Fonts.NumberBold, 18), 3);
     }
 
     [Fact]
-    public void All_329_designs_exist_with_unique_ids()
+    public void All_371_designs_exist_with_unique_ids()
     {
-        Assert.Equal(329, Designs.All.Count);
-        Assert.Equal(329, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(371, Designs.All.Count);
+        Assert.Equal(371, Designs.All.Select(d => d.Id).Distinct().Count());
         Assert.Equal(134, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
@@ -325,7 +349,8 @@ public class SensorTests
         Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
         Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
-        Assert.Equal(327, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(369, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(42, Designs.All.Count(d => d.IsRealSidebar()));
         Assert.Equal(81, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 
