@@ -1,6 +1,6 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 296 designs in 9 groups – NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 371 designs in 10 groups – Glassworks, NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
@@ -8,16 +8,20 @@
 
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [Releases](https://github.com/nemesis122/NemeSIS-Sentinel/releases) → `NemeSIS-Sentinel-1.6.2-Ultimate.zip`
+**Download:** [NemeSIS Sentinel 1.7.0 – Glassworks](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.7.0)
+
+![Three animated Glassworks sidebars](docs/images/glassworks-1.7.0.jpg)
 
 ## Features
+
+- **Glassworks** – 42 full-sidebar designs with animated glass, metal, and hardware instruments. NVMe and network readings stay in fixed header positions while reflections remain visible at idle.
 
 - **Clear view** – on 164 designs the text never sits on the model: CPU and GPU with their temperature in a glass strip on top, short hardware names in a strip below, the model in between. Metal edge with a slow gleam (gold, brass or chrome), a red pulse just before the overheat alarm. Switchable under *Sensors*.
 - **NemeSIS Mechanics** – 33 animated machines and instruments rendered in Blender: a Tesla coil and a molten-metal crucible (one big scene, CPU on the left, GPU on the right), piston compressor, gearbox, steam engine, V twin, centrifugal governor, gear pump, rotary evaporator, a 3D waterfall and more. Speed, fluid colour and motion follow your CPU and GPU – the governor's balls fly outwards, liquids turn from cold blue to hot red, the waterfall widens under load.
 - **Path traced** – 64 of the 68 real 3D designs are rendered with real light in Blender Cycles: real glass that refracts, polished copper, chrome and gold with studio highlights, soft shadows. The liquids, fans and glows still move with your values.
 - **Moving path-traced pieces** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
 - **Living waves and real liquid** – the liquid follows the load, sloshes on jumps, with caustics, meniscus and bursting bubbles; comet orbits and liquid-metal rings on the real 3D pieces.
-- **296 designs in 9 groups** – 33 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
+- **371 designs in 10 groups** – 42 Glassworks, 66 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a live preview for every design, search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
 - **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi, up to 30 pictures a second, with the overheat alarm on the phone (off until you switch it on).
@@ -89,6 +93,6 @@ The 3D designs are rendered ahead of time with three.js (`tools/bake3d`) or path
 
 ## License
 
-MIT © NemeSIS – see [LICENSE](LICENSE). Third-party licenses in [licenses/](licenses/).
+See [LICENSE](LICENSE) for the scope of the MIT and Glassworks Personal Use licenses. Third-party notices are in [licenses/](licenses/).
 
 *a NemeSIS production*

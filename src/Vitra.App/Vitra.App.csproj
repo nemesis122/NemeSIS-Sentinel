@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
-    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Licenses/NemeSIS-MIT.txt" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Licenses/Sentinel-License-Scope.txt" />
     <EmbeddedResource Include="..\..\licenses\*.txt" LogicalName="Licenses/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

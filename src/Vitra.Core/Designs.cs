@@ -9,13 +9,69 @@ public sealed record Design(string Id, string Name, string Hero, LiquidEffect Ef
 {
     /// <summary>The lower part this design brings along: "glass", "rgb" (RGB hardware) or "3d" (real 3D).</summary>
     public string Lower { get; init; } = "glass";
+    public int GlassworksVariant { get; init; }
 }
 
 public static class Designs
 {
+    public const string Glassworks = "Glassworks";
+    public const string StackedDies = "glassworks-stacked-dies";
+    public const string RealGlass = "real-glass-metal";
+    public const string RealRack = "real-mechanics-rack";
+    public const int FirstHardwareVariant = 21;
+
+    private static Design GlassworksDesign(string id, string name, int variant) =>
+        new(id, name, id, LiquidEffect.Bubbles, Glassworks) { GlassworksVariant = variant };
+
+    public static bool IsRealSidebar(this Design design) => design.Family == Glassworks;
+    public static bool IsRealRack(this Design design) =>
+        design.Id == RealRack || design.GlassworksVariant is 2 or 4 or 6 or 8 or 10;
+
     public const string Mechanics = "NemeSIS Mechanics";
     public static readonly IReadOnlyList<Design> All = new[]
     {
+        GlassworksDesign(RealGlass, "Glass and Metal", 0),
+        GlassworksDesign(RealRack, "Mechanics Rack", -1),
+        GlassworksDesign("glassworks-dual-reservoirs", "01 · Dual Reservoirs", 1),
+        GlassworksDesign("glassworks-microchannel-core", "02 · Microchannel Core", 2),
+        GlassworksDesign("glassworks-thermal-plate", "03 · Thermal Plate", 3),
+        GlassworksDesign("glassworks-gpu-turbine", "04 · GPU Turbine", 4),
+        GlassworksDesign("glassworks-nvme-cartridge", "05 · NVMe Cartridge", 5),
+        GlassworksDesign("glassworks-twin-nvme", "06 · Twin NVMe", 6),
+        GlassworksDesign("glassworks-fiber-loop", "07 · Fiber Loop", 7),
+        GlassworksDesign("glassworks-modular-spine", "08 · Modular Spine", 8),
+        GlassworksDesign("glassworks-cpu-turbine", "09 · CPU Turbine", 9),
+        GlassworksDesign("glassworks-unified", "10 · Unified Chassis", 10),
+        GlassworksDesign("glassworks-capillary-crown", "11 · Capillary Crown", 11),
+        GlassworksDesign("glassworks-bellows-foundry", "12 · Bellows Foundry", 12),
+        GlassworksDesign("glassworks-prism-manifold", "13 · Prism Manifold", 13),
+        GlassworksDesign("glassworks-triple-helix", "14 · Triple Helix", 14),
+        GlassworksDesign("glassworks-cascade-gate", "15 · Cascade Gate", 15),
+        GlassworksDesign("glassworks-piston-bridge", "16 · Piston Bridge", 16),
+        GlassworksDesign("glassworks-etched-labyrinth", "17 · Etched Labyrinth", 17),
+        GlassworksDesign("glassworks-stacked-radiator", "18 · Stacked Radiator", 18),
+        GlassworksDesign("glassworks-gyroscope-loop", "19 · Gyroscope Loop", 19),
+        GlassworksDesign("glassworks-crossflow-reactor", "20 · Crossflow Reactor", 20),
+        GlassworksDesign("glassworks-direct-die", "23 · Direct Die", 21),
+        GlassworksDesign("glassworks-socket-latch", "24 · Socket Latch", 22),
+        GlassworksDesign("glassworks-chiplet-array", "25 · Chiplet Array", 23),
+        GlassworksDesign("glassworks-ceramic-package", "26 · Ceramic Package", 24),
+        GlassworksDesign("glassworks-heatpipe-bridge", "27 · Heatpipe Bridge", 25),
+        GlassworksDesign("glassworks-dual-fan-card", "28 · Dual Fan Card", 26),
+        GlassworksDesign(StackedDies, "29 · Stacked Dies", 27),
+        GlassworksDesign("glassworks-vram-halo", "30 · VRAM Halo", 28),
+        GlassworksDesign("glassworks-reference-blower", "31 · Reference Blower", 29),
+        GlassworksDesign("glassworks-quad-manifold", "32 · Quad Manifold", 30),
+        GlassworksDesign("glassworks-copper-grid", "33 · Copper Grid", 31),
+        GlassworksDesign("glassworks-nvme-heatsink", "34 · NVMe Heatsink", 32),
+        GlassworksDesign("glassworks-open-pcb", "35 · Open PCB", 33),
+        GlassworksDesign("glassworks-fiber-cages", "36 · Fiber Cages", 34),
+        GlassworksDesign("glassworks-micro-fin", "37 · Micro Fin", 35),
+        GlassworksDesign("glassworks-pcie-fingers", "38 · PCIe Fingers", 36),
+        GlassworksDesign("glassworks-twin-vapor-pipes", "39 · Twin Vapor Pipes", 37),
+        GlassworksDesign("glassworks-cold-plate-cutaway", "40 · Cold Plate Cutaway", 38),
+        GlassworksDesign("glassworks-edge-jet", "41 · Edge Jet", 39),
+        GlassworksDesign("glassworks-copper-bus", "42 · Copper Bus", 40),
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
         new Design("vortex-tubes", "Vortex Tubes", "capsule", LiquidEffect.Vortex, "Lumen favourites"),
         new Design("jelly-tubes", "Jelly Tubes", "testtube", LiquidEffect.Jelly, "Lumen favourites"),

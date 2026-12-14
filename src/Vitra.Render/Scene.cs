@@ -80,7 +80,17 @@ public sealed class Scene
     {
         C.TotalMatrix.TryInvert(out baseInv);
         Backdrop.Paint(C, set, r, width, height, g.T);
-        if (set.Fullscreen) DrawFull(width, height, clock); else if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
+        if (design.IsRealSidebar())
+        {
+            var art = new RealSidebar(C,ink,set,r,HeroReadout ?? r,g.T,design);
+            const float bodyTop = 52;
+            if (!art.DrawReference(width, height, bodyTop))
+                art.Draw(width, height, bodyTop);
+            ink.Owner = "header";
+            adminInHeader = ButtonOn;
+            HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
+        }
+        else if (set.Fullscreen) DrawFull(width, height, clock); else if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
         if (r.Alarm != null) AlarmFrame(width, height);
     }
 

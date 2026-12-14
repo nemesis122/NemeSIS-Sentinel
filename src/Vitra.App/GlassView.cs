@@ -57,6 +57,7 @@ public sealed class GlassView : Control
     public GlassView(VitraSettings settings)
     {
         this.settings = settings;
+        glassworksMotion = Designs.Get(settings.Design).IsRealSidebar();
         // fallback only: the frames normally come from the display's own refresh (see Tick)
         frames = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => { if (!Resting && IsEffectivelyVisible) InvalidateVisual(); });
         ClipToBounds = true;
@@ -66,7 +67,7 @@ public sealed class GlassView : Control
 
     // Soft design change: for a moment the old design is drawn too, and the new one fades in over it.
     private VitraSettings? fadeSettings; private Readout? fadeReadout; private double fadeAt;
-    private const double FadeTime = .6;
+    private const double FadeTime = .6, GlassworksFadeTime = .23;
     // Sweep: after a design change every value goes to full scale and back in about one second (up .35 s, hold, down).
     private double sweepAt = -10;
     private const double SweepTime = 1.0;
@@ -88,6 +89,7 @@ public sealed class GlassView : Control
         else if (s.Design != settings.Design || !sameShape) { fadeSettings = null; fadeReadout = null; }
         if (s.DesignSweep && s.Animation && !Resting && readout != null && s.Design != settings.Design) sweepAt = clock.Elapsed.TotalSeconds;
         settings = s;
+        glassworksMotion = Designs.Get(s.Design).IsRealSidebar();
         Animate(s.Animation);
         InvalidateVisual();
     }
@@ -96,9 +98,10 @@ public sealed class GlassView : Control
     // fires every 31 or 47 ms on Windows (15.6 ms ticks), which made the animations stutter.
     // 60 frames a second when the design draws fast enough (on a 60 Hz screen every refresh gets a new picture, so
     // nothing jitters); designs that take longer than about 11 ms per picture fall back to an even 30.
-    private bool animating; private double lastFrame = -1;
+    private bool animating, slowFrames, glassworksMotion;
+    private double lastFrame = -1;
     internal static double DrawMs = 8; // smoothed time of one picture, written on the render thread
-    private static double FrameTime => Volatile.Read(ref DrawMs) < 11 ? 1.0 / 60 - .004 : 1.0 / 30 - .004;
+
     private void Animate(bool on)
     {
         if (on == animating) return;
@@ -110,7 +113,15 @@ public sealed class GlassView : Control
     {
         if (!animating) return;
         double now = clock.Elapsed.TotalSeconds;
-        if (now - lastFrame >= FrameTime && !Resting && IsEffectivelyVisible) { lastFrame = now; InvalidateVisual(); }
+        // Hysteresis keeps borderline designs from switching refresh cadence every few frames.
+        double renderMs = Volatile.Read(ref DrawMs);
+        slowFrames = glassworksMotion ? (slowFrames ? renderMs >= 9 : renderMs > 14) : renderMs >= 11;
+        double interval = (slowFrames ? 1.0 / 30 : 1.0 / 60) - (glassworksMotion ? .003 : .004);
+        if (now - lastFrame >= interval && !Resting && IsEffectivelyVisible)
+        {
+            lastFrame = now;
+            InvalidateVisual();
+        }
         if (TopLevel.GetTopLevel(this) is { } top) top.RequestAnimationFrame(Tick); else { animating = false; Animate(true); }
     }
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -143,8 +154,12 @@ public sealed class GlassView : Control
         var p = e.GetPosition(this);
         SKRect ar; lock (adminGate) ar = adminRect;
         if (e.InitialPressMouseButton == MouseButton.Left && !ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) { if (readout?.NeedsAdmin == false && readout.NeedsDriver) DriverRequested?.Invoke(); else ElevateRequested?.Invoke(); return; }
-        if (e.InitialPressMouseButton == MouseButton.Right || (settings.Horizontal ? p.X < 80 : p.Y < 52)) SettingsRequested?.Invoke();
+        if (e.InitialPressMouseButton == MouseButton.Right || OverSettingsHeader(p)) SettingsRequested?.Invoke();
     }
+
+    private bool OverSettingsHeader(Point pointer) =>
+        !settings.Horizontal || Designs.Get(settings.Design).IsRealSidebar()
+            ? pointer.Y < 52 : pointer.X < 80;
 
     private static readonly Cursor Hand = new(StandardCursorType.Hand);
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -153,7 +168,7 @@ public sealed class GlassView : Control
         // the header (logo, clock, gear) is the settings button: show a hand there
         var p = e.GetPosition(this);
         SKRect ar; lock (adminGate) ar = adminRect;
-        Cursor = (settings.Horizontal ? p.X < 80 : p.Y < 52) || (!ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) ? Hand : Cursor.Default;
+        Cursor = OverSettingsHeader(p) || (!ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) ? Hand : Cursor.Default;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { animating = false; frames.Stop(); base.OnDetachedFromVisualTree(e); }
@@ -165,7 +180,7 @@ public sealed class GlassView : Control
         float fade = 1;
         if (fadeSettings != null)
         {
-            double k = (clock.Elapsed.TotalSeconds - fadeAt) / FadeTime;
+            double k = (clock.Elapsed.TotalSeconds - fadeAt) / (glassworksMotion ? GlassworksFadeTime : FadeTime);
             if (k >= 1 || Resting) { fadeSettings = null; fadeReadout = null; } else fade = (float)(k * k * (3 - 2 * k));
         }
         context.Custom(new Draw(new Rect(Bounds.Size), shown, settings, heroShown, AnimClock(), DateTime.Now.ToString("HH:mm"), fadeSettings, fadeReadout, fade));

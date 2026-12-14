@@ -1,21 +1,22 @@
-**Evolution** brings 33 sensor-driven designs to **NemeSIS Mechanics**, for a total of 329 designs.
+NemeSIS Sentinel 1.7.0 adds **42 animated Glassworks sidebars**, bringing the catalogue to **371 designs**. Open **Settings → Designs → Glassworks** to see the new collection.
 
-- Glass instruments show a temperature-driven color change in the liquid itself. Flow, liquid level, and the motion of pistons and suspended balls respond to sensor values.
-- Pendulums, a Newton’s cradle, and an escapement use motion and light effects tied to the mechanism. Optical models show separate download and upload pulses.
-- The existing full-load sweep runs when you switch designs. The graphics return to live readings after the sweep.
+- See waves and bubbles in reservoirs, coolant moving through glass channels, and sensor-driven motion in turbines and fans.
+- Keep NVMe read and write rates and network download and upload rates in fixed positions in their headers.
+- See reflections in NVMe and network artwork even at idle. Directional pulses follow actual transfer activity.
+- Enjoy the full-load sweep when switching designs. The sidebar returns to live readings after the sweep.
 
-## Screenshots
+![Three Sentinel Glassworks designs with demonstration readings](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v1.7.0/docs/images/glassworks-1.7.0.jpg)
 
-Screenshots use demo sensors. The 99 °C reading is the peak of the design-change preview.
+[View all 42 Glassworks designs](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v1.7.0/docs/images/glassworks-42-designs.jpg)
 
-![NemeSIS Mechanics glass instruments and pendulums](https://github.com/nemesis122/NemeSIS-Sentinel/releases/download/v1.6.3/Evolution-Designs.png)
+## Download and run
 
-![Glass instruments at normal load and at the peak of the full-load sweep](https://github.com/nemesis122/NemeSIS-Sentinel/releases/download/v1.6.3/Evolution-Sidebar.png)
+Extract the Windows x64 ZIP and run **NemeSIS Sentinel.exe**. To upgrade, close the old version and keep your existing sentinel-settings.json beside the new executable. If your folder only contains a Glassworks preview settings file, Sentinel can read it on first launch.
 
-## Download
+## License
 
-Download `Sentinel.exe` for Windows x64. Run it from a folder where it can save the portable settings file. For a preview without live sensors, run `Sentinel.exe --demo`.
+The proprietary Glassworks additions are free for personal, noncommercial use under the bundled Glassworks Personal Use License. The existing MIT grants and third-party licenses still apply to their respective components. See [the license scope](https://github.com/nemesis122/NemeSIS-Sentinel/blob/v1.7.0/LICENSE).
 
-## Verification
+## Validation
 
-33 automated tests passed. Layout checks covered all 329 designs on five demo PC profiles, including every screen edge, full screen, and Essentials. The published Windows executable was started in demo and hardware mode.
+36 automated tests passed. Layout checks covered 371 designs on five demo PC profiles. Motion at zero throughput was verified separately in the NVMe and network sections of all 42 Glassworks designs at slow and fast animation speeds. The release candidate was started on Windows with both demo and live hardware readings.

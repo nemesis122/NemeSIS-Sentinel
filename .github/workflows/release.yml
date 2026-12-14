@@ -51,6 +51,7 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           Copy-Item publish/Sentinel.exe "$dir/NemeSIS Sentinel.exe"
           Copy-Item "release/LIES MICH.txt" $dir
+          Copy-Item LICENSE $dir
           Copy-Item -Recurse licenses "$dir/licenses"
           Compress-Archive -Path $dir -DestinationPath "out/${{ steps.v.outputs.zip }}" -CompressionLevel Optimal
 

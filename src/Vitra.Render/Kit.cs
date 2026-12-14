@@ -45,6 +45,7 @@ internal static class TextGate
 
 public sealed class Palette
 {
+    internal static readonly SKColor DefaultValue = new(0xEE, 0xF3, 0xF8), DefaultLabel = new(0x9F, 0xB0, 0xC2);
     public SKColor Value, Label, Panel, PanelEdge, Background;
     private readonly bool colourful;
     public bool Colourful => colourful;
@@ -55,8 +56,8 @@ public sealed class Palette
     {
         colourful = s.Colourful;
         warn = s.WarnColours; warnTemp = s.WarnTemp; warnLoad = s.WarnLoad;
-        Value = Parse(s.ValueColour, new SKColor(0xEE, 0xF3, 0xF8));
-        Label = Parse(s.LabelColour, new SKColor(0x9F, 0xB0, 0xC2));
+        Value = Parse(s.ValueColour, DefaultValue);
+        Label = Parse(s.LabelColour, DefaultLabel);
         Opacity = s.Opacity / 100f;
         Background = new SKColor(4, 6, 10, (byte)(255 * Opacity));
         Panel = new SKColor(255, 255, 255, 9);
@@ -137,6 +138,10 @@ public sealed class Ink
     private readonly SKCanvas canvas;
     public string Owner = "";
     public float Scale = 1;
+    /// <summary>Offsets the vertical stretch of text in reference art coordinates.</summary>
+    internal float GlyphHeightScale { get; set; } = 1;
+    internal SKMatrix? TextBoundsTransform { get; set; }
+    internal SKRect? TextBoundsClip { get; set; }
     /// <summary>Where the current drawing origin is, in picture units (for the layout check when a part is moved).</summary>
     public SKPoint Offset;
     public Ink(SKCanvas canvas) { this.canvas = canvas; }
@@ -182,7 +187,14 @@ public sealed class Ink
             w = Measure(text, tf, size);
         }
         float x0 = align switch { Align.Center => x - w / 2, Align.Right => x - w, _ => x };
-        if (TextGate.Hidden(canvas, new SKRect(x0, y - size * .78f, x0 + w, y + size * .2f))) return w;
+        float glyphHeight = GlyphHeightScale;
+        y -= size * .32f * (1 - glyphHeight);
+        var visibility = new SKRect(x0, y - size * .78f * glyphHeight, x0 + w, y + size * .2f * glyphHeight);
+        if (TextBoundsClip is SKRect clip && SKRect.Intersect(clip, visibility).IsEmpty ||
+            TextGate.Hidden(canvas, visibility)) return w;
+        using var restore = new SKAutoCanvasRestore(canvas);
+        if (glyphHeight != 1)
+            canvas.Scale(1, glyphHeight, x0, y);
         using var paint = new SKPaint { Color = color, IsAntialias = true };
         using var stroke = halo ? new SKPaint { Color = new SKColor(0, 0, 0, 140), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = size * 0.11f, StrokeJoin = SKStrokeJoin.Round } : null;
         // large values on light liquid: a soft dark shadow behind the digits, like an engraving, so a yellow number
@@ -202,8 +214,11 @@ public sealed class Ink
             cx += adv;
         }
         f.GetFontMetrics(out var m);
-        var box = new SKRect(x0, y + m.Ascent * 0.78f, x0 + w, y + m.Descent * 0.5f);
-        Boxes.Add(new TextBox(text, new SKRect(box.Left * Scale + Offset.X, box.Top * Scale + Offset.Y, box.Right * Scale + Offset.X, box.Bottom * Scale + Offset.Y), size * Scale, Owner));
+        var box = new SKRect(x0, y + m.Ascent * .78f * glyphHeight, x0 + w, y + m.Descent * .5f * glyphHeight);
+        Boxes.Add(TextBoundsTransform is SKMatrix transform
+            ? new TextBox(text, transform.MapRect(box), size * transform.ScaleX, Owner)
+            : new TextBox(text, new SKRect(box.Left * Scale + Offset.X, box.Top * Scale + Offset.Y,
+                box.Right * Scale + Offset.X, box.Bottom * Scale + Offset.Y), size * Scale, Owner));
         return w;
     }
 }

@@ -188,7 +188,13 @@ public sealed class VitraSettings
     public static VitraSettings Load(string path)
     {
         VitraSettings s;
-        try { s = File.Exists(path) ? JsonSerializer.Deserialize<VitraSettings>(File.ReadAllText(path), Json) ?? new() : new(); }
+        try
+        {
+            string source = path;
+            if (!File.Exists(source) && Path.GetFileName(path) == "sentinel-settings.json")
+                source = Path.Combine(Path.GetDirectoryName(path) ?? "", "sentinel-stacked-dies-settings.json");
+            s = File.Exists(source) ? JsonSerializer.Deserialize<VitraSettings>(File.ReadAllText(source), Json) ?? new() : new();
+        }
         catch { s = new(); }
         s.Clamp();
         return s;
