@@ -6,8 +6,17 @@ public enum Tone { Cpu, Gpu, Load, Clock, Power, Hot, Vram, Fan, Ram, Drive, Dri
 public sealed record Row(string Key, string Label, string Value, string Unit, double Fill, Tone Tone);
 public sealed record Hero(string Key, string Label, string Name, double? Temp, double Fill, Tone Tone);
 public sealed record FanRow(string Key, string Label, double Rpm, double Fill, double? Percent = null);
-public sealed record DriveRow(string Key, string Letters, string Name, double? Temp, string Read, string Write, double Fill, Tone Tone);
-public sealed record NetRow(string Name, string? Down, double DownFill, string? Up, double UpFill, string? Link, string? Today);
+public sealed record DriveRow(string Key, string Letters, string Name, double? Temp, string Read, string Write, double Fill, Tone Tone)
+{
+    public double ReadFill { get; init; }
+    public double WriteFill { get; init; }
+}
+public sealed record NetRow(string Name, string? Down, double DownFill, string? Up, double UpFill, string? Link, string? Today)
+{
+    public double? DownBytesPerSecond { get; init; }
+    public double? UpBytesPerSecond { get; init; }
+    public double? LinkBitsPerSecond { get; init; }
+}
 
 /// <summary>A switch in the sensor settings: the section it belongs to and its live value.</summary>
 public sealed record SensorSwitch(string Key, string Section, string Label, string Live);
@@ -39,12 +48,14 @@ public sealed class Readout
     public IReadOnlyList<FanRow> AllFans { get; init; } = Array.Empty<FanRow>();
     public Row? Ram { get; init; }
     public string RamTotal { get; init; } = "";
+    public double? RamAvailableGb { get; init; }
     public IReadOnlyList<DriveRow> Drives { get; init; } = Array.Empty<DriveRow>();
     public NetRow? Net { get; init; }
     public IReadOnlyList<Row> Board { get; init; } = Array.Empty<Row>();
     public IReadOnlyList<SensorSwitch> Found { get; init; } = Array.Empty<SensorSwitch>();
     public bool Limited { get; init; }
     public string Source { get; init; } = "LibreHardwareMonitor + OpenHardwareMonitor";
+    public double DesignSweepAmount { get; init; }
 
     public bool HasCpuPanel => CpuRows.Count > 0 || Cores.Count > 0;
     public bool HasGpuPanel => GpuRows.Count > 0;
@@ -210,11 +221,12 @@ public sealed class ReadoutBuilder
         }
 
         // Memory
-        Row? ram = null; string ramTotal = "";
+        Row? ram = null; string ramTotal = ""; double? ramAvailableGb = null;
         if (s.Memory is MemoryInfo m && On("ram", "Memory", "RAM", N(m.UsedGb, "0.0") + " / " + N(m.TotalGb, "0") + " GB"))
         {
             ram = new Row("ram", "RAM", N(m.UsedGb, "0.0"), "GB", Pct(m.Load), Tone.Ram);
             ramTotal = "/ " + N(m.TotalGb, "0") + " GB";
+            ramAvailableGb = m.AvailableGb;
         }
 
         // Drives in system order (C: first).
@@ -226,7 +238,11 @@ public sealed class ReadoutBuilder
             string key = "drive." + Key(string.IsNullOrWhiteSpace(d.Letters) ? d.Id : d.Letters);
             if (On(key, "Drives", letters + "  " + d.Name, N(d.Temperature) + " °C"))
                 drives.Add(new DriveRow(key, letters, d.Name, d.Temperature, RateText(d.ReadBytesPerSecond), RateText(d.WriteBytesPerSecond),
-                    Pct(d.UsedPercent), di++ % 2 == 0 ? Tone.Drive : Tone.Drive2));
+                    Pct(d.UsedPercent), di++ % 2 == 0 ? Tone.Drive : Tone.Drive2)
+                {
+                    ReadFill = Scale(key + ".read", d.ReadBytesPerSecond, 250 * 1024 * 1024),
+                    WriteFill = Scale(key + ".write", d.WriteBytesPerSecond, 180 * 1024 * 1024)
+                });
         }
 
         // Network: DL and UP each have their own bar.
@@ -238,7 +254,12 @@ public sealed class ReadoutBuilder
             string? link = n.LinkBitsPerSecond is double lb && On("net.link", "Network", "Link speed", LinkText(lb)) ? LinkText(lb) : null;
             string? today = On("net.today", "Network", "Data today", Bytes(todayDown + todayUp)) ? $"Today ↓ {Bytes(todayDown)}  ↑ {Bytes(todayUp)}" : null;
             if (dl != null || up != null || link != null || today != null)
-                net = new NetRow(n.Name, dl, Scale("net.dl", n.DownloadBytesPerSecond, 1_250_000), up, Scale("net.up", n.UploadBytesPerSecond, 250_000), link, today);
+                net = new NetRow(n.Name, dl, Scale("net.dl", n.DownloadBytesPerSecond, 1_250_000), up, Scale("net.up", n.UploadBytesPerSecond, 250_000), link, today)
+                {
+                    DownBytesPerSecond = dl is null ? null : n.DownloadBytesPerSecond,
+                    UpBytesPerSecond = up is null ? null : n.UploadBytesPerSecond,
+                    LinkBitsPerSecond = n.LinkBitsPerSecond
+                };
         }
 
         // Board temperatures (the board, chipset, VRM ... as the board names them): off until switched on.
@@ -259,7 +280,7 @@ public sealed class ReadoutBuilder
             CpuRows = cpuRows, Cores = cores, GpuRows = gpuRows,
             Gpu2Name = gpu2Rows.Count > 0 ? (set.ShowHardwareNames ? second!.Name : "") : null, Gpu2Rows = gpu2Rows,
             IgpuName = igpuRows.Count > 0 ? (set.ShowHardwareNames ? igpu!.Name : "") : null, IgpuRows = igpuRows,
-            Fans = Array.Empty<FanRow>(), AllFans = fans, Ram = ram, RamTotal = ramTotal, Drives = drives, Net = net, Board = board,
+            Fans = Array.Empty<FanRow>(), AllFans = fans, Ram = ram, RamTotal = ramTotal, RamAvailableGb = ramAvailableGb, Drives = drives, Net = net, Board = board,
             Found = found, Limited = s.Access == SensorAccess.Limited,
         };
     }
@@ -318,10 +339,10 @@ public static class ReadoutBlend
             CpuRows = R(r.CpuRows), Cores = r.Cores.Select(c => L(c, Math.Max(c, 99), k)).ToList(), GpuRows = R(r.GpuRows),
             Gpu2Name = r.Gpu2Name, Gpu2Rows = R(r.Gpu2Rows), IgpuName = r.IgpuName, IgpuRows = R(r.IgpuRows),
             Fans = r.Fans.Select(f => f with { Fill = L(f.Fill, Math.Max(f.Fill, .99), k) }).ToList(), AllFans = r.AllFans.Select(f => f with { Fill = L(f.Fill, Math.Max(f.Fill, .99), k) }).ToList(),
-            Ram = r.Ram == null ? null : r.Ram with { Fill = L(r.Ram.Fill, Math.Max(r.Ram.Fill, .99), k) }, RamTotal = r.RamTotal,
+            Ram = r.Ram == null ? null : r.Ram with { Fill = L(r.Ram.Fill, Math.Max(r.Ram.Fill, .99), k) }, RamTotal = r.RamTotal, RamAvailableGb = r.RamAvailableGb,
             Drives = r.Drives.Select(d => d with { Fill = L(d.Fill, Math.Max(d.Fill, .99), k) }).ToList(),
             Net = r.Net == null ? null : r.Net with { DownFill = L(r.Net.DownFill, Math.Max(r.Net.DownFill, .99), k), UpFill = L(r.Net.UpFill, Math.Max(r.Net.UpFill, .99), k) },
-            Board = R(r.Board), Found = r.Found, Limited = r.Limited, Source = r.Source,
+            Board = R(r.Board), Found = r.Found, Limited = r.Limited, Source = r.Source, DesignSweepAmount = k,
         };
     }
 
@@ -329,7 +350,11 @@ public static class ReadoutBlend
     {
         if (k >= 1 || ReferenceEquals(a, b)) return b;
         var fans = b.Fans.Select(f => a.Fans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = F(o.Fill, f.Fill, k) } : f).ToList();
-        var drives = b.Drives.Select(d => a.Drives.FirstOrDefault(x => x.Key == d.Key) is { } o ? d with { Temp = L(o.Temp, d.Temp, k), Fill = F(o.Fill, d.Fill, k) } : d).ToList();
+        var drives = b.Drives.Select(d => a.Drives.FirstOrDefault(x => x.Key == d.Key) is { } o ? d with
+        {
+            Temp = L(o.Temp, d.Temp, k), Fill = F(o.Fill, d.Fill, k),
+            ReadFill = F(o.ReadFill, d.ReadFill, k), WriteFill = F(o.WriteFill, d.WriteFill, k)
+        } : d).ToList();
         var cores = a.Cores.Count == b.Cores.Count ? b.Cores.Select((c, i) => L(a.Cores[i], c, k)).ToList() : b.Cores;
         var net = a.Net != null && b.Net != null ? b.Net with { DownFill = F(a.Net.DownFill, b.Net.DownFill, k), UpFill = F(a.Net.UpFill, b.Net.UpFill, k) } : b.Net;
         return new Readout
@@ -340,6 +365,7 @@ public static class ReadoutBlend
             Gpu2Name = b.Gpu2Name, Gpu2Rows = Rows(a.Gpu2Rows, b.Gpu2Rows, k), IgpuName = b.IgpuName, IgpuRows = Rows(a.IgpuRows, b.IgpuRows, k),
             Fans = fans, AllFans = b.AllFans.Select(f => a.AllFans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = F(o.Fill, f.Fill, k) } : f).ToList(), Ram = a.Ram != null && b.Ram != null ? b.Ram with { Fill = F(a.Ram.Fill, b.Ram.Fill, k) } : b.Ram, RamTotal = b.RamTotal,
             Drives = drives, Net = net, Board = Rows(a.Board, b.Board, k), Found = b.Found, Limited = b.Limited, Source = b.Source,
+            RamAvailableGb = b.RamAvailableGb, DesignSweepAmount = b.DesignSweepAmount,
         };
     }
 }

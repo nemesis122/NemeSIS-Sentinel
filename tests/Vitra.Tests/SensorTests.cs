@@ -60,7 +60,7 @@ public class SensorTests
     {
         var designs = Designs.All.Where(d => d.Hero.StartsWith("studio")).ToArray();
         Assert.Equal(29, designs.Length);
-        Assert.Equal(33, Designs.All.Count(d => d.Family == Designs.Mechanics));
+        Assert.Equal(66, Designs.All.Count(d => d.Family == Designs.Mechanics));
         Assert.Equal(68, Designs.All.Count(d => d.Family == "Real 3D"));
         Assert.All(designs, d => Assert.True(d.Is3D()));
         foreach (var design in designs)
@@ -86,6 +86,70 @@ public class SensorTests
             Assert.NotEqual(Render(.3f, true, true), Render(2f, true, true));
             Assert.NotEqual(Render(2f, true, true), Render(2f, true, false));
         }
+    }
+
+    [Fact]
+    public void Hardware_designs_react_to_motion_and_the_native_sweep()
+    {
+        var designs = Designs.All.Where(d => d.Hero.StartsWith("hardware-", StringComparison.Ordinal)).ToList();
+        Assert.Equal(33, designs.Count);
+        foreach (var design in designs)
+        {
+            Assert.Equal(Designs.Mechanics, design.Family);
+            var set = new VitraSettings { Design = design.Id };
+            var profile = Profiles.Get("amd-nvidia");
+            var readout = new ReadoutBuilder().Build(profile with
+            {
+                Cpu = profile.Cpu! with { Load = 21, Temperature = 43, PowerW = 28 },
+                Gpus = [profile.Gpus[0] with { Load = 19, Temperature = 42, PowerW = 44 }],
+                Memory = new MemoryInfo(6,32),
+                Disks = [profile.Disks[0] with { ReadBytesPerSecond = 27_000_000, WriteBytesPerSecond = 12_000_000 }],
+                Network = profile.Network! with { DownloadBytesPerSecond = 370_000, UploadBytesPerSecond = 80_000 }
+            },set);
+            string Render(float time, bool animate, bool sweep = false)
+            {
+                set.Animation = animate;
+                using var bmp = new SkiaSharp.SKBitmap(380,360);
+                using var canvas = new SkiaSharp.SKCanvas(bmp);
+                canvas.Clear(SkiaSharp.SKColors.Black);
+                new Scene(canvas,readout,set,time,null) { HeroReadout = sweep ? ReadoutBlend.Sweep(readout,1) : null }
+                    .Draw(380,1080,"21:47");
+                canvas.Flush();
+                return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bmp.GetPixelSpan().Slice(380*4*94,380*4*219)));
+            }
+            Assert.Equal(Render(.23f,false), Render(.73f,false));
+            Assert.True(Render(.23f,true) != Render(.73f,true),$"{design.Id}: motion did not change the art");
+            Assert.True(Render(.73f,true) != Render(.73f,true,sweep:true),$"{design.Id}: sweep did not change the art");
+            if (design.Hero.StartsWith("hardware-glass-", StringComparison.Ordinal) ||
+                design.Hero is "hardware-bell-pendulum" or "hardware-double-pendulum" or
+                    "hardware-magnetic-pendulum" or "hardware-newton-cradle" or "hardware-pendulum-escape")
+            {
+                float[] samples = [.38f,.49f,.73f];
+                var withEffects = samples.Select(t => Render(t,true,sweep:true)).ToArray();
+                set.FxOrbits = set.SmartPulse = set.SmartBubbles = false;
+                var withoutEffects = samples.Select(t => Render(t,true,sweep:true));
+                Assert.False(withEffects.SequenceEqual(withoutEffects),$"{design.Id}: the effect controls did not change the art");
+                Assert.NotEqual(Render(.23f,true),Render(.73f,true));
+            }
+        }
+    }
+
+    [Fact]
+    public void Hardware_text_strips_move_values_to_the_top_at_sidebar_width()
+    {
+        var settings = new VitraSettings { Design = "3d-hardware-rack", Animation = false };
+        var readout = Build(settings);
+        string value = $"{readout.Cpu!.Temp:0}°C";
+        float Y(bool strips)
+        {
+            settings.TextStrips = strips;
+            using var surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(380,1080));
+            var scene = new Scene(surface.Canvas,readout,settings,1.3f,null);
+            scene.Draw(380,1080,"21:47");
+            return scene.Texts.First(x=>x.Owner=="hero" && x.Text==value).Box.MidY;
+        }
+        Assert.True(Y(true) < 100);
+        Assert.True(Y(false) > 245);
     }
     [Fact]
     public void Workshop_instruments_react_to_the_same_full_scale_readout_as_the_other_designs()
@@ -248,11 +312,11 @@ public class SensorTests
     }
 
     [Fact]
-    public void All_296_designs_exist_with_unique_ids()
+    public void All_329_designs_exist_with_unique_ids()
     {
-        Assert.Equal(296, Designs.All.Count);
-        Assert.Equal(296, Designs.All.Select(d => d.Id).Distinct().Count());
-        Assert.Equal(101, Designs.All.Count(d => d.Is3D()));
+        Assert.Equal(329, Designs.All.Count);
+        Assert.Equal(329, Designs.All.Select(d => d.Id).Distinct().Count());
+        Assert.Equal(134, Designs.All.Count(d => d.Is3D()));
         Assert.Equal(15, Designs.All.Count(d => d.IsLumen()));
         Assert.All(Designs.All.Where(d => d.IsLumen()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(11, Designs.All.Count(d => d.IsOriginal()));
@@ -261,7 +325,7 @@ public class SensorTests
         Assert.Equal(12, Designs.All.Count(d => d.Family == "Glass tech"));
         Assert.All(Designs.All.Where(d => d.IsGlassTech()), d => Assert.True(Vitra.Render.LumenArt.Has(d.Hero), d.Id));
         Assert.Equal(40, Designs.All.Count(d => d.IsAllValues()));
-        Assert.Equal(294, Designs.All.Select(d => d.Name).Distinct().Count());
+        Assert.Equal(327, Designs.All.Select(d => d.Name).Distinct().Count());
         Assert.Equal(81, Designs.All.Count(d => d.IsLuxury())); // Bubble Column and Spirit Level exist as glass and as real 3D
     }
 
