@@ -12,6 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Licenses/NemeSIS-MIT.txt" />
+    <EmbeddedResource Include="..\..\licenses\*.txt" LogicalName="Licenses/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />

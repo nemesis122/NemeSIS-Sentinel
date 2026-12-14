@@ -28,13 +28,17 @@ public sealed class Scene
     /// <summary>Luxury 3D designs bring bars of steel, gold or carbon for the lower part (unless another lower part is chosen).</summary>
     private bool LuxBars => design.IsLuxury() && !Lux.IsLiquid(design.Hero) && set.LowerPart is not ("glass" or "rgb" or "3d" or "standard");
     private void LuxBar(float x, float y, float w, float h, float fill, SKColor col) => Lux.Bar(C, Lux.BarStyle(design.Hero), new SKRect(x, y, x + w, y + h), fill, col);
+    private bool HardwareOn => HardwareHero.Has(design.Hero);
     private bool Hero3DOn => design.Is3D() && Baked.Has(design.Hero);
+    private bool HasHero => r.Cpu != null || r.Gpu != null || HardwareOn;
     private bool LumenOn => (design.IsLumen() || design.IsOriginal() || design.IsGlassTech()) && LumenArt.Has(design.Hero);
     /// <summary>A hero that draws its own large picture (real 3D or a Lumen classic).</summary>
     private bool BigHero => Hero3DOn || LumenOn;
     private float LumenPref(float iw) => Math.Clamp(iw * LumenArt.Height(design.Hero) / LumenArt.Width, 240, 440);
     /// <summary>Draws the real-3D or Lumen hero; false for the classic shapes.</summary>
-    private bool DrawBigHero(SKRect b, float minText) => LumenOn
+    private bool DrawBigHero(SKRect b, float minText) => HardwareOn
+        ? HardwareHero.Draw(C, ink, pal, set, r, HeroReadout ?? r, design.Hero, b, g.Animate ? g.T : 0, minText, PaintHeroStrip)
+        : LumenOn
         ? new LumenHero(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText)
         : Hero3DOn && new Hero3D(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
     private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f) { Clear = pal.Opacity < .995f };
@@ -87,7 +91,7 @@ public sealed class Scene
     {
         var list = new List<Block> { new("header", Header, Header, 0) };
         if (ButtonOn && !adminInHeader) list.Add(new("admin", 30, 46, 0));
-        if (r.Cpu != null || r.Gpu != null) list.Add(LumenOn ? new("hero", compact ? 170 : 220, LumenPref(iw), 1) : Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
+        if (HasHero) list.Add(LumenOn ? new("hero", compact ? 170 : 220, LumenPref(iw), 1) : Hero3DOn ? new("hero", compact ? 170 : 240, 300, 1) : new("hero", compact ? 150 : 190, 262, 1));
         else if (r.Limited) list.Add(new("notice", 90, 120, 1));
         if (EssentialsOn) { list.AddRange(EssentialBlocks()); return list; }
         if (r.HasCpuPanel) list.Add(new("cpu", CpuPanelH(), CpuPanelH(), 0));
@@ -213,7 +217,7 @@ public sealed class Scene
         float ColH(List<Block> l, bool min) => l.Sum(b => min ? b.Min : b.Pref) + Gap * Math.Max(0, l.Count - 1);
         float cw = (W - Pad * 2 - Gap) / 2;
         var (left, right) = WideColumns(cw);
-        bool hasHero = r.Cpu != null || r.Gpu != null;
+        bool hasHero = HasHero;
         float heroMin = hasHero ? (BigHero ? 240 : 190) : r.Limited ? 90 : 0;
         adminInHeader = ButtonOn;   // the notice is a button in the header, the design keeps its place
         float adminH = 0;
@@ -281,8 +285,8 @@ public sealed class Scene
         adminInHeader = ButtonOn;
         DrawBlock("header", new SKRect(Pad, Pad, W - Pad, Pad + Header), clock, vertical: true);
         float top = Pad + Header + Gap * 2, bottom = H - Pad, avail = bottom - top;
-        bool left = set.FullscreenLayout == "left", hasHero = r.Cpu != null || r.Gpu != null;
-        var bk = Hero3DOn ? Baked.Hero(design.Hero) : null;
+        bool left = set.FullscreenLayout == "left", hasHero = HasHero;
+        var bk = Hero3DOn && !HardwareOn ? Baked.Hero(design.Hero) : null;
         // hero box
         float textH = bk != null ? 96 : 0;
         float heroW = !hasHero ? 0
@@ -393,7 +397,7 @@ public sealed class Scene
     {
         // Each block gets a natural width; the blocks are spread over 1–3 rows and stretched to the full width.
         var items = new List<(string Kind, float Width, float Grow)> { ("logo", 70, 0) };
-        bool h3 = BigHero && (r.Cpu != null || r.Gpu != null);
+        bool h3 = BigHero && HasHero;
         if (h3) items.Add(("hero3d", LumenOn ? (design.IsAllValues() ? 430 : Math.Clamp(180 * LumenArt.Width / LumenArt.Height(design.Hero), 200, 300)) : 250, 0));
         if (r.Cpu != null || r.HasCpuPanel) items.Add(("cpubar", h3 ? 344 : 470, 1));
         if (r.Gpu != null || r.HasGpuPanel) items.Add(("gpubar", h3 ? 344 : 470, 1));
@@ -591,7 +595,7 @@ public sealed class Scene
 
     // ---------------------------------------------------------------- text strips
     /// <summary>Real 3D, Luxury 3D and Mechanics with their texts above and below the model.</summary>
-    private bool StripsOn => set.TextStrips && !set.Horizontal && (design.Is3D() || design.IsLuxury()) && (LumenOn || Hero3DOn);
+    private bool StripsOn => set.TextStrips && !set.Horizontal && !HardwareOn && (design.Is3D() || design.IsLuxury()) && (LumenOn || Hero3DOn);
     private readonly record struct StripFit(bool Ok, SKRect Box, SKRect Art, bool TempInside, bool LoadBelow, bool TwoSides = false);
     private static readonly Dictionary<string, StripFit> stripFits = new();
     private const float StripTop = 30, StripBottom = 24;
@@ -706,47 +710,9 @@ public sealed class Scene
         // the strips
         var heroes = new[] { r.Cpu, r.Gpu }.Where(h => h != null).Select(h => h!).ToArray();
         var hr = HeroReadout ?? r;
-        {
-            // glass strips: the metal of the group as a thin light edge, gold for Luxury 3D, brass for Mechanics, chrome for Real 3D
-            SKColor edge = design.IsLuxury() ? new SKColor(0xE8, 0xB4, 0x4A) : design.Family == Designs.Mechanics ? new SKColor(0xD0, 0x9A, 0x58) : new SKColor(0xC8, 0xD2, 0xDE);
-            // just before the overheat alarm the top strip pulses red (only while the alarm is switched on)
-            bool hot = set.Alarm && new[] { r.Cpu, r.Gpu }.Any(h => h?.Temp >= set.AlarmTemp - 3);
-            foreach (var rr in new[] { new SKRect(b.Left + 8, b.Top + 5, b.Right - 8, b.Top + StripTop - 3), set.ShowHardwareNames ? new SKRect(b.Left + 8, b.Bottom - StripBottom + 1, b.Right - 8, b.Bottom - 4) : SKRect.Empty })
-            {
-                if (rr.IsEmpty) continue;
-                using var body = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, rr.Top), new SKPoint(0, rr.Bottom),
-                    new[] { edge.WithAlpha(34), new SKColor(255, 255, 255, 10), new SKColor(0, 0, 0, 40) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp) };
-                C.DrawRoundRect(rr, 8, 8, body);
-                using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Shader = SKShader.CreateLinearGradient(new SKPoint(rr.Left, 0), new SKPoint(rr.Right, 0),
-                    new[] { edge.WithAlpha(0), edge.WithAlpha(170), edge.WithAlpha(60), edge.WithAlpha(170), edge.WithAlpha(0) }, null, SKShaderTileMode.Clamp) };
-                C.DrawRoundRect(rr, 8, 8, rim);
-                {   // a slow gleam runs along the metal edge every few seconds, like light on polished metal
-                    float cyc = 5.5f, run = 1.6f, tt = (g.T + (rr.Top < b.MidY ? 0 : .45f)) % cyc;
-                    if (tt < run)
-                    {
-                        float u = tt / run; u = u * u * (3 - 2 * u);
-                        float gx = rr.Left - 60 + u * (rr.Width + 120), fade = MathF.Sin(MathF.PI * tt / run);
-                        var shine = SKColors.White.WithAlpha((byte)(235 * fade)); var warm = edge.WithAlpha((byte)(200 * fade));
-                        using var gleam = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 55, 0), new SKPoint(gx + 55, 0),
-                            new[] { warm.WithAlpha(0), warm, shine, warm, warm.WithAlpha(0) }, new[] { 0f, .35f, .5f, .65f, 1f }, SKShaderTileMode.Clamp) };
-                        C.DrawRoundRect(rr, 8, 8, gleam);
-                        using var sheen = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 40, rr.Top), new SKPoint(gx + 40, rr.Bottom),
-                            new[] { SKColors.White.WithAlpha(0), SKColors.White.WithAlpha((byte)(22 * fade)), SKColors.White.WithAlpha(0) }, null, SKShaderTileMode.Clamp) };
-                        C.DrawRoundRect(rr, 8, 8, sheen);
-                    }
-                }
-                if (hot && rr.Top < b.MidY)
-                {
-                    float pulse = .55f + .45f * MathF.Sin(g.T * 4);
-                    using var glow = new SKPaint { IsAntialias = true, Color = new SKColor(255, 50, 30, (byte)(150 * pulse)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 7) };
-                    C.DrawRoundRect(rr, 8, 8, glow);
-                    using var fillHot = new SKPaint { IsAntialias = true, Color = new SKColor(255, 40, 20, (byte)(60 * pulse)) };
-                    C.DrawRoundRect(rr, 8, 8, fillHot);
-                    using var rimHot = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = new SKColor(255, 90, 60, (byte)(220 * pulse)) };
-                    C.DrawRoundRect(rr, 8, 8, rimHot);
-                }
-            }
-        }
+        PaintHeroStrip(new SKRect(b.Left + 8, b.Top + 5, b.Right - 8, b.Top + StripTop - 3), true);
+        if (set.ShowHardwareNames)
+            PaintHeroStrip(new SKRect(b.Left + 8, b.Bottom - StripBottom + 1, b.Right - 8, b.Bottom - 4), false);
         // A design with a CPU half and a GPU half keeps CPU left and GPU right, also when one temperature is
         // missing; the missing one shows "—" instead of the other label sliding over to its side.
         var cols = fit.TwoSides
@@ -777,6 +743,45 @@ public sealed class Scene
                 ink.Text(ShortName(nm), x + cw / 2, b.Bottom - 8.5f, Fonts.LabelSemi, 12.5f, NameColour(pal.Label), Align.Center, maxWidth: cw - 20);
         }
         return true;
+    }
+
+    private void PaintHeroStrip(SKRect rr, bool topStrip)
+    {
+        if (rr.IsEmpty) return;
+        // Group-specific edge tint shared by wide hardware and legacy designs.
+        SKColor edge = design.IsLuxury() ? new SKColor(0xE8, 0xB4, 0x4A) : design.Family == Designs.Mechanics ? new SKColor(0xD0, 0x9A, 0x58) : new SKColor(0xC8, 0xD2, 0xDE);
+        bool hot = set.Alarm && ((r.Cpu?.Temp >= set.AlarmTemp - 3) || (r.Gpu?.Temp >= set.AlarmTemp - 3));
+        using var body = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(0, rr.Top), new SKPoint(0, rr.Bottom),
+            new[] { edge.WithAlpha(34), new SKColor(255, 255, 255, 10), new SKColor(0, 0, 0, 40) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp) };
+        C.DrawRoundRect(rr, 8, 8, body);
+        using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, Shader = SKShader.CreateLinearGradient(new SKPoint(rr.Left, 0), new SKPoint(rr.Right, 0),
+            new[] { edge.WithAlpha(0), edge.WithAlpha(170), edge.WithAlpha(60), edge.WithAlpha(170), edge.WithAlpha(0) }, null, SKShaderTileMode.Clamp) };
+        C.DrawRoundRect(rr, 8, 8, rim);
+        {   // a slow gleam runs along the metal edge every few seconds, like light on polished metal
+            float cyc = 5.5f, run = 1.6f, tt = (g.T + (topStrip ? 0 : .45f)) % cyc;
+            if (tt < run)
+            {
+                float u = tt / run; u = u * u * (3 - 2 * u);
+                float gx = rr.Left - 60 + u * (rr.Width + 120), fade = MathF.Sin(MathF.PI * tt / run);
+                var shine = SKColors.White.WithAlpha((byte)(235 * fade)); var warm = edge.WithAlpha((byte)(200 * fade));
+                using var gleam = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.6f, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 55, 0), new SKPoint(gx + 55, 0),
+                    new[] { warm.WithAlpha(0), warm, shine, warm, warm.WithAlpha(0) }, new[] { 0f, .35f, .5f, .65f, 1f }, SKShaderTileMode.Clamp) };
+                C.DrawRoundRect(rr, 8, 8, gleam);
+                using var sheen = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new SKPoint(gx - 40, rr.Top), new SKPoint(gx + 40, rr.Bottom),
+                    new[] { SKColors.White.WithAlpha(0), SKColors.White.WithAlpha((byte)(22 * fade)), SKColors.White.WithAlpha(0) }, null, SKShaderTileMode.Clamp) };
+                C.DrawRoundRect(rr, 8, 8, sheen);
+            }
+        }
+        if (hot && topStrip)
+        {
+            float pulse = .55f + .45f * MathF.Sin(g.T * 4);
+            using var glow = new SKPaint { IsAntialias = true, Color = new SKColor(255, 50, 30, (byte)(150 * pulse)), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 7) };
+            C.DrawRoundRect(rr, 8, 8, glow);
+            using var fillHot = new SKPaint { IsAntialias = true, Color = new SKColor(255, 40, 20, (byte)(60 * pulse)) };
+            C.DrawRoundRect(rr, 8, 8, fillHot);
+            using var rimHot = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, Color = new SKColor(255, 90, 60, (byte)(220 * pulse)) };
+            C.DrawRoundRect(rr, 8, 8, rimHot);
+        }
     }
 
     private void NoticeBlock(SKRect b)

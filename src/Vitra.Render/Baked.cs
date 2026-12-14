@@ -81,7 +81,7 @@ public static class Baked
 
     /// <summary>True when the baked hero has a temperature liquid (not needles, crystals, vials or coils).</summary>
     public static bool HasLiquid(string hero) => Studio.HasWater(hero) || Hero(hero) is { } set && set.M.slots.Any(x => (x.key is "cpu.temp" or "gpu.temp") && !x.nobub && x.sweep == 0);
-    public static bool Has(string hero) => Studio.IsStudio(hero) || VariantHero.Has(hero) || names.ContainsKey("baked/" + hero + "/manifest.json");
+    public static bool Has(string hero) => Studio.IsStudio(hero) || VariantHero.Has(hero) || HardwareHero.Has(hero) || names.ContainsKey("baked/" + hero + "/manifest.json");
     public static bool HasParts => Parts() is { } p && p.Img.Count == 8;
 
     internal static (BakedManifest M, Dictionary<string, SKImage> Img)? Hero(string hero)

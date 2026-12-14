@@ -59,7 +59,8 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Click(mechanics);
         Shot(settings, "settings-mechanics");
         var cards = settings.GetVisualDescendants().OfType<Button>().Where(b => Equals(ToolTip.GetTip(b), Designs.Mechanics)).ToList();
-        if (cards.Count != 33) throw new InvalidOperationException($"Mechanics cards: {cards.Count}");
+        int expectedCards = Designs.All.Count(d => d.Family == Designs.Mechanics);
+        if (cards.Count != expectedCards) throw new InvalidOperationException($"Mechanics cards: {cards.Count}, expected {expectedCards}");
         Console.WriteLine($"NemeSIS Mechanics: {cards.Count} cards");
         var mechanicsScroll = settings.GetVisualDescendants().OfType<ScrollViewer>()
             .OrderByDescending(x => x.Extent.Height).FirstOrDefault();
@@ -165,11 +166,12 @@ foreach (int cols in new[] { 1, 2 })
     controller.LastReadout.Alarm = null;
     Console.WriteLine($"phone state: {st0} -> {st1}");
     phone.Apply(false, 18765);
-    // A two-second HTTP timeout can race the Windows connection-refused response.
-    bool closed = !phone.Running && !System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties()
-        .GetActiveTcpListeners().Any(endpoint => endpoint.Port == 18765);
-    if (!closed) throw new InvalidOperationException("Phone listener still open after shutdown");
-    Console.WriteLine($"phone: off again -> closed {closed}");
+    // Rebind the exact endpoint to verify closure without enumerating system-wide listeners.
+    if (phone.Running) throw new InvalidOperationException("Phone listener still open after shutdown");
+    var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Any,18765) { ExclusiveAddressUse = true };
+    try { probe.Start(1); }
+    finally { probe.Stop(); }
+    Console.WriteLine("phone: off again -> closed True");
 }
 Console.WriteLine("ok");
 
