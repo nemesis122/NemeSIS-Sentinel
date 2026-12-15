@@ -74,7 +74,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         else
         {
             float available = region.Height - gap * 4;
-            float[] fractions = CoolantBank ? CoolantFractions(region.Width, available)
+            float[] fractions = mounted ? [.284f,.157f,.232f,.119f,.208f]
+                : CoolantBank ? [.260f,.144f,.204f,.177f,.215f]
                 : rack ? [.205f,.190f,.172f,.221f,.212f] : [.215f,.171f,.189f,.211f,.214f];
             panels = new SKRect[5];
             float top = region.Top;

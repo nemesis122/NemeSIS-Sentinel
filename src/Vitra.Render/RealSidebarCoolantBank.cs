@@ -98,12 +98,22 @@ internal sealed partial class RealSidebar
         bool rail = mount && !settings.Horizontal;
         var region = well;
         if (rail) region.Inflate(3, 0);
-        float scale = Math.Min(region.Width / image.Width, region.Height / image.Height);
-        // Vertical panels keep room below the plate for its reflection on the black floor.
-        bool reflect = !rail && part != "core" && !settings.Horizontal;
-        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .42f : reflect ? .22f : .5f);
-        var target = SKRect.Create(region.MidX - image.Width * scale / 2, top,
+        // Two network plates carry a wide black margin around a narrow object: there the object,
+        // not the whole picture, is fitted to the panel width (measured spans, nothing guessed).
+        var (from, to) = (design.Id, part) switch
+        {
+            ("glassworks-coolant-twin-columns", "network") => (.149f, .848f),
+            ("glassworks-coolant-pressure-station", "network") => (.127f, .871f),
+            _ => (0f, 1f)
+        };
+        bool zoom = to - from < 1;
+        float span = zoom ? Math.Min(1, to - from + .04f) : 1;
+        float scale = Math.Min(region.Width / (image.Width * span), region.Height / image.Height);
+        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .42f : .5f);
+        float centre = zoom ? (from + to) / 2 : .5f;
+        var target = SKRect.Create(region.MidX - image.Width * scale * centre, top,
             image.Width * scale, image.Height * scale);
+        if (zoom) { canvas.Save(); canvas.ClipRect(well); }
         if (rail) DrawBankMount(region, target);
         // The photos carry their own dark studio backdrop. Crush it to black and soften the
         // outer edge so the hardware sits on the black panel instead of in a pasted-in picture.
@@ -113,9 +123,10 @@ internal sealed partial class RealSidebar
         {
             canvas.SaveLayer(target, null);
             canvas.DrawImage(image, target, paint);
-            if (!mount) FeatherEdges(target, Math.Min(target.Width, target.Height) * .07f);
+            if (!mount) FeatherEdges(zoom ? SKRect.Intersect(target, well) : target,
+                Math.Min(target.Width, target.Height) * (zoom ? .03f : .07f));
         }
-        if (reflect) BankReflectionOf(image, target, well);
+        if (zoom) canvas.Restore();
         return new Artwork(image, target);
     }
 
