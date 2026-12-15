@@ -26,6 +26,12 @@ internal sealed partial class RealSidebar
     {
         var art = PaintBankPlate(gpu ? "gpu" : "cpu", well);
         float heat = HeatLevel(temperature);
+        try { DrawBankProcessorTanks(art, gpu, load, heat); }
+        finally { BankMist(art.Region, well, BankHeat(heat), load); }
+    }
+
+    private void DrawBankProcessorTanks(Artwork art, bool gpu, float load, float heat)
+    {
         if (gpu)
         {
             var tanks = BankParts.Gpu;
@@ -85,16 +91,17 @@ internal sealed partial class RealSidebar
 
     private Artwork PaintBankPlate(string part, SKRect well)
     {
-        string folder = design.Id["glassworks-".Length..];
         bool mount = design.IsCoolantHardware() && part != "core";
-        var image = Images.GetOrAdd($"real/{folder}/{part}.png", mount ? LoadMountedBankPlate : LoadArtwork);
+        var image = BankPlateImage(part);
         // The mounting rail reads as a plinth in the tall side panels; in the flat top/bottom
         // tiles it would fill half the tile with grey, so there the plate simply sits centred.
         bool rail = mount && !settings.Horizontal;
         var region = well;
         if (rail) region.Inflate(3, 0);
         float scale = Math.Min(region.Width / image.Width, region.Height / image.Height);
-        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .42f : .5f);
+        // Vertical panels keep room below the plate for its reflection on the black floor.
+        bool reflect = !rail && part != "core" && !settings.Horizontal;
+        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .42f : reflect ? .22f : .5f);
         var target = SKRect.Create(region.MidX - image.Width * scale / 2, top,
             image.Width * scale, image.Height * scale);
         if (rail) DrawBankMount(region, target);
@@ -108,6 +115,7 @@ internal sealed partial class RealSidebar
             canvas.DrawImage(image, target, paint);
             if (!mount) FeatherEdges(target, Math.Min(target.Width, target.Height) * .07f);
         }
+        if (reflect) BankReflectionOf(image, target, well);
         return new Artwork(image, target);
     }
 

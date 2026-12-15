@@ -524,8 +524,10 @@ public sealed class Scene
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
         bool glassworksTitle = design.Family == Designs.GlassworksCoolant;
         string title = glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
+        // Keep a clear gap to the clock: the longer Glassworks title shrinks on narrow sidebars.
         float titleWidth = glassworksTitle
-            ? Math.Max(1, b.Width - (!adminInHeader && r.Alarm == null ? 110 : 136))
+            ? Math.Max(1, b.Width - 40 - (!adminInHeader && r.Alarm == null
+                ? 26 + Ink.Measure(clock, Fonts.NumberMedium, 15) + 14 : 96))
             : b.Width - 128;
         float titleSize = glassworksTitle ? Math.Min(17, 17 * titleWidth / Ink.Measure(title, Fonts.NumberBold, 17)) : 17;
         ink.Text(title, b.Left + 40, b.Top + 25, Fonts.NumberBold, titleSize, Palette.Gold, maxWidth: titleWidth);

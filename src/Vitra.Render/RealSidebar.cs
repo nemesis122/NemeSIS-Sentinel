@@ -74,8 +74,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         else
         {
             float available = region.Height - gap * 4;
-            float[] fractions = mounted ? [.284f,.157f,.232f,.119f,.208f]
-                : CoolantBank ? [.260f,.144f,.204f,.177f,.215f]
+            float[] fractions = CoolantBank ? CoolantFractions(region.Width, available)
                 : rack ? [.205f,.190f,.172f,.221f,.212f] : [.215f,.171f,.189f,.211f,.214f];
             panels = new SKRect[5];
             float top = region.Top;
@@ -268,17 +267,22 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
     {
         ink.Owner = "NVMe";
         var drive = live.Drives.FirstOrDefault();
-        float temperatureWidth = Ink.Measure("100 °C", Fonts.LabelSemi, size) + 5;
+        // A narrow row (small text) packs its fixed fields a little tighter so both rates keep their units.
+        bool tight = size < 13;
+        float temperatureWidth = Ink.Measure(tight ? "99 °C" : "100 °C", Fonts.LabelSemi, size) + (tight ? 3 : 5);
         float temperatureLeft = right - temperatureWidth;
         float fieldWidth = (temperatureLeft - left) / 2;
-        float labelWidth = Math.Max(Ink.Measure("R", Fonts.LabelSemi, size), Ink.Measure("W", Fonts.LabelSemi, size)) + 4;
-        float textWidth = fieldWidth - labelWidth - 4;
+        float labelWidth = Math.Max(Ink.Measure("R", Fonts.LabelSemi, size), Ink.Measure("W", Fonts.LabelSemi, size)) + (tight ? 3 : 4);
+        float textWidth = fieldWidth - labelWidth - (tight ? 2 : 4);
         if (temperatureLeft < left) return;
         ink.Text(Temperature(drive?.Temp), temperatureLeft, baseline, Fonts.LabelSemi, size, DriveTemperatureColour(drive?.Temp));
         if (textWidth < 18) return;
 
         // Fit the field against the same value each frame so the text never changes size with its units.
-        float rateSize = Math.Max(11, Fit("9999MB/s", size, textWidth, Fonts.LabelSemi));
+        // Narrow sidebars may go a little smaller (never under the readable minimum) rather than cut a rate.
+        float floor = ink.TextBoundsTransform is { } scaled ? Math.Max(11, 10.2f / Math.Max(.01f, scaled.ScaleX))
+            : 11;
+        float rateSize = Math.Max(Math.Min(floor, size), Fit("999.9MB/s", size, textWidth, Fonts.LabelSemi));
         Transfer("R", drive?.Read ?? "—", left, Teal);
         Transfer("W", drive?.Write ?? "—", left + fieldWidth, Brass);
 
@@ -495,6 +499,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         const float size = 11;
         float width = right - left;
         if (string.IsNullOrWhiteSpace(name) || width < 52) return;
+        // On a narrow sidebar the scaled artwork would print the name below the readable minimum: leave it out.
+        if (ink.TextBoundsTransform is { } scale && size * scale.ScaleX < 10) return;
         if (Ink.Measure(name, Fonts.LabelSemi, size) > width)
         {
             if (name.StartsWith("AMD ", StringComparison.OrdinalIgnoreCase)) name = name[4..];
