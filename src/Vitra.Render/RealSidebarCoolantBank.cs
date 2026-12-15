@@ -111,7 +111,14 @@ internal sealed partial class RealSidebar
         bool zoom = to - from < 1;
         float span = zoom ? Math.Min(1, to - from + .04f) : 1;
         float scale = Math.Min(region.Width / (image.Width * span), region.Height / image.Height);
-        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .42f : .5f);
+        // Mounted plates (11-13) are wide: fitted to the width they left the lower half of a tall panel empty.
+        // In the side bar they fill the height instead, up to 1.35x the width, with the sides cut softly.
+        if (rail)
+        {
+            scale = Math.Max(scale, Math.Min(region.Height * .9f / image.Height, region.Width * 1.35f / image.Width));
+            if (image.Width * scale > region.Width) zoom = true;
+        }
+        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .30f : .5f);
         float centre = zoom ? (from + to) / 2 : .5f;
         var target = SKRect.Create(region.MidX - image.Width * scale * centre, top,
             image.Width * scale, image.Height * scale);

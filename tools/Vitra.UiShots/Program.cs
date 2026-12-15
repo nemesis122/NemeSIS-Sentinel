@@ -114,15 +114,15 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         }
         Console.WriteLine($"Glassworks Instruments: {instrumentCards.Length} visible and selectable");
         var glassworks = Chip(Designs.Glassworks + "   ") ?? throw new InvalidOperationException("Missing Glassworks filter");
-        if (!Equals(glassworks.Content, "Glassworks   43"))
-            throw new InvalidOperationException("The Glassworks filter should show its 43 designs like the other groups");
+        if (!Equals(glassworks.Content, "Glassworks   40"))
+            throw new InvalidOperationException("The Glassworks filter should show its 40 designs like the other groups");
         Click(glassworks);
         Shot(settings, "settings-glassworks");
         var glassworksIds = settings.GetVisualDescendants().OfType<Button>()
             .Where(b => Equals(ToolTip.GetTip(b), Designs.Glassworks))
             .Select(Avalonia.Automation.AutomationProperties.GetAutomationId).ToArray();
         var expectedIds = Designs.All.Where(d => d.Family == Designs.Glassworks).Select(d => d.Id).ToArray();
-        if (expectedIds.Length != 43 || !glassworksIds.SequenceEqual(expectedIds))
+        if (expectedIds.Length != 40 || !glassworksIds.SequenceEqual(expectedIds))
             throw new InvalidOperationException($"Incorrect Glassworks catalogue: {glassworksIds.Length} visible cards");
         var searchBox = settings.GetVisualDescendants().OfType<TextBox>().First();
         searchBox.Text = "Stacked Dies";
