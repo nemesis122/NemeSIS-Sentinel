@@ -112,6 +112,7 @@ internal sealed partial class RealSidebar
             HeatOverlay(image, source, B(0, 0, 380, 760));
             coverArt = image;
             coverSource = source;
+            coveredLabels.Clear();
 
             if (layout != null) RestyleReference(layout);
             else RestyleWorkshop(workshop!);
@@ -265,8 +266,12 @@ internal sealed partial class RealSidebar
     private static float Fit(string text, float size, float width, SKTypeface? typeface = null) =>
         Math.Min(size, size * Math.Max(width - .5f, 1) / Math.Max(1, Ink.Measure(text, typeface ?? Fonts.NumberMedium, size)));
 
+    // Plates that hide the lettering baked into the photograph; the living effects keep off them.
+    private readonly List<SKRect> coveredLabels = [];
+
     private void Cover(SKRect box)
     {
+        coveredLabels.Add(box);
         using var paint = new SKPaint { Color = new SKColor(12, 12, 12) };
         canvas.DrawRect(box, paint);
         RestoreCoveredLines(box);

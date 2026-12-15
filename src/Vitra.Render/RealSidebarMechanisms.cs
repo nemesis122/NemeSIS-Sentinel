@@ -51,7 +51,8 @@ internal sealed partial class RealSidebar
     private void TurnRotor(SKImage image, SKRect source, float x, float y, float radius, float load, string key, bool reverse = false)
     {
         var rotor = B(x - radius, y - radius, x + radius, y + radius);
-        float turn = Phase.Of($"reference:{Variant}:rotor:{key}", time, (EnhancedLegacy ? .37f : .23f) + load * 1.77f) * 360;
+        float idleSpeed = EnhancedLegacy && !HardwareConcept ? .37f : .23f;
+        float turn = Phase.Of($"reference:{Variant}:rotor:{key}", time, idleSpeed + load * 1.77f) * 360;
         using var clip = new SKPath();
         clip.AddCircle(x, y, radius - .4f);
         using var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };

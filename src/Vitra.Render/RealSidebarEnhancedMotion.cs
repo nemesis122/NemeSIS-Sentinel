@@ -5,23 +5,8 @@ namespace Vitra.Render;
 
 internal sealed partial class RealSidebar
 {
-    private bool EnhancedCoolant => design.Family == Designs.GlassworksCoolant;
-    private static readonly HashSet<string> EnhancedLegacyIds = new(StringComparer.Ordinal)
-    {
-        "glassworks-bellows-foundry",
-        "glassworks-chiplet-array",
-        "glassworks-cold-plate-cutaway",
-        "glassworks-copper-grid",
-        "glassworks-crossflow-reactor",
-        "glassworks-etched-labyrinth",
-        "glassworks-gyroscope-loop",
-        "glassworks-heatpipe-bridge",
-        "glassworks-open-pcb",
-        "glassworks-thermal-plate",
-        "glassworks-twin-vapor-pipes",
-        "glassworks-vram-halo",
-    };
-    private bool EnhancedLegacy => design.Family == Designs.Glassworks && EnhancedLegacyIds.Contains(design.Id);
+    private bool EnhancedCoolant => design.Family == Designs.GlassworksCoolant || design.Id == Designs.CoolantBank;
+    private bool EnhancedLegacy => design.Family == Designs.Glassworks;
 
     private void RefractCoolant(Artwork art, SKRect glass, float level, float wavePhase, float amplitude)
     {

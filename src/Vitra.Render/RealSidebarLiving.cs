@@ -202,6 +202,10 @@ internal sealed partial class RealSidebar
             (.64f, .80f, "drive", ToFull(Math.Max(drive?.ReadFill ?? 0, drive?.WriteFill ?? 0)), DriveHeat()),
             (.80f, 1, "network", NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0), 0)
         ];
+        // The photograph still holds its own lettering under the label plates: tint and glow must not reveal it.
+        using var labels = new SKAutoCanvasRestore(canvas);
+        foreach (var plate in coveredLabels)
+            canvas.ClipRect(plate, SKClipOperation.Difference);
         foreach (var band in bands)
         {
             using var restore = new SKAutoCanvasRestore(canvas);
@@ -343,7 +347,11 @@ internal sealed partial class RealSidebar
         // warm haze over the top
         using var haze = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, band.Top), new SKPoint(0, band.Bottom),
             [new SKColor(255, 120, 40, (byte)(40 * heat)), SKColors.Transparent], [0, 1], SKShaderTileMode.Clamp), BlendMode = SKBlendMode.Screen };
+        // soft on every side, so no hard box shows over the photograph
+        canvas.SaveLayer(band, null);
         canvas.DrawRect(band, haze);
+        FeatherEdges(band, Math.Min(band.Width, band.Height) * .35f);
+        canvas.Restore();
     }
 
     private void LivingNand(Artwork art, string key)

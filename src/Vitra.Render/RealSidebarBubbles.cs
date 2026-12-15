@@ -43,7 +43,7 @@ internal sealed partial class RealSidebar
         if (!Moving || !settings.SmartEffects || !settings.SmartBubbles || liquid.Width < 12 || liquid.Height < 7 ||
             canvas.QuickReject(liquid)) return;
         float maxRadius = Math.Min(liquid.Width * .078f, Math.Min(liquid.Height * .24f, 4.6f));
-        bool boost = EnhancedCoolant || EnhancedLegacy;
+        bool boost = EnhancedCoolant || EnhancedLegacy || Instrument;
         if (boost)
         {
             count = (int)Math.Min(104, Math.Max(count + 4, count * 1.55f));

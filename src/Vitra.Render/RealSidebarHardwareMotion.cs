@@ -27,8 +27,8 @@ internal sealed partial class RealSidebar
                 else bands.LineTo(x, y);
             }
         }
-        Line(bands, light, 4.5f, .30f + activity * .08f, SKBlendMode.SrcOver);
-        Line(bands, light, 1.2f, .72f + activity * .12f, SKBlendMode.SrcOver);
+        Line(bands, light, EnhancedLegacy ? 6f : 4.5f, (EnhancedLegacy ? .44f : .30f) + activity * .08f, SKBlendMode.SrcOver);
+        Line(bands, light, EnhancedLegacy ? 1.65f : 1.2f, (EnhancedLegacy ? .83f : .72f) + activity * .12f, SKBlendMode.SrcOver);
     }
 
     private sealed record HardwareMask(SKImage Water, SKImage Traces, bool HasWater);

@@ -64,38 +64,16 @@ internal sealed partial class RealSidebar
     private void AnimateInstrument(Artwork art, string part, float load, float? other, float heat)
     {
         if (part == "drive" && InstrumentTheme == "cathode-lab") DrawCathodeScreen(art);
-        string theme = InstrumentTheme;
         string key = $"{design.Id}:{part}";
-        float thermal = part is "cpu" or "gpu" ? Math.Max(Sweep, Unit((heat - .45f) / .55f)) : 0;
+        bool processor = part is "cpu" or "gpu";
+        float thermal = processor && settings.TempGradient ? Math.Max(Sweep, Unit((heat - .45f) / .55f)) : 0;
         var tint = Palette.Mix(InstrumentTint, BankHot, thermal * .92f);
-        if (thermal > 0 && settings.TempGradient)
+
+        if (Moving)
+            DrawInstrumentParts(art, part, key, load, other, tint, thermal);
+        if (thermal > 0)
             InstrumentHeat(art, tint, thermal);
         if (!Moving) return;
-
-        if (part == "cpu")
-        {
-            if (theme is "capillary-bridge" or "meniscus-lens")
-            {
-                bool bridge = theme == "capillary-bridge";
-                InstrumentLiquid(art, bridge ? art.Box(.14f,.39f,.87f,.84f) : art.Box(.135f,.23f,.868f,.80f),
-                    bridge ? .29f : .47f, key, tint, load);
-            }
-            else if (theme is "dual-reservoir-spine" or "server-flow-cell")
-            {
-                InstrumentLiquid(art, art.Box(.15f,.31f,.37f,.71f), .45f, key + ":left", tint, load);
-                InstrumentLiquid(art, art.Box(.66f,.31f,.85f,.71f), .53f, key + ":right",
-                    Palette.Mix(InstrumentGold, BankHot, thermal), load);
-            }
-            else if (theme == "damped-rotor")
-                SpinInstrument(art, art.Box(.335f,.14f,.665f,.88f), key, load);
-            else if (theme is "gravimeter" or "optical-gimbal" or "rack-manometer" or "diffusion-gauge")
-                MoveInstrument(art, theme == "optical-gimbal" ? art.Box(.458f,.235f,.560f,.747f)
-                    : art.Box(.46f,.23f,.54f,.70f), key, load, rotate: true);
-            else if (theme is "shutter-drive" or "pneumatic-rack" or "pressure-bridge" or "arc-relay" or "thermal-vane")
-                MoveInstrument(art, art.Box(.35f,.28f,.65f,.69f), key, load, rotate: false);
-        }
-        if (part == "gpu" && theme == "flow-meter-rack")
-            SpinInstrument(art, art.Box(.12f,.20f,.33f,.78f), key, load);
 
         if (other is float outgoing)
         {
@@ -108,67 +86,52 @@ internal sealed partial class RealSidebar
 
     private void InstrumentLiquid(Artwork art, SKRect glass, float surface, string key, SKColor tint, float load)
     {
-        float phase = Phase.Of(key + ":level", time, .20f + .38f * load);
+        float phase = Phase.Of(key + ":level", time, .36f + .40f * load);
         float baseline = glass.Top + glass.Height * surface;
         using var restore = new SKAutoCanvasRestore(canvas);
         using var rounded = new SKRoundRect(glass, 3, 3);
         canvas.ClipRoundRect(rounded, antialias: true);
         if (settings.FxSlosh)
         {
-            // Bow the photographed waterline instead of drawing a second line in front of it.
-            // The inner glass is sampled in thin strips with fixed top and bottom edges.
-            float amplitude = Math.Min(4, glass.Height * (.05f + .04f * load));
-            using var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium };
-            const int strips = 28;
-            float dx = glass.Width / strips;
-            float sx = art.Image.Width / art.Region.Width;
-            float sy = art.Image.Height / art.Region.Height;
-            float syTop = (glass.Top - art.Region.Top) * sy;
-            float syLevel = (baseline - art.Region.Top) * sy;
-            float syBottom = (glass.Bottom - art.Region.Top) * sy;
-            for (int i = 0; i < strips; i++)
-            {
-                float x = glass.Left + i * dx;
-                float edge = (i + .5f) / strips;
-                float wave = MathF.Sin(MathF.Tau * (edge * 1.1f - phase)) * MathF.Sin(MathF.PI * edge);
-                float y = baseline + amplitude * wave;
-                float sourceX = (x - art.Region.Left) * sx;
-                float right = x + dx;
-                float sourceRight = (right - art.Region.Left) * sx;
-                canvas.DrawImage(art.Image, new SKRect(sourceX, syTop, sourceRight, syLevel),
-                    new SKRect(x, glass.Top, right, y), paint);
-                canvas.DrawImage(art.Image, new SKRect(sourceX, syLevel, sourceRight, syBottom),
-                    new SKRect(x, y, right, glass.Bottom), paint);
-            }
+            float amplitude = Math.Min(8, glass.Height * (.095f + .085f * load));
+            RefractCoolant(art, glass, baseline, phase, amplitude);
         }
-        VesselBubbles(new SKRect(glass.Left, baseline + 2, glass.Right, glass.Bottom), tint, load, 12);
+        VesselBubbles(new SKRect(glass.Left, baseline + 2, glass.Right, glass.Bottom), tint, load, 16);
     }
 
     private void MoveInstrument(Artwork art, SKRect part, string key, float load, bool rotate)
     {
-        float phase = Phase.Of(key + ":mechanism", time, .32f + .67f * load);
+        float phase = Phase.Of(key + ":mechanism", time, .39f + .54f * load);
         float swing = MathF.Sin(MathF.Tau * phase);
         using var restore = new SKAutoCanvasRestore(canvas);
         using var outline = new SKRoundRect(part, 2, 2);
         canvas.ClipRoundRect(outline, antialias: true);
-        if (rotate) canvas.RotateDegrees(swing * (3 + 8 * load), part.MidX, part.MidY);
-        else canvas.Translate(part.Width * (.025f + .05f * load) * swing, 0);
+        if (rotate) canvas.RotateDegrees(swing * (9 + 13 * load), part.MidX, part.MidY);
+        else canvas.Translate(Math.Min(part.Width * .15f, 5 + 8 * load) * swing, 0);
         using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium };
         canvas.DrawImage(art.Image, art.Region, paint);
     }
 
-    private void SpinInstrument(Artwork art, SKRect part, string key, float load)
+    private void SpinInstrument(Artwork art, SKRect part, string key, float load, bool reverse)
     {
-        float radius = Math.Min(part.Width, part.Height) * .49f;
+        float radius = Math.Min(part.Width, part.Height) * .48f;
         if (radius < 3) return;
+        var pivot = new SKPoint(part.MidX, part.MidY);
+        var bounds = SKRect.Create(pivot.X - radius, pivot.Y - radius, radius * 2, radius * 2);
+        float angle = Fraction(Phase.Of(key + ":rotor", time, .28f + 1.04f * load)) * 360;
         using var restore = new SKAutoCanvasRestore(canvas);
-        using var clip = new SKPath();
-        clip.AddCircle(part.MidX, part.MidY, radius);
-        canvas.ClipPath(clip, antialias: true);
-        float angle = Fraction(Phase.Of(key + ":rotor", time, .18f + 1.16f * load)) * 360;
-        canvas.RotateDegrees(angle, part.MidX, part.MidY);
-        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium };
-        canvas.DrawImage(art.Image, art.Region, paint);
+        canvas.ClipRect(bounds);
+        canvas.SaveLayer(bounds, null);
+        using (var spin = new SKAutoCanvasRestore(canvas))
+        {
+            canvas.RotateDegrees(reverse ? -angle : angle, pivot.X, pivot.Y);
+            using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
+            canvas.DrawImage(art.Image, art.Region, paint);
+        }
+        using var feather = SKShader.CreateRadialGradient(pivot, radius,
+            [SKColors.White, SKColors.White, SKColors.Transparent], [0, .88f, 1], SKShaderTileMode.Clamp);
+        using var alpha = new SKPaint { Shader = feather, IsAntialias = true, BlendMode = SKBlendMode.DstIn };
+        canvas.DrawRect(bounds, alpha);
     }
 
     private void InstrumentHeat(Artwork art, SKColor tint, float heat)
@@ -182,22 +145,22 @@ internal sealed partial class RealSidebar
         canvas.DrawImage(InstrumentMasks.GetOrAdd(art.Image, CreateInstrumentMask), art.Region, mask);
     }
 
-    private void InstrumentPulse(Artwork art, string key, SKColor tint, float load, bool reverse, bool paired)
+    private void InstrumentPulse(Artwork art, string key, SKColor tint, float load, bool reverse, bool paired, SKRect? window = null)
     {
-        float phase = Fraction(Phase.Of(key + ":pulse", time, .21f + .84f * load));
+        float phase = Fraction(Phase.Of(key + ":pulse", time, .38f + .71f * load));
         float width = art.Region.Width;
         float x = art.Region.Left + (reverse ? 1 - phase : phase) * width;
         float radius = Math.Min(.22f * width, Math.Max(.12f * width, art.Region.Height * .72f));
-        var lane = paired
-            ? reverse ? art.Box(0,.49f,1,1) : art.Box(0,0,1,.54f)
-            : art.Region;
+        var lane = window ?? (paired
+            ? reverse ? art.Box(0,.51f,1,1) : art.Box(0,0,1,.49f)
+            : art.Region);
         using var restore = new SKAutoCanvasRestore(canvas);
         canvas.ClipRect(lane, antialias: true);
         using var composite = new SKPaint { BlendMode = SKBlendMode.Screen };
         using var mask = new SKPaint { BlendMode = SKBlendMode.DstIn, FilterQuality = SKFilterQuality.Low };
         canvas.SaveLayer(lane, composite);
         using var shader = SKShader.CreateLinearGradient(new(x - radius, 0), new(x + radius, 0),
-            [tint.WithAlpha(0), tint.WithAlpha((byte)(115 + 110 * load)), tint.WithAlpha(0)],
+            [tint.WithAlpha(0), tint.WithAlpha((byte)(151 + 98 * load)), tint.WithAlpha(0)],
             [0, .5f, 1], SKShaderTileMode.Clamp);
         using var glow = new SKPaint { Shader = shader };
         canvas.DrawRect(lane, glow);
