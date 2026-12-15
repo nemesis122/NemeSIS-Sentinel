@@ -179,6 +179,9 @@ internal sealed partial class RealSidebar
         float scaleY = ink.TextBoundsTransform?.ScaleY ?? 1;
         // As large as the widest reading ("100") allows within one socket, at most 11.5, never below the old size.
         float labelSize = Math.Max(Math.Max(9, 10 / scaleX), Fit("100", 11.5f / scaleX, step - 1.5f, Fonts.LabelSemi));
+        // The index row sits above the percentage row with room for the digits' real height:
+        // on narrow sidebars the art is no longer stretched taller, so a fixed 10-unit gap is too tight.
+        float rowGap = Math.Max(10, labelSize * .78f * ink.GlyphHeightScale + 1.5f);
         bool showIndices = labels && Ink.Measure(count.ToString(), Fonts.LabelSemi, labelSize) <= step - 1;
         bool showPercent = showIndices && percentages && scaleY >= scaleX &&
             Ink.Measure("100", Fonts.LabelSemi, labelSize) <= step - 1;
@@ -226,7 +229,7 @@ internal sealed partial class RealSidebar
                 }
             }
             if (showIndices)
-                ink.Text((i + 1).ToString(), x, textBaseline - (showPercent ? 11 : 3),
+                ink.Text((i + 1).ToString(), x, textBaseline - (showPercent ? 1 + rowGap : 3),
                     Fonts.LabelSemi, labelSize, CaptionColour, Align.Center);
             if (showPercent)
                 ink.Text($"{ToFull(live.Cores[i] / 100) * 100:0}{percentSign}", x, textBaseline - 1, Fonts.LabelSemi,

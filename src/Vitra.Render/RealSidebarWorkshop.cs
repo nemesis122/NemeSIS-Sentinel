@@ -60,6 +60,13 @@ internal sealed partial class RealSidebar
         int count = live.Cores.Count;
         string cores = count == 0 ? "—" : $"{count} cores · {ToFull(live.Cores.Average() / 100) * 100:0}%";
         float coreSize = Fit($"{count} cores · 100%", 16f, layout.Cores.Width - 4, Fonts.LabelSemi);
+        // On a narrow sidebar the full summary would print below the readable minimum: show the core count only.
+        float screenScale = ink.TextBoundsTransform?.ScaleX ?? 1;
+        if (count > 0 && coreSize * screenScale < 10)
+        {
+            cores = count.ToString();
+            coreSize = Math.Min(16f, Math.Max(coreSize, 10.5f / screenScale));
+        }
         WorkshopValue("CORES", layout.Cores, cores, layout.LeftValues, coreSize);
         DrawCoreSockets(layout.FirstCore, layout.LastCore, layout.CoreTop, layout.CoreBottom,
             layout.CoreBottom, image, source, false, false);
