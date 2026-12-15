@@ -298,6 +298,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         float textWidth = field - labelWidth - 4;
         if (textWidth < 12) return;
 
+        // Fit against the widest compact reading once, so a narrow panel never cuts a rate and the size stays steady.
+        float rateSize = Math.Max(11, Math.Min(size, Fit("999.9Mb/s", size, textWidth, Fonts.LabelSemi)));
         Direction("↓", net?.DownBytesPerSecond, net?.Down, left, Teal);
         Direction("↑", net?.UpBytesPerSecond, net?.Up, left + field, Brass);
 
@@ -310,11 +312,11 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
                 double count = mbits >= 1000 ? mbits / 1000 : mbits;
                 string number = count.ToString("0.#");
                 value = $"{number} {(mbits >= 1000 ? "Gbit/s" : "Mbit/s")}";
-                if (Ink.Measure(value, Fonts.LabelSemi, size) > textWidth)
+                if (Ink.Measure(value, Fonts.LabelSemi, rateSize) > textWidth)
                     value = $"{number}{(mbits >= 1000 ? "Gb/s" : "Mb/s")}";
             }
             ink.Text(arrow, x, baseline, Fonts.LabelSemi, size, tint);
-            ink.Text(value, x + labelWidth, baseline, Fonts.LabelSemi, size, ReadingColour, maxWidth: textWidth);
+            ink.Text(value, x + labelWidth, baseline, Fonts.LabelSemi, rateSize, ReadingColour, maxWidth: textWidth);
         }
     }
 

@@ -58,7 +58,15 @@ internal sealed partial class RealSidebar
         using var restore = new SKAutoCanvasRestore(canvas);
         canvas.ClipPath(clip, antialias: true);
         canvas.RotateDegrees(reverse ? -turn : turn, x, y);
-        canvas.DrawImage(image, MapRect(rotor, B(0, 0, 380, 760), source), rotor, paint);
+        var from = MapRect(rotor, B(0, 0, 380, 760), source);
+        canvas.DrawImage(image, from, rotor, paint);
+        // the blades carry the coolant colour too
+        float heat = CoolantHeat(key == "gpu" ? visual.Gpu?.Temp : visual.Cpu?.Temp);
+        if (heat > .01f && HotImages.TryGetValue(Variant, out var hot))
+        {
+            paint.Color = SKColors.White.WithAlpha((byte)(255 * heat));
+            canvas.DrawImage(hot, from, rotor, paint);
+        }
     }
 
     private void PressureNeedle(SKImage image, SKRect source, float load)

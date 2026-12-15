@@ -94,7 +94,9 @@ internal sealed partial class RealSidebar
     {
         if (points.Length < 2) return;
         bool sensorIdleAllowed = part is "cpu" or "gpu";
-        bool pulse = Moving && (sensorIdleAllowed || activity > .001f);
+        // Drives and network keep a slow, faint pulse at rest, so an idle disk or link still looks alive.
+        if (!sensorIdleAllowed) activity = Math.Max(activity, part is "read" or "rx" ? .07f : .04f);
+        bool pulse = Moving;
         bool reflection = Moving && settings.FxSlosh && !sensorIdleAllowed && part != "write";
         if (!pulse && !reflection && heat <= 0) return;
         var panel = part switch

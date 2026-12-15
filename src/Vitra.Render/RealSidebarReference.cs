@@ -39,6 +39,18 @@ internal sealed partial class RealSidebar
             50,332,278,314,337,267,608)
     ];
 
+    /// <summary>Height of the art below the title bar, in the 380-wide art space: what DrawReference stretches to fill the body.</summary>
+    internal static float ArtHeight(int variant)
+    {
+        if (variant >= Designs.FirstHardwareVariant) return ReferenceCanvas.Height - 40;
+        var layout = variant <= ReferenceLayouts.Length ? ReferenceLayouts[variant - 1] : null;
+        float sourceTop = layout == null
+            ? Math.Max(40, WorkshopLayouts[variant - 11].Clock.Bottom + 3)
+            : Math.Clamp(layout.ClockY + 10, 40, 44);
+        float cut = variant switch { 6 => 62, 8 => 65, 18 => 41, _ => 0 };
+        return 760 - cut - sourceTop;
+    }
+
     public bool DrawReference(float width, float height, float bodyTop)
     {
         if (Variant < 1 || settings.Horizontal || width <= 0 || height <= bodyTop) return false;
@@ -97,6 +109,9 @@ internal sealed partial class RealSidebar
             using var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium, Color = SKColors.White.WithAlpha((byte)(255 * palette.Opacity)) };
             canvas.DrawImage(image, source, B(0, 0, 380, 760), paint);
             if (Variant == 11) ReframeCapillary(image, source, paint);
+            HeatOverlay(image, source, B(0, 0, 380, 760));
+            coverArt = image;
+            coverSource = source;
 
             if (layout != null) RestyleReference(layout);
             else RestyleWorkshop(workshop!);
@@ -124,9 +139,9 @@ internal sealed partial class RealSidebar
         var load = rows.FirstOrDefault(row => row.Key == (gpu ? "gpu.load" : "cpu.load"));
         string temperature = Temperature(hero?.Temp);
         string usage = ProcessorUsage(load);
-        const float size = 14;
-        string reading = $"{temperature}    {usage}";
-        var valueBox = B(right - 104, baseline - 14, right + 2, baseline + 3);
+        const float size = 18;
+        string reading = $"{temperature}   {usage}";
+        var valueBox = B(right - 138, baseline - 17, right + 2, baseline + 4);
         Replace(valueBox, reading, size, ProcessorReadingColour(hero?.Temp, load));
         float labelLeft = ReferenceLabelLeft(gpu ? "GPU" : "CPU");
         var nameBox = B(labelLeft + 59, valueBox.Top, valueBox.Left, valueBox.Bottom);
@@ -141,8 +156,8 @@ internal sealed partial class RealSidebar
         ink.Owner = "CORES";
         int count = live.Cores.Count;
         float countRight = Variant switch { 6 => 363, 10 => 344, _ => 365 };
-        Replace(B(countRight - 29, layout.CountY - 13, countRight + 2, layout.CountY + 3),
-            count == 0 ? "—" : count.ToString(), 13, ReadingColour);
+        Replace(B(countRight - 36, layout.CountY - 16, countRight + 2, layout.CountY + 4),
+            count == 0 ? "—" : count.ToString(), 16, ReadingColour);
         DrawCoreSockets(layout.CoreFirst, layout.CoreLast, layout.CoreTop, layout.CoreBottom,
             layout.CoreText, image, source, true, Variant != 7);
     }
@@ -164,7 +179,8 @@ internal sealed partial class RealSidebar
         float socketWidth = Math.Min(step * .87f, originalStep * .74f);
         float scaleX = ink.TextBoundsTransform?.ScaleX ?? 1;
         float scaleY = ink.TextBoundsTransform?.ScaleY ?? 1;
-        float labelSize = Math.Max(9, 10 / scaleX);
+        // As large as the widest reading ("100") allows within one socket, at most 11.5, never below the old size.
+        float labelSize = Math.Max(Math.Max(9, 10 / scaleX), Fit("100", 11.5f / scaleX, step - 1.5f, Fonts.LabelSemi));
         bool showIndices = labels && Ink.Measure(count.ToString(), Fonts.LabelSemi, labelSize) <= step - 1;
         bool showPercent = showIndices && percentages && scaleY >= scaleX &&
             Ink.Measure("100", Fonts.LabelSemi, labelSize) <= step - 1;
@@ -191,6 +207,7 @@ internal sealed partial class RealSidebar
             canvas.DrawRect(glass, shadow);
             float level = glassBottom - Math.Max(1, (glassBottom - glassTop) * fill);
             var color = Variant is 15 or 18 or 20 ? Water : Palette.Mix(Water, Brass, fill * .75);
+            color = Palette.Mix(color, Palette.Mix(Heat, Palette.Red, Sweep), CoolantHeat(visual.Cpu?.Temp));
             using var liquid = SKShader.CreateLinearGradient(new SKPoint(glass.Left, level),
                 new SKPoint(glass.Right, glassBottom), [color.WithAlpha(220), color.WithAlpha(80), color],
                 [0f, .48f, 1f], SKShaderTileMode.Clamp);
@@ -223,16 +240,16 @@ internal sealed partial class RealSidebar
     {
         float right = Variant == 10 ? 340 : Variant == 7 ? 369 : 366;
         float left = ReferenceLabelLeft("NVMe · C:") + 25 + Ink.Measure("NVMe · C:", WorkshopSerif, 13);
-        Cover(B(left, layout.DriveY - 13, right + 4, layout.DriveY + 3));
-        DrawStorageReadings(left + 2, right, layout.DriveY, 12.5f);
+        Cover(B(left, layout.DriveY - 16, right + 4, layout.DriveY + 4));
+        DrawStorageReadings(left + 2, right, layout.DriveY + 1, 15f);
     }
 
     private void DrawReferenceNetwork(ReferenceLayout layout)
     {
         float left = ReferenceLabelLeft("NETWORK") + 99;
         float right = Variant == 10 ? 335 : 365;
-        Cover(B(left, layout.NetworkY - 21, right + 7, layout.NetworkY + 4));
-        DrawNetworkReadings(left + 2, right, layout.NetworkY - 1, 12.5f);
+        Cover(B(left, layout.NetworkY - 22, right + 7, layout.NetworkY + 5));
+        DrawNetworkReadings(left + 2, right, layout.NetworkY, 15f);
     }
     private void Meter(SKRect box, float fill, SKColor color)
     {
@@ -261,6 +278,7 @@ internal sealed partial class RealSidebar
     {
         using var paint = new SKPaint { Color = new SKColor(12, 12, 12) };
         canvas.DrawRect(box, paint);
+        RestoreCoveredLines(box);
     }
 
     private static string Temperature(double? value) => value is double t ? $"{t:0} °C" : "—";

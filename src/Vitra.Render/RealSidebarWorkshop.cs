@@ -59,7 +59,7 @@ internal sealed partial class RealSidebar
         WorkshopProcessor(true, layout.Gpu);
         int count = live.Cores.Count;
         string cores = count == 0 ? "—" : $"{count} cores · {ToFull(live.Cores.Average() / 100) * 100:0}%";
-        float coreSize = Fit($"{count} cores · 100%", 12.5f, layout.Cores.Width - 4, Fonts.LabelSemi);
+        float coreSize = Fit($"{count} cores · 100%", 16f, layout.Cores.Width - 4, Fonts.LabelSemi);
         WorkshopValue("CORES", layout.Cores, cores, layout.LeftValues, coreSize);
         DrawCoreSockets(layout.FirstCore, layout.LastCore, layout.CoreTop, layout.CoreBottom,
             layout.CoreBottom, image, source, false, false);
@@ -67,12 +67,12 @@ internal sealed partial class RealSidebar
         float driveLeft = WorkshopLabelStarts[Variant - 11].Drive + Ink.Measure("NVMe · C:", WorkshopSerif, 13) + 10;
         float driveRight = Math.Max(355, layout.Drive.Right);
         Cover(B(Math.Min(driveLeft, layout.Drive.Left), layout.Drive.Top, driveRight, layout.Drive.Bottom));
-        DrawStorageReadings(driveLeft, driveRight - 2, layout.Drive.MidY + 4.3f, 12.5f);
+        DrawStorageReadings(driveLeft, driveRight - 2, layout.Drive.MidY + 5.1f, 15f);
 
         float networkLeft = WorkshopLabelStarts[Variant - 11].Net + Ink.Measure("NETWORK", WorkshopSerif, 13) + 10;
         float networkRight = Math.Max(355, layout.Network.Right);
         Cover(B(Math.Min(networkLeft, layout.Network.Left), layout.Network.Top, networkRight, layout.Network.Bottom));
-        DrawNetworkReadings(networkLeft, networkRight - 2, layout.Network.MidY + 4.1f, 12.5f);
+        DrawNetworkReadings(networkLeft, networkRight - 2, layout.Network.MidY + 5f, 15f);
 
 
         if (Variant == 15)
@@ -92,7 +92,7 @@ internal sealed partial class RealSidebar
             var clock = rows.FirstOrDefault(r => r.Key == key + ".clock");
             string temperature = Temperature(hero?.Temp);
             string usage = ProcessorUsage(load);
-            const float size = 14;
+            const float size = 18;
             string reading = $"{temperature}   {usage}";
             string hardware = HardwareName(gpu);
             var starts = WorkshopLabelStarts[Variant - 11];
@@ -105,7 +105,7 @@ internal sealed partial class RealSidebar
                 reading += $"   {clock!.Value} {clock.Unit}";
             float baseline = box.MidY + size * .33f;
             float valueLeft = right - ProcessorReadingWidth(size, showClock);
-            var band = B(nameX - 3, box.MidY - 8, right + 3, box.MidY + 8);
+            var band = B(nameX - 3, box.MidY - 11, right + 3, box.MidY + 11);
             bool capillaryCpu = Variant == 11 && !gpu;
             if (!capillaryCpu)
             {

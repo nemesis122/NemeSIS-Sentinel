@@ -68,20 +68,23 @@ internal sealed partial class RealSidebar
             IsAntialias = true
         };
         canvas.DrawImage(image, ReferenceCanvas, paint);
+        coverArt = image;
+        coverSource = ToHardwareSource(ReferenceCanvas, image);
 
         ink.GlyphHeightScale = scaleX / scaleY;
         ink.TextBoundsTransform = new SKMatrix { ScaleX = scaleX, ScaleY = scaleY, TransX = left, TransY = originY, Persp2 = 1 };
         try
         {
             ProcessorHeader(false, layout.Cpu);
-            HardwareHeader("CORES", layout.Cores, live.Cores.Count == 0 ? "—" : live.Cores.Count.ToString());
+            HardwareHeader("CORES", layout.Cores, live.Cores.Count == 0 ? "—"
+                : $"{live.Cores.Count} cores · {ToFull(live.Cores.Average() / 100) * 100:0}%");
             DrawCoreSockets(40, 340, layout.SocketTop, layout.SocketBottom, layout.SocketBottom,
                 image, ToHardwareSource(ReferenceCanvas, image), false, false, layout.SocketX);
             ProcessorHeader(true, layout.Gpu);
             HardwareHeader("NVMe · C:", layout.Drive, "");
-            DrawStorageReadings(40 + Ink.Measure("NVMe · C:", WorkshopSerif, 13), 357, layout.Drive + 10, 13);
+            DrawStorageReadings(48 + Ink.Measure("NVMe · C:", WorkshopSerif, 16), 357, layout.Drive + 11, 15);
             HardwareHeader("NETWORK", layout.Net, "");
-            DrawNetworkReadings(40 + Ink.Measure("NETWORK", WorkshopSerif, 13), 357, layout.Net + 10, 13);
+            DrawNetworkReadings(48 + Ink.Measure("NETWORK", WorkshopSerif, 16), 357, layout.Net + 11, 15);
 
             HardwareEffects("cpu", layout.Art("cpu"));
             HardwareEffects("gpu", layout.Art("gpu"));
@@ -108,9 +111,9 @@ internal sealed partial class RealSidebar
 
     private void HardwareHeader(string title, int top, string value, string hardware = "", SKColor? valueColor = null)
     {
-        const float left = 27, right = 357, size = 13;
-        float baseline = top + 10;
-        Cover(B(21, top - 4, 363, top + 15));
+        const float left = 27, right = 357, size = 16;
+        float baseline = top + 11;
+        Cover(B(21, top - 6, 363, top + 17));
         ink.Owner = title == "NVMe · C:" ? "NVMe" : title;
         float nameStart = left + ink.Text(title, left, baseline, WorkshopSerif, size, CaptionColour) + 11;
 

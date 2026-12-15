@@ -99,8 +99,9 @@ internal sealed partial class RealSidebar
             DrawMaskedCurrents(art, tint, Math.Max(inbound, outbound), part);
             ApplyHardwareMask(mask.Traces, art, AmbientMaskGain);
         }
-        HardwarePulse(art, mask.Traces, part + ":in", Teal, inbound, false, 0, .66f);
-        HardwarePulse(art, mask.Traces, part + ":out", Brass, outbound, true, .34f, 1);
+        // a slow, faint pulse at rest, so an idle disk or link still looks alive
+        HardwarePulse(art, mask.Traces, part + ":in", Teal, Math.Max(inbound, .07f), false, 0, .66f);
+        HardwarePulse(art, mask.Traces, part + ":out", Brass, Math.Max(outbound, .04f), true, .34f, 1);
     }
 
     private static readonly (float X, float Y, float Radius)[][] ComponentFans =

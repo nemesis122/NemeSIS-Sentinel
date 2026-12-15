@@ -82,10 +82,13 @@ public sealed class Scene
         Backdrop.Paint(C, set, r, width, height, g.T);
         if (design.IsRealSidebar())
         {
-            var art = new RealSidebar(C,ink,set,r,HeroReadout ?? r,g.T,design);
             const float bodyTop = 52;
-            if (!art.DrawReference(width, height, bodyTop))
-                art.Draw(width, height, bodyTop);
+            if (!GlassworksUnstretched.Draw(C, ink, set, r, HeroReadout ?? r, g.T, design, width, height, bodyTop))
+            {
+                var art = new RealSidebar(C,ink,set,r,HeroReadout ?? r,g.T,design);
+                if (!art.DrawReference(width, height, bodyTop))
+                    art.Draw(width, height, bodyTop);
+            }
             ink.Owner = "header";
             adminInHeader = ButtonOn;
             HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
