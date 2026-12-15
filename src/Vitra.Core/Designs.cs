@@ -15,7 +15,9 @@ public sealed record Design(string Id, string Name, string Hero, LiquidEffect Ef
 public static class Designs
 {
     public const string Glassworks = "Glassworks";
+    public const string GlassworksCoolant = "Glassworks Coolant";
     public const string StackedDies = "glassworks-stacked-dies";
+    public const string CoolantBank = "glassworks-coolant-bank";
     public const string RealGlass = "real-glass-metal";
     public const string RealRack = "real-mechanics-rack";
     public const int FirstHardwareVariant = 21;
@@ -23,7 +25,10 @@ public static class Designs
     private static Design GlassworksDesign(string id, string name, int variant) =>
         new(id, name, id, LiquidEffect.Bubbles, Glassworks) { GlassworksVariant = variant };
 
-    public static bool IsRealSidebar(this Design design) => design.Family == Glassworks;
+    private static Design CoolantDesign(string id, string name) =>
+        new(id, name, id, LiquidEffect.Bubbles, GlassworksCoolant);
+
+    public static bool IsRealSidebar(this Design design) => design.Family is Glassworks or GlassworksCoolant;
     public static bool IsRealRack(this Design design) =>
         design.Id == RealRack || design.GlassworksVariant is 2 or 4 or 6 or 8 or 10;
 
@@ -72,6 +77,17 @@ public static class Designs
         GlassworksDesign("glassworks-cold-plate-cutaway", "40 · Cold Plate Cutaway", 38),
         GlassworksDesign("glassworks-edge-jet", "41 · Edge Jet", 39),
         GlassworksDesign("glassworks-copper-bus", "42 · Copper Bus", 40),
+        GlassworksDesign(CoolantBank, "43 · Coolant Bank", 41),
+        CoolantDesign("glassworks-coolant-twin-columns", "01 · Twin Columns"),
+        CoolantDesign("glassworks-coolant-horizontal-loop", "02 · Horizontal Loop"),
+        CoolantDesign("glassworks-coolant-copper-foundry", "03 · Copper Foundry"),
+        CoolantDesign("glassworks-coolant-cryogenic-array", "04 · Cryogenic Array"),
+        CoolantDesign("glassworks-coolant-prism-reservoir", "05 · Prism Reservoir"),
+        CoolantDesign("glassworks-coolant-triple-canister", "06 · Triple Canister"),
+        CoolantDesign("glassworks-coolant-pressure-station", "07 · Pressure Station"),
+        CoolantDesign("glassworks-coolant-vapor-vault", "08 · Vapor Vault"),
+        CoolantDesign("glassworks-coolant-tidal-duplex", "09 · Tidal Duplex"),
+        CoolantDesign("glassworks-coolant-reservoir-rack", "10 · Reservoir Rack"),
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
         new Design("vortex-tubes", "Vortex Tubes", "capsule", LiquidEffect.Vortex, "Lumen favourites"),
         new Design("jelly-tubes", "Jelly Tubes", "testtube", LiquidEffect.Jelly, "Lumen favourites"),

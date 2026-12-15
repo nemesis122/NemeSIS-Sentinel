@@ -76,16 +76,35 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Click(cards[0]);
         if (controller.Settings.Design == Designs.StackedDies)
             throw new InvalidOperationException("Could not activate a different design before the Glassworks test");
-        var glassworks = Chip(Designs.Glassworks) ?? throw new InvalidOperationException("Missing Glassworks filter");
-        if (!Equals(glassworks.Content, "Glassworks   42"))
-            throw new InvalidOperationException("The Glassworks filter should show its 42 designs like the other groups");
+        var coolantGroup = Chip(Designs.GlassworksCoolant) ?? throw new InvalidOperationException("Missing Glassworks Coolant filter");
+        if (!Equals(coolantGroup.Content, "Glassworks Coolant   10"))
+            throw new InvalidOperationException("Glassworks Coolant should list ten designs");
+        Click(coolantGroup);
+        Shot(settings, "settings-glassworks-coolant");
+        var coolantCards = settings.GetVisualDescendants().OfType<Button>()
+            .Where(b => Equals(ToolTip.GetTip(b), Designs.GlassworksCoolant)).ToArray();
+        var coolantIds = Designs.All.Where(d => d.Family == Designs.GlassworksCoolant).Select(d => d.Id);
+        if (!coolantCards.Select(Avalonia.Automation.AutomationProperties.GetAutomationId).SequenceEqual(coolantIds))
+            throw new InvalidOperationException("Incorrect Glassworks Coolant catalogue");
+        foreach (var id in coolantIds)
+        {
+            var card = settings.GetVisualDescendants().OfType<Button>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b) == id);
+            Click(card);
+            if (controller.Settings.Design != id)
+                throw new InvalidOperationException($"Could not activate {id}");
+        }
+        Console.WriteLine($"Glassworks Coolant: {coolantCards.Length} visible and selectable");
+        var glassworks = Chip(Designs.Glassworks + "   ") ?? throw new InvalidOperationException("Missing Glassworks filter");
+        if (!Equals(glassworks.Content, "Glassworks   43"))
+            throw new InvalidOperationException("The Glassworks filter should show its 43 designs like the other groups");
         Click(glassworks);
         Shot(settings, "settings-glassworks");
         var glassworksIds = settings.GetVisualDescendants().OfType<Button>()
             .Where(b => Equals(ToolTip.GetTip(b), Designs.Glassworks))
             .Select(Avalonia.Automation.AutomationProperties.GetAutomationId).ToArray();
-        var expectedIds = Designs.All.Where(d => d.IsRealSidebar()).Select(d => d.Id).ToArray();
-        if (expectedIds.Length != 42 || !glassworksIds.SequenceEqual(expectedIds))
+        var expectedIds = Designs.All.Where(d => d.Family == Designs.Glassworks).Select(d => d.Id).ToArray();
+        if (expectedIds.Length != 43 || !glassworksIds.SequenceEqual(expectedIds))
             throw new InvalidOperationException($"Incorrect Glassworks catalogue: {glassworksIds.Length} visible cards");
         var searchBox = settings.GetVisualDescendants().OfType<TextBox>().First();
         searchBox.Text = "Stacked Dies";
@@ -97,6 +116,14 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         if (controller.Settings.Design != Designs.StackedDies)
             throw new InvalidOperationException("Stacked Dies did not activate");
         Console.WriteLine($"Glassworks: {glassworksIds.Length} visible cards, Stacked Dies searchable and selectable");
+        settings.GetVisualDescendants().OfType<TextBox>().First().Text = "Coolant Bank";
+        Shot(settings, "settings-coolant-bank");
+        var coolantBank = settings.GetVisualDescendants().OfType<Button>().Single(b => Equals(ToolTip.GetTip(b), Designs.Glassworks));
+        if (Avalonia.Automation.AutomationProperties.GetAutomationId(coolantBank) != Designs.CoolantBank)
+            throw new InvalidOperationException("Coolant Bank missing from the Glassworks search");
+        Click(coolantBank);
+        if (controller.Settings.Design != Designs.CoolantBank)
+            throw new InvalidOperationException("Coolant Bank did not activate");
     }
     if (page is "Animation" or "About")
     {

@@ -53,7 +53,7 @@ internal sealed partial class RealSidebar
 
     public bool DrawReference(float width, float height, float bodyTop)
     {
-        if (Variant < 1 || settings.Horizontal || width <= 0 || height <= bodyTop) return false;
+        if (CoolantBank || Variant < 1 || settings.Horizontal || width <= 0 || height <= bodyTop) return false;
         if (HardwareConcept)
         {
             DrawHardwareReference(width, height, bodyTop);

@@ -18,6 +18,7 @@ internal static class GlassworksUnstretched
         Design design, float width, float height, float bodyTop)
     {
         int variant = design.GlassworksVariant;
+        if (design.Id == Designs.CoolantBank || design.Family == Designs.GlassworksCoolant) return false;
         if (variant < 1 || set.Horizontal || width <= 0 || height <= bodyTop) return false;
         var m = canvas.TotalMatrix;
         if (Math.Abs(m.SkewX) > 1e-4 || Math.Abs(m.SkewY) > 1e-4 || m.ScaleX <= 0 || Math.Abs(m.ScaleX - m.ScaleY) > 1e-3) return false;
@@ -41,8 +42,11 @@ internal static class GlassworksUnstretched
         var artInk = new Ink(off) { Owner = ink.Owner, Scale = ink.Scale };
         var keep = TextGate.Keep;
         TextGate.Keep = null;
-        try { new RealSidebar(off, artInk, set, live, visual, time, design).DrawReference(width, uniform, bodyTop); }
+        bool drawn;
+        try { drawn = new RealSidebar(off, artInk, set, live, visual, time, design).DrawReference(width, uniform, bodyTop); }
         finally { TextGate.Keep = keep; }
+        // Designs drawn panel by panel (Coolant) have no reference art to unstretch.
+        if (!drawn) return false;
         using var image = surface.Snapshot();
 
         string key = $"{design.Id}|{pw}x{ph}|{height * sx:0}";

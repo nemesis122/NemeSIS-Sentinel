@@ -73,7 +73,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         else
         {
             float available = region.Height - gap * 4;
-            float[] fractions = rack ? [.205f,.190f,.172f,.221f,.212f] : [.215f,.171f,.189f,.211f,.214f];
+            float[] fractions = CoolantBank ? [.260f,.144f,.204f,.177f,.215f]
+                : rack ? [.205f,.190f,.172f,.221f,.212f] : [.215f,.171f,.189f,.211f,.214f];
             panels = new SKRect[5];
             float top = region.Top;
             for (int i = 0; i < panels.Length; i++)
@@ -114,7 +115,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         string hardwareName = "")
     {
         ink.Owner = title == "NVMe · C:" ? "NVMe" : title;
-        using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(15,15,15,(byte)(255*palette.Opacity)) };
+        using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black.WithAlpha((byte)(255*palette.Opacity)) };
         canvas.DrawRoundRect(area,9,9,paint);
         paint.Style = SKPaintStyle.Stroke;
         paint.StrokeWidth = rack ? 1.12f : .8f;
@@ -141,7 +142,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         canvas.Restore();
         float baseline = area.Top + 19;
         float titleSize = area.Width >= 290 ? 16 : 13;
-        float valueSize = area.Width >= 290 ? 15 : 12;
+        // Coolant reads as large as the Glassworks sidebars (18 px processor values).
+        float valueSize = area.Width >= 290 ? (CoolantBank ? 18 : 15) : 12;
         float titleRight = indent + 10 + ink.Text(title, indent + 10, baseline, WorkshopSerif, titleSize,
             CaptionColour, maxWidth: area.Width * (summary.Length == 0 ? .82f : .39f));
         float summaryWidth = Math.Max(1, area.Right - titleRight - 21);
@@ -168,6 +170,11 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
             ProcessorReadingColour((gpu ? live.Gpu : live.Cpu)?.Temp, load), name);
         var well = new SKRect(area.Left+9,area.Top+28,area.Right-9,area.Bottom-8);
         if (well.Height < 14) return;
+        if (CoolantBank)
+        {
+            DrawBankProcessor(well, gpu, activity, hero?.Temp);
+            return;
+        }
         var art = Variant > 0 ? PaintConceptArt(gpu ? "gpu" : "cpu",well) : PaintArt(gpu ? "gpu" : "cpu",well);
         if (Variant == 15 && !gpu && !art.Region.IsEmpty)
         {
@@ -213,12 +220,17 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
             float artHeight = stepY - (percent ? 27 : indices ? 15 : 3);
             if (artHeight >= 12)
             {
-                var art = PaintArt("core",SKRect.Create(x-cell*.46f,y,cell*.92f,artHeight));
                 float fill = Unit(visual.Cores[i] / 100);
-                float ripple = Moving ? MathF.Sin(time * 7 + i * .73f) * (.005f + .012f * fill) : 0;
-                float surface = .83f - fill * .61f + ripple;
-                FillVessel(art,.27f,.74f,.205f,rack ? .46f : .51f,.83f,surface,
-                    rack ? Water : Brass);
+                var well = SKRect.Create(x-cell*.46f,y,cell*.92f,artHeight);
+                if (CoolantBank) DrawBankCore(well, ToFull(fill), i);
+                else
+                {
+                    var art = PaintArt("core", well);
+                    float ripple = Moving ? MathF.Sin(time * 7 + i * .73f) * (.005f + .012f * fill) : 0;
+                    float surface = .83f - fill * .61f + ripple;
+                    FillVessel(art,.27f,.74f,.205f,rack ? .46f : .51f,.83f,surface,
+                        rack ? Water : Brass);
+                }
             }
             if (indices) ink.Text($"{i+1}",x,y+stepY-(percent ? 16 : 3),Fonts.LabelSemi,labelSize,CaptionColour,Align.Center);
             if (percent)
@@ -235,12 +247,17 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         Panel(area, "NVMe · C:", Tone.Drive);
         float titleSize = area.Width >= 290 ? 16 : 13;
         float left = area.Left + 27 + Ink.Measure("NVMe · C:", WorkshopSerif, titleSize);
-        DrawStorageReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? 13 : 11);
+        DrawStorageReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? (CoolantBank ? 15 : 13) : 11);
         var well = new SKRect(area.Left + 9, area.Top + 29, area.Right - 9, area.Bottom - 8);
         if (well.Height < 13) return;
-        var art = PaintConceptArt("drive", well);
         var motionDrive = visual.Drives.FirstOrDefault();
         float read = ToFull(motionDrive?.ReadFill ?? 0), write = ToFull(motionDrive?.WriteFill ?? 0);
+        if (CoolantBank)
+        {
+            DrawBankStorage(well, read, write);
+            return;
+        }
+        var art = PaintConceptArt("drive", well);
         if (Variant > 0) DrawWorkshopArtMotion(art, "drive", read, outActivity: write);
         else DrawLegacyStorageMotion(art, read, write);
     }
@@ -277,11 +294,17 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         Panel(area, "NETWORK", Tone.Down);
         float titleSize = area.Width >= 290 ? 16 : 13;
         float left = area.Left + 26 + Ink.Measure("NETWORK", WorkshopSerif, titleSize);
-        DrawNetworkReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? 13 : 11);
+        DrawNetworkReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? (CoolantBank ? 15 : 13) : 11);
         var well = new SKRect(area.Left + 9, area.Top + 29, area.Right - 9, area.Bottom - 8);
         if (well.Height < 13) return;
-        var art = Variant > 0 ? PaintConceptArt("network", well) : PaintArt("network", well);
         var net = visual.Net;
+        if (CoolantBank)
+        {
+            DrawBankNetwork(well, NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0),
+                NetworkLevel(net?.UpBytesPerSecond, net?.LinkBitsPerSecond, net?.UpFill ?? 0));
+            return;
+        }
+        var art = Variant > 0 ? PaintConceptArt("network", well) : PaintArt("network", well);
         if (!Trails) return;
         float down = NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0);
         float up = NetworkLevel(net?.UpBytesPerSecond, net?.LinkBitsPerSecond, net?.UpFill ?? 0);
@@ -335,7 +358,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         var image = Images.GetOrAdd(path, LoadArtwork);
         float s = Math.Min(well.Width/image.Width,well.Height/image.Height);
         var rectangle = SKRect.Create(well.MidX-image.Width*s/2,well.MidY-image.Height*s/2,image.Width*s,image.Height*s);
-        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
+        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = BackdropToBlack };
         var art = new Artwork(image,rectangle);
         if (!rack && part == "network")
         {
@@ -352,7 +375,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         {
             canvas.SaveLayer(rectangle,null);
             canvas.DrawImage(image,rectangle,paint);
-            float feather = Math.Min(3,rectangle.Height*.04f);
+            float feather = Math.Min(rectangle.Width, rectangle.Height) * .07f;
             var l = rectangle.Left; var t = rectangle.Top; var r = rectangle.Right; var b = rectangle.Bottom;
             Feather(canvas, new SKRect(l,t,l+feather,b),new SKPoint(l,t),new SKPoint(l+feather,t));
             Feather(canvas, new SKRect(r-feather,t,r,b),new SKPoint(r,t),new SKPoint(r-feather,t));
@@ -370,9 +393,16 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         if (source.Width <= 0 || source.Height <= 0) return PaintArt(part,well);
         float scale = Math.Min(well.Width / source.Width,well.Height / source.Height);
         var rectangle = SKRect.Create(well.MidX-source.Width*scale/2,well.MidY-source.Height*scale/2,source.Width*scale,source.Height*scale);
-        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
-        canvas.DrawImage(image,source,rectangle,paint);
-        if (Variant == 11 && part == "cpu") RepairCapillaryCrop(image, source, rectangle);
+        // Same as Coolant: the crop's own dark backdrop becomes black and its edge fades out,
+        // so the hardware sits on the black tile instead of in a pasted-in rectangle.
+        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = BackdropToBlack };
+        using (new SKAutoCanvasRestore(canvas))
+        {
+            canvas.SaveLayer(rectangle, null);
+            canvas.DrawImage(image,source,rectangle,paint);
+            if (Variant == 11 && part == "cpu") RepairCapillaryCrop(image, source, rectangle);
+            FeatherEdges(rectangle, Math.Min(rectangle.Width, rectangle.Height) * .07f);
+        }
         return new Artwork(image,rectangle);
     }
 
