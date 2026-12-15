@@ -31,7 +31,8 @@ internal sealed partial class RealSidebar
             var tanks = BankParts.Gpu;
             for (int i = 0; i < tanks.Length; i++)
             {
-                var cold = i == 1 && design.Id == "glassworks-coolant-reservoir-rack" ? BankAmber : BankBlue;
+                var cold = i == 1 && design.Id is "glassworks-coolant-reservoir-rack" or "glassworks-coolant-manifold-grid"
+                    ? BankAmber : BankBlue;
                 BankVessel(art, tanks[i], .43f + .19f * load, load, BankTemperature(cold, heat), $"gpu-{i}",
                     referenceSurface: BankSurface("gpu", i), glow: BankHeat(heat));
             }
@@ -41,7 +42,7 @@ internal sealed partial class RealSidebar
         var cpuTanks = BankParts.Cpu;
         for (int i = 0; i < cpuTanks.Length; i++)
         {
-            bool warm = i == cpuTanks.Length - 1;
+            bool warm = cpuTanks.Length > 1 && i == cpuTanks.Length - 1;
             float fill = warm ? .31f + .32f * load : .48f + .17f * heat;
             BankVessel(art, cpuTanks[i], fill, load, BankTemperature(warm ? BankAmber : BankBlue, heat), $"cpu-{i}",
                 referenceSurface: BankSurface("cpu", i), glow: BankHeat(heat));
@@ -65,8 +66,11 @@ internal sealed partial class RealSidebar
     {
         var art = PaintBankPlate("drive", well);
         float activity = Math.Max(read, write);
-        BankVessel(art, BankParts.Drive[0], .38f + .20f * activity, activity, BankBlue, "drive", read, write,
-            referenceSurface: BankSurface("drive", 0));
+        var tanks = BankParts.Drive;
+        for (int i = 0; i < tanks.Length; i++)
+            BankVessel(art, tanks[i], .38f + .20f * activity, activity, BankBlue, $"drive-{i}",
+                tanks.Length == 1 || i == 0 ? read : 0, tanks.Length == 1 || i == 1 ? write : 0,
+                referenceSurface: BankSurface("drive", i));
     }
 
     private void DrawBankNetwork(SKRect well, float down, float up)
@@ -82,18 +86,27 @@ internal sealed partial class RealSidebar
     private Artwork PaintBankPlate(string part, SKRect well)
     {
         string folder = design.Id["glassworks-".Length..];
-        var image = Images.GetOrAdd($"real/{folder}/{part}.png", LoadArtwork);
-        float scale = Math.Min(well.Width / image.Width, well.Height / image.Height);
-        var target = SKRect.Create(well.MidX - image.Width * scale / 2, well.MidY - image.Height * scale / 2,
+        bool mount = design.IsCoolantHardware() && part != "core";
+        var image = Images.GetOrAdd($"real/{folder}/{part}.png", mount ? LoadMountedBankPlate : LoadArtwork);
+        // The mounting rail reads as a plinth in the tall side panels; in the flat top/bottom
+        // tiles it would fill half the tile with grey, so there the plate simply sits centred.
+        bool rail = mount && !settings.Horizontal;
+        var region = well;
+        if (rail) region.Inflate(3, 0);
+        float scale = Math.Min(region.Width / image.Width, region.Height / image.Height);
+        float top = region.Top + (region.Height - image.Height * scale) * (rail ? .42f : .5f);
+        var target = SKRect.Create(region.MidX - image.Width * scale / 2, top,
             image.Width * scale, image.Height * scale);
+        if (rail) DrawBankMount(region, target);
         // The photos carry their own dark studio backdrop. Crush it to black and soften the
         // outer edge so the hardware sits on the black panel instead of in a pasted-in picture.
+        // Mounted plates (11-13) already arrive feathered.
         using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = BackdropToBlack };
         using (new SKAutoCanvasRestore(canvas))
         {
             canvas.SaveLayer(target, null);
             canvas.DrawImage(image, target, paint);
-            FeatherEdges(target, Math.Min(target.Width, target.Height) * .07f);
+            if (!mount) FeatherEdges(target, Math.Min(target.Width, target.Height) * .07f);
         }
         return new Artwork(image, target);
     }
@@ -123,6 +136,52 @@ internal sealed partial class RealSidebar
         mask.Shader = SKShader.CreateLinearGradient(new SKPoint(0, box.Top), new SKPoint(0, box.Bottom),
             [clear, solid, solid, clear], [0, fade / box.Height, 1 - fade / box.Height, 1], SKShaderTileMode.Clamp);
         canvas.DrawRect(box, mask);
+    }
+
+    private static SKImage LoadMountedBankPlate(string key)
+    {
+        using var image = LoadArtwork(key);
+        using var surface = SKSurface.Create(new SKImageInfo(image.Width, image.Height));
+        var c = surface.Canvas;
+        c.DrawImage(image, 0, 0);
+        float right = image.Width, bottom = image.Height;
+        float edge = Math.Min(right, bottom) * .075f;
+        Feather(c, B(0, 0, edge, bottom), new(0, 0), new(edge, 0));
+        Feather(c, B(right - edge, 0, right, bottom), new(right, 0), new(right - edge, 0));
+        Feather(c, B(0, 0, right, edge), new(0, 0), new(0, edge));
+        Feather(c, B(0, bottom - edge, right, bottom), new(0, bottom), new(0, bottom - edge));
+        return surface.Snapshot();
+    }
+
+    private void DrawBankMount(SKRect well, SKRect art)
+    {
+        if (art.Height < 21 || art.Width < 70) return;
+        float y = Math.Min(well.Bottom - 4, art.Bottom - Math.Max(1, art.Height * .053f));
+        float left = well.Left - 3, right = well.Right + 3;
+        using var paint = new SKPaint { IsAntialias = true };
+        // Tie the lower cradle into both sides of the panel without filling in its black face.
+        float foot = well.Bottom + 3;
+        paint.Color = new SKColor(21, 18, 14);
+        canvas.DrawRoundRect(B(left, y, left + 5, foot), 1.5f, 1.5f, paint);
+        canvas.DrawRoundRect(B(right - 5, y, right, foot), 1.5f, 1.5f, paint);
+        paint.Color = new SKColor(53, 42, 29);
+        paint.StrokeWidth = .65f;
+        canvas.DrawLine(left + 4, y + 2, left + 4, foot - 1, paint);
+        canvas.DrawLine(right - 4, y + 2, right - 4, foot - 1, paint);
+
+        using var metal = SKShader.CreateLinearGradient(new SKPoint(0, y - 3), new SKPoint(0, y + 5),
+            [new SKColor(21, 18, 15), new SKColor(51, 40, 27), new SKColor(7, 7, 6)], [0f, .36f, 1f],
+            SKShaderTileMode.Clamp);
+        paint.Shader = metal;
+        canvas.DrawRoundRect(B(left, y - 2, right, y + 4), 2, 2, paint);
+        paint.Shader = null;
+        foreach (float x in new[] { left + 3.5f, right - 3.5f })
+        {
+            paint.Color = new SKColor(100, 79, 53);
+            canvas.DrawCircle(x, y + .4f, 1.28f, paint);
+            paint.Color = new SKColor(14, 12, 10);
+            canvas.DrawRect(x - .67f, y + .12f, 1.34f, .55f, paint);
+        }
     }
 
     private void BankVessel(Artwork art, SKRect glass, float fill, float activity, SKColor tint, string key,

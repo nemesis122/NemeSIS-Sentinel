@@ -79,7 +79,12 @@ public sealed class Scene
     public void Draw(float width, float height, string clock)
     {
         C.TotalMatrix.TryInvert(out baseInv);
-        Backdrop.Paint(C, set, r, width, height, g.T);
+        if (design.IsCoolantHardware())
+        {
+            using var black = new SKPaint { Color = SKColors.Black };
+            C.DrawRect(0, 0, width, height, black);
+        }
+        else Backdrop.Paint(C, set, r, width, height, g.T);
         if (design.IsRealSidebar())
         {
             const float bodyTop = 52;
@@ -517,7 +522,13 @@ public sealed class Scene
     private void HeaderBlock(SKRect b, string clock)
     {
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
-        ink.Text("NemeSIS Sentinel", b.Left + 40, b.Top + 25, Fonts.NumberBold, 17, Palette.Gold, maxWidth: b.Width - 128);
+        bool glassworksTitle = design.Family == Designs.GlassworksCoolant;
+        string title = glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
+        float titleWidth = glassworksTitle
+            ? Math.Max(1, b.Width - (!adminInHeader && r.Alarm == null ? 110 : 136))
+            : b.Width - 128;
+        float titleSize = glassworksTitle ? Math.Min(17, 17 * titleWidth / Ink.Measure(title, Fonts.NumberBold, 17)) : 17;
+        ink.Text(title, b.Left + 40, b.Top + 25, Fonts.NumberBold, titleSize, Palette.Gold, maxWidth: titleWidth);
         // settings button: a gear at the right end of the header (the whole header opens the settings)
         Gear(b.Right - 10, b.Top + 20, 9, pal.Label);
         if (adminInHeader && r.Alarm == null)

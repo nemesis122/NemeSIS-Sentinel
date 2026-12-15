@@ -16,6 +16,9 @@ public static class Designs
 {
     public const string Glassworks = "Glassworks";
     public const string GlassworksCoolant = "Glassworks Coolant";
+    public const string CoolantSocketBlock = "glassworks-coolant-socket-block";
+    public const string CoolantImmersionSlot = "glassworks-coolant-immersion-slot";
+    public const string CoolantManifoldGrid = "glassworks-coolant-manifold-grid";
     public const string StackedDies = "glassworks-stacked-dies";
     public const string CoolantBank = "glassworks-coolant-bank";
     public const string RealGlass = "real-glass-metal";
@@ -29,6 +32,8 @@ public static class Designs
         new(id, name, id, LiquidEffect.Bubbles, GlassworksCoolant);
 
     public static bool IsRealSidebar(this Design design) => design.Family is Glassworks or GlassworksCoolant;
+    public static bool IsCoolantHardware(this Design design) =>
+        design.Id is CoolantSocketBlock or CoolantImmersionSlot or CoolantManifoldGrid;
     public static bool IsRealRack(this Design design) =>
         design.Id == RealRack || design.GlassworksVariant is 2 or 4 or 6 or 8 or 10;
 
@@ -88,6 +93,9 @@ public static class Designs
         CoolantDesign("glassworks-coolant-vapor-vault", "08 · Vapor Vault"),
         CoolantDesign("glassworks-coolant-tidal-duplex", "09 · Tidal Duplex"),
         CoolantDesign("glassworks-coolant-reservoir-rack", "10 · Reservoir Rack"),
+        CoolantDesign(CoolantSocketBlock, "11 · Socket Block"),
+        CoolantDesign(CoolantImmersionSlot, "12 · Immersion Slot"),
+        CoolantDesign(CoolantManifoldGrid, "13 · Manifold Grid"),
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
         new Design("vortex-tubes", "Vortex Tubes", "capsule", LiquidEffect.Vortex, "Lumen favourites"),
         new Design("jelly-tubes", "Jelly Tubes", "testtube", LiquidEffect.Jelly, "Lumen favourites"),

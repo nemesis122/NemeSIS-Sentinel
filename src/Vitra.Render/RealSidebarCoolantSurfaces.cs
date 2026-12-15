@@ -17,6 +17,9 @@ internal sealed partial class RealSidebar
         ["glassworks-coolant-vapor-vault"] = new([0.448f, 0.638f], [0.242f], [0.379f], [0.300f, 0.419f]),
         ["glassworks-coolant-tidal-duplex"] = new([0.511f, 0.682f], [0.333f, 0.350f], [0.444f], [0.222f, 0.389f]),
         ["glassworks-coolant-reservoir-rack"] = new([0.412f, 0.603f], [0.222f, 0.222f], [0.379f], [0.333f, 0.583f]),
+        ["glassworks-coolant-socket-block"] = new([0.487f], [0.413f], [0.162f], [0.310f, 0.345f]),
+        ["glassworks-coolant-immersion-slot"] = new([0.455f], [0.443f, 0.443f, 0.430f], [0.250f], [0.600f, 0.600f]),
+        ["glassworks-coolant-manifold-grid"] = new([0.271f, 0.292f], [0.257f, 0.257f], [0.267f, 0.267f], [0.217f, 0.269f]),
     };
 
     private float? BankSurface(string part, int index)

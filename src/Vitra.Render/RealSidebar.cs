@@ -52,7 +52,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         float span = Full || settings.Horizontal ? width - 2 * margin : Math.Min(width - 2 * margin,620);
         var region = SKRect.Create((width-span)/2,bodyTop,span,height-bodyTop-8);
         if (region.Width < 100 || region.Height < 100) return;
-        float gap = Full ? 14 : 7;
+        bool mounted = design.IsCoolantHardware();
+        float gap = Full ? 14 : mounted && !settings.Horizontal ? 4 : 7;
         if (rack) Chassis(region);
         if (rack) region.Inflate(-4,-4);
 
@@ -73,7 +74,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         else
         {
             float available = region.Height - gap * 4;
-            float[] fractions = CoolantBank ? [.260f,.144f,.204f,.177f,.215f]
+            float[] fractions = mounted ? [.284f,.157f,.232f,.119f,.208f]
+                : CoolantBank ? [.260f,.144f,.204f,.177f,.215f]
                 : rack ? [.205f,.190f,.172f,.221f,.212f] : [.215f,.171f,.189f,.211f,.214f];
             panels = new SKRect[5];
             float top = region.Top;

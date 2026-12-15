@@ -53,6 +53,30 @@ public class FeatureTests
         }
     }
     [Fact]
+    public void Coolant_title_and_rates_fit_at_the_narrow_sidebar_width()
+    {
+        foreach (var design in Designs.All.Where(d => d.Family == Designs.GlassworksCoolant))
+        foreach (var edge in Enum.GetValues<Edge>())
+        {
+            var settings = new VitraSettings { Design = design.Id, Edge = edge, Animation = false,
+                SidebarWidth = VitraSettings.MinSidebarWidth };
+            var snapshot = Profiles.Get("amd-nvidia", 1) with { SystemVolumeRates = (8_192, 960_000_000) };
+            int width = settings.Horizontal ? 1920 : settings.Width;
+            int height = settings.Horizontal ? 220 : 1080;
+            using var surface = SKSurface.Create(new SKImageInfo(width, height));
+            var scene = new Scene(surface.Canvas, new ReadoutBuilder().Build(snapshot, settings), settings, 1, null);
+            scene.Draw(width, height, "21:47");
+            Assert.Contains(scene.Texts, t => t.Owner == "header" && t.Text == "NemeSIS Glassworks");
+            foreach (string owner in new[] { "NVMe", "NETWORK" })
+            {
+                var readings = scene.Texts.Where(t => t.Owner == owner && t.Text.EndsWith("/s", StringComparison.Ordinal)).ToArray();
+                Assert.True(readings.Length == 2, $"{design.Id}/{edge}: both {owner} rates must fit");
+                Assert.All(readings, reading => Assert.True(reading.Size >= 11, $"{design.Id}/{edge}: {reading.Text} is too small"));
+            }
+        }
+    }
+
+    [Fact]
     public void Glassworks_shows_full_load_during_a_design_change()
     {
         foreach (var design in Designs.All.Where(d => d.IsRealSidebar()))

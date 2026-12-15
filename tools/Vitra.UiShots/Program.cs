@@ -77,8 +77,8 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         if (controller.Settings.Design == Designs.StackedDies)
             throw new InvalidOperationException("Could not activate a different design before the Glassworks test");
         var coolantGroup = Chip(Designs.GlassworksCoolant) ?? throw new InvalidOperationException("Missing Glassworks Coolant filter");
-        if (!Equals(coolantGroup.Content, "Glassworks Coolant   10"))
-            throw new InvalidOperationException("Glassworks Coolant should list ten designs");
+        if (!Equals(coolantGroup.Content, "Glassworks Coolant   13"))
+            throw new InvalidOperationException("Glassworks Coolant should list thirteen designs");
         Click(coolantGroup);
         Shot(settings, "settings-glassworks-coolant");
         var coolantCards = settings.GetVisualDescendants().OfType<Button>()
