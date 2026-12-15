@@ -45,6 +45,8 @@ internal sealed partial class RealSidebar
 
         var mask = HardwareMasks.GetOrAdd((Variant, part),
             key => CreateHardwareMask(ConceptImage(key.Variant), ComponentLayout.Art(key.Part)));
+        if (Moving && EnhancedLegacy && design.Id == "glassworks-heatpipe-bridge" && part is "cpu" or "gpu" or "drive")
+            HeatpipeHighlights(part, art, heat);
         if (processor)
         {
             var tint = Liquid(heat, Water);
@@ -92,7 +94,7 @@ internal sealed partial class RealSidebar
             using var state = new SKAutoCanvasRestore(canvas);
             canvas.SaveLayer(art, null);
             var tint = mask.HasWater ? Water : Brass;
-            float phase = time * .53f + (part == "drive" ? .1f : .42f);
+            float phase = time * (EnhancedLegacy ? .67f : .53f) + (part == "drive" ? .1f : .42f);
             var glimmer = Palette.Mix(tint, SKColors.White, .64);
             using var light = new SKPaint { Color = glimmer.WithAlpha((byte)(27 + 116 * Wave(phase))) };
             canvas.DrawRect(art, light);
@@ -151,23 +153,24 @@ internal sealed partial class RealSidebar
     private void HardwarePulse(SKRect art, SKImage mask, string key, SKColor tint, float activity,
         bool reverse, float from, float to, bool idle = false)
     {
-        if (!idle && activity <= .0001f) return;
+        bool ambient = EnhancedLegacy && !idle && activity <= .0001f;
+        if (!ambient && !idle && activity <= .0001f) return;
 
         using var state = new SKAutoCanvasRestore(canvas);
         using var glow = new SKPaint { BlendMode = SKBlendMode.Screen };
         canvas.SaveLayer(art, glow);
         glow.BlendMode = SKBlendMode.SrcOver;
         var lane = B(art.Left, art.Top + from * art.Height, art.Right, art.Top + to * art.Height);
-        float speed = idle ? .49f + .79f * activity : .32f + .96f * activity;
+        float speed = ambient ? .40f : idle ? .49f + .79f * activity : .32f + .96f * activity;
         float phase = Phase.Of($"glassworks-hardware:{Variant}:{key}", time, speed);
         float radius = art.Width * (.068f + activity * .063f);
         float signal = MathF.Sqrt(activity);
         float direction = reverse ? -1 : 1;
         for (int pulse = 0; pulse < 4; pulse++)
         {
-            float weight = Unit((idle ? 2.55f : .96f) + signal * (idle ? 1.25f : 3.2f) - pulse);
+            float weight = Unit((ambient ? 2.25f : idle ? 2.55f : .96f) + signal * (idle ? 1.25f : 3.2f) - pulse);
             if (weight <= .01f) break;
-            byte alpha = (byte)((idle ? 122 + activity * 88 : 75 + signal * 165) * weight);
+            byte alpha = (byte)((ambient ? 119 : idle ? 122 + activity * 88 + (EnhancedLegacy ? 28 : 0) : 75 + signal * 165) * weight);
             float x = art.Left - radius + (art.Width + radius * 2) * Fraction(direction * phase + pulse * .25f);
             using var light = SKShader.CreateLinearGradient(
                 new SKPoint(x - radius, 0), new SKPoint(x + radius, 0),

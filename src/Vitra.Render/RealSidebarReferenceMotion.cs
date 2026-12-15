@@ -135,6 +135,8 @@ internal sealed partial class RealSidebar
         if (!pulse && !reflection) return;
         using var measure = new SKPathMeasure(path, false);
         if (reflection) GlassReflection(measure, part == "tx" ? .42f : 0, liquid);
+        if (Moving && EnhancedLegacy)
+            DrawEnhancedLegacyRoute(measure, part, liquid, reverse || part == "tx");
         if (pulse)
         {
             float speed = sensorIdleAllowed ? .54f + .86f * activity : .36f + 1.04f * activity;

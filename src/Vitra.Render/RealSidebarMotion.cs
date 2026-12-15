@@ -241,11 +241,11 @@ internal sealed partial class RealSidebar
     {
         float length = measure.Length;
         if (length < 12) return;
-        float center = .14f + .72f * Wave(time * .36f + offset);
+        float center = .14f + .72f * Wave(time * (EnhancedLegacy ? .47f : .36f) + offset);
         using var ripple = new SKPath();
         if (!measure.GetSegment((center - .09f) * length, (center + .09f) * length, ripple, true)) return;
-        Line(ripple, color, 4.6f, .32f, SKBlendMode.Screen);
-        Line(ripple, Palette.Mix(color, SKColors.White, .67), 1.4f, .52f, SKBlendMode.Screen);
+        Line(ripple, color, EnhancedLegacy ? 6.2f : 4.6f, EnhancedLegacy ? .44f : .32f, SKBlendMode.Screen);
+        Line(ripple, Palette.Mix(color, SKColors.White, .67), EnhancedLegacy ? 1.85f : 1.4f, EnhancedLegacy ? .65f : .52f, SKBlendMode.Screen);
         if (measure.GetPositionAndTangent(center * length, out var point, out _))
             Glint(point, color, 1.55f, .77f);
     }

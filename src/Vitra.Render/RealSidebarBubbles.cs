@@ -43,8 +43,14 @@ internal sealed partial class RealSidebar
         if (!Moving || !settings.SmartEffects || !settings.SmartBubbles || liquid.Width < 12 || liquid.Height < 7 ||
             canvas.QuickReject(liquid)) return;
         float maxRadius = Math.Min(liquid.Width * .078f, Math.Min(liquid.Height * .24f, 4.6f));
+        bool boost = EnhancedCoolant || EnhancedLegacy;
+        if (boost)
+        {
+            count = (int)Math.Min(104, Math.Max(count + 4, count * 1.55f));
+            maxRadius = Math.Min(5.8f, maxRadius * 1.19f);
+        }
         var shine = Palette.Mix(tint, SKColors.White, .72);
-        float progress = Phase.Of($"bubbles:{Variant}:{liquid.Left:0}:{liquid.Bottom:0}", time, .43f + .49f * activity);
+        float progress = Phase.Of($"bubbles:{Variant}:{liquid.Left:0}:{liquid.Bottom:0}", time, .43f + .49f * activity + (boost ? .08f : 0));
         using var outline = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .64f };
         using var glint = new SKPaint { IsAntialias = true };
         using var clip = new SKRoundRect(liquid, Math.Min(7,liquid.Width*.12f), Math.Min(7,liquid.Height*.12f));
@@ -70,7 +76,7 @@ internal sealed partial class RealSidebar
     {
         if (!Moving || !settings.FxSlosh || liquid.Width < 20 || canvas.QuickReject(liquid)) return;
         float phase = WaterPhase(liquid, activity);
-        float height = WaveHeight(liquid, activity);
+        float height = WaveHeight(liquid, activity) * (EnhancedLegacy ? 1.29f : 1);
         using var wave = new SKPath();
         TraceWaterline(wave, liquid, phase, height);
         PaintWaterline(wave, tint, height);

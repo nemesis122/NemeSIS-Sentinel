@@ -51,7 +51,7 @@ internal sealed partial class RealSidebar
     private void TurnRotor(SKImage image, SKRect source, float x, float y, float radius, float load, string key, bool reverse = false)
     {
         var rotor = B(x - radius, y - radius, x + radius, y + radius);
-        float turn = Phase.Of($"reference:{Variant}:rotor:{key}", time, .23f + load * 1.77f) * 360;
+        float turn = Phase.Of($"reference:{Variant}:rotor:{key}", time, (EnhancedLegacy ? .37f : .23f) + load * 1.77f) * 360;
         using var clip = new SKPath();
         clip.AddCircle(x, y, radius - .4f);
         using var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
@@ -102,7 +102,7 @@ internal sealed partial class RealSidebar
     private void OpposedPistons(SKImage image, SKRect source, float load)
     {
         float displacement = MathF.Sin(Phase.Of("reference:16:piston", time, .69f + 1.86f * load) * MathF.Tau)
-            * (3.5f + 4.1f * load);
+            * ((EnhancedLegacy ? 5.2f : 3.5f) + 4.1f * load);
         var reference = B(0, 0, 380, 760);
         using var paint = new SKPaint { FilterQuality = SKFilterQuality.High, IsAntialias = true };
         using var restore = new SKAutoCanvasRestore(canvas);

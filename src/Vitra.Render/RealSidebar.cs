@@ -519,15 +519,30 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
 
     private void DrawHardwareName(string name, float left, float right, float baseline)
     {
-        const float size = 11;
+        const float minimumSize = 11;
         float width = right - left;
         if (string.IsNullOrWhiteSpace(name) || width < 52) return;
-        // On a narrow sidebar the scaled artwork would print the name below the readable minimum: leave it out.
-        if (ink.TextBoundsTransform is { } scale && size * scale.ScaleX < 10) return;
+        // A scaled (narrow) artwork draws the name larger in art units, so on screen it stays at the readable minimum.
+        float scale = ink.TextBoundsTransform?.ScaleX ?? 1;
+        float size = minimumSize / Math.Min(1, scale);
+        bool narrow = scale < 1 || (!settings.Horizontal && !Full && settings.Width <= VitraSettings.MinSidebarWidth);
         if (Ink.Measure(name, Fonts.LabelSemi, size) > width)
         {
             if (name.StartsWith("AMD ", StringComparison.OrdinalIgnoreCase)) name = name[4..];
             if (name.StartsWith("NVIDIA ", StringComparison.OrdinalIgnoreCase)) name = name[7..];
+            if (narrow && Ink.Measure(name, Fonts.LabelSemi, size) > width)
+            {
+                if (name.StartsWith("Intel ", StringComparison.OrdinalIgnoreCase)) name = name[6..];
+                if (name.StartsWith("GeForce ", StringComparison.OrdinalIgnoreCase)) name = name[8..];
+                if (name.StartsWith("Radeon ", StringComparison.OrdinalIgnoreCase)) name = name[7..];
+                // Keep the model suffix visible when a long marketing name exhausts the header.
+                while (Ink.Measure(name, Fonts.LabelSemi, size) > width)
+                {
+                    int firstSpace = name.IndexOf(' ');
+                    if (firstSpace < 0) break;
+                    name = name[(firstSpace + 1)..].TrimStart();
+                }
+            }
         }
         // Still too long: "RTX 4080" reads better than "GeForce RTX 4…".
         if (Ink.Measure(name, Fonts.LabelSemi, size) > width)

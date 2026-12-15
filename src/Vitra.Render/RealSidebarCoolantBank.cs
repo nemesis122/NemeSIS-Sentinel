@@ -220,7 +220,7 @@ internal sealed partial class RealSidebar
         if (window.Width < 2 || window.Height < 3) return;
         if (referenceSurface is float surface)
         {
-            AnimateBankPhotograph(window, surface, activity, tint, key, read, write, glow);
+            AnimateBankPhotograph(art, window, surface, activity, tint, key, read, write, glow);
             return;
         }
 
@@ -235,8 +235,11 @@ internal sealed partial class RealSidebar
         canvas.DrawImage(art.Image, cleanGlass, window, paint);
         float level = window.Bottom - window.Height * fill;
         var liquid = new SKRect(window.Left, level, window.Right, window.Bottom);
-        float waveHeight = Moving && settings.FxSlosh && window.Width >= 16
-            ? Math.Min(5, window.Height * (.035f + .075f * activity)) : 0;
+        float waveHeight = 0;
+        if (Moving && settings.FxSlosh && window.Width >= 16)
+            waveHeight = EnhancedCoolant
+                ? Math.Min(7.5f, window.Height * (.085f + .090f * activity))
+                : Math.Min(5, window.Height * (.035f + .075f * activity));
         float phase = waveHeight > 0 ? Phase.Of($"{design.Id}:wave:{key}", time, .34f + .58f * activity) : 0;
         using var waterline = new SKPath();
         TraceWaterline(waterline, liquid, phase, waveHeight);
@@ -268,7 +271,7 @@ internal sealed partial class RealSidebar
         canvas.DrawPath(waterline, paint);
     }
 
-    private void AnimateBankPhotograph(SKRect glass, float surface, float activity, SKColor tint, string key,
+    private void AnimateBankPhotograph(Artwork art, SKRect glass, float surface, float activity, SKColor tint, string key,
         float? read, float? write, float glow = 0)
     {
         var liquid = new SKRect(glass.Left, glass.Top + glass.Height * surface, glass.Right, glass.Bottom);
@@ -276,6 +279,12 @@ internal sealed partial class RealSidebar
         using var rounded = new SKRoundRect(glass, Math.Min(4, glass.Width * .10f), Math.Min(4, glass.Height * .10f));
         canvas.ClipRoundRect(rounded, antialias: true);
 
+        if (EnhancedCoolant && Moving && settings.FxSlosh && glass.Width >= 16 && liquid.Height >= 6)
+        {
+            float phase = Phase.Of($"{design.Id}:bank-wave:{key}", time, .42f + .57f * activity);
+            float amplitude = Math.Min(7.2f, Math.Min(glass.Height * .19f, liquid.Height * .43f)) * (.78f + .22f * activity);
+            RefractCoolant(art, glass, liquid.Top, phase, amplitude);
+        }
         // The reference plates contain beveled and tapered glass. Keep those photographed
         // edges visible and add motion inside the existing liquid instead of repainting the tank.
         if (glow > 0 && key is not ("drive" or "down" or "up"))
@@ -292,7 +301,7 @@ internal sealed partial class RealSidebar
             canvas.DrawRect(liquid, warmth);
         }
         if (!Moving) return;
-        if (settings.FxSlosh && glass.Width >= 16)
+        if (settings.FxSlosh && glass.Width >= 16 && !EnhancedCoolant)
         {
             float height = Math.Min(3.7f, liquid.Height * (.09f + .13f * activity));
             using var wave = new SKPath();
