@@ -96,7 +96,7 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         }
         Console.WriteLine($"Glassworks Coolant: {coolantCards.Length} visible and selectable");
         var instruments = Chip(Designs.GlassworksInstruments) ?? throw new InvalidOperationException("Missing Glassworks Instruments filter");
-        if (!Equals(instruments.Content, "Glassworks Instruments   31"))
+        if (!Equals(instruments.Content, "Glassworks Instruments   30"))
             throw new InvalidOperationException("Glassworks Instruments should list thirty-one designs");
         Click(instruments);
         Shot(settings, "settings-glassworks-instruments");

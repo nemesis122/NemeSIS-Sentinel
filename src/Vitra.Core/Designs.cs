@@ -119,7 +119,6 @@ public static class Designs
         InstrumentDesign("glassworks-instrument-dual-reservoir-spine", "52 · Dual Reservoir Spine"),
         InstrumentDesign("glassworks-instrument-flow-meter-rack", "55 · Flow Meter Rack"),
         InstrumentDesign("glassworks-instrument-liquid-busbar", "59 · Liquid Busbar"),
-        InstrumentDesign("glassworks-instrument-liquid-dial", "63 · Liquid Dial"),
         InstrumentDesign("glassworks-instrument-fiber-polarity", "65 · Fiber Polarity"),
         InstrumentDesign("glassworks-instrument-shutter-drive", "69 · Shutter Drive"),
         InstrumentDesign("glassworks-instrument-return-loop", "70 · Return Loop"),

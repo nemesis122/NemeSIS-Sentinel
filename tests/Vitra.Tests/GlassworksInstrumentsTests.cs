@@ -11,7 +11,7 @@ public class GlassworksInstrumentsTests
     {
         var instruments = Designs.All.Where(d => d.IsGlassworksInstrument()).ToArray();
         Assert.Equal(new[] { "01", "02", "04", "05", "06", "11", "12", "13", "33", "35", "38", "41", "43",
-            "46", "49", "52", "55", "59", "63", "65", "69", "70", "75", "77", "78", "80", "86", "88",
+            "46", "49", "52", "55", "59", "65", "69", "70", "75", "77", "78", "80", "86", "88",
             "93", "94", "96" }, instruments.Select(design => design.Name[..2]));
         foreach (var design in instruments)
         {
