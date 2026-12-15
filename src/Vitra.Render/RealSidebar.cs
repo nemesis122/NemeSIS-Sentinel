@@ -204,6 +204,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         string part = gpu ? "gpu" : "cpu";
         if (Variant > 0) DrawWorkshopArtMotion(art, part, activity, heat);
         else Motif(art, part, activity, heat);
+        LivingConcept(art, part, activity, 0, heat);
 
     }
 
@@ -274,6 +275,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         var art = PaintConceptArt("drive", well);
         if (Variant > 0) DrawWorkshopArtMotion(art, "drive", read, outActivity: write);
         else DrawLegacyStorageMotion(art, read, write);
+        LivingConcept(art, "drive", read, write, 0);
     }
 
     private void DrawStorageReadings(float left, float right, float baseline, float size)
@@ -336,6 +338,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         float up = NetworkLevel(net?.UpBytesPerSecond, net?.LinkBitsPerSecond, net?.UpFill ?? 0);
         if (Variant > 0) DrawWorkshopArtMotion(art, "network", down, outActivity: up);
         else NetworkMotion(art, down, up);
+        LivingConcept(art, "network", down, up, 0);
     }
 
     private void DrawNetworkReadings(float left, float right, float baseline, float size)

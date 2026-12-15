@@ -90,6 +90,7 @@ internal sealed partial class RealSidebar
             HardwareEffects("gpu", layout.Art("gpu"));
             HardwareEffects("drive", layout.Art("drive"));
             HardwareEffects("network", layout.Art("network"));
+            LivingHardware(image, layout.Art("cpu"), layout.Art("gpu"), layout.Art("drive"), layout.Art("network"));
         }
         finally
         {

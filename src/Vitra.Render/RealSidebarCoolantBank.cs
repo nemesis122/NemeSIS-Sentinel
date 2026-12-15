@@ -26,7 +26,7 @@ internal sealed partial class RealSidebar
     {
         var art = PaintBankPlate(gpu ? "gpu" : "cpu", well);
         float heat = HeatLevel(temperature);
-        try { DrawBankProcessorTanks(art, gpu, load, heat); }
+        try { DrawBankProcessorTanks(art, gpu, load, heat); LivingPart(art, gpu ? "gpu" : "cpu", load, 0, heat); }
         finally { BankMist(art.Region, well, BankHeat(heat), load); }
     }
 
@@ -77,6 +77,7 @@ internal sealed partial class RealSidebar
             BankVessel(art, tanks[i], .38f + .20f * activity, activity, BankBlue, $"drive-{i}",
                 tanks.Length == 1 || i == 0 ? read : 0, tanks.Length == 1 || i == 1 ? write : 0,
                 referenceSurface: BankSurface("drive", i));
+        LivingPart(art, "drive", read, write, 0);
     }
 
     private void DrawBankNetwork(SKRect well, float down, float up)
@@ -87,6 +88,7 @@ internal sealed partial class RealSidebar
             referenceSurface: BankSurface("network", 0));
         BankVessel(art, network[1], .29f + .37f * up, up, BankAmber, "up",
             referenceSurface: BankSurface("network", 1));
+        LivingPart(art, "network", down, up, 0);
     }
 
     private Artwork PaintBankPlate(string part, SKRect well)

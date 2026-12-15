@@ -128,6 +128,7 @@ internal sealed partial class RealSidebar
                 DrawWorkshop(workshop!, image, source);
             DrawReferenceMotion();
             DrawReferenceMechanisms(image, source);
+            LivingReference(image, source, B(0, 0, 380, 760));
         }
     }
 

@@ -57,7 +57,7 @@ internal sealed partial class RealSidebar
             FeatherEdges(frame, Math.Min(frame.Width, frame.Height) * .06f);
         }
         if (art.Region.Width < 12 || art.Region.Height < 8) return;
-        try { AnimateInstrument(art, part, load, other, heat); }
+        try { AnimateInstrument(art, part, load, other, heat); LivingPart(art, part, load, other ?? 0, heat); }
         finally { if (part is "cpu" or "gpu") BankMist(art.Region, well, BankHeat(heat), load); }
     }
 
