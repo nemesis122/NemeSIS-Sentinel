@@ -95,6 +95,24 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
                 throw new InvalidOperationException($"Could not activate {id}");
         }
         Console.WriteLine($"Glassworks Coolant: {coolantCards.Length} visible and selectable");
+        var instruments = Chip(Designs.GlassworksInstruments) ?? throw new InvalidOperationException("Missing Glassworks Instruments filter");
+        if (!Equals(instruments.Content, "Glassworks Instruments   31"))
+            throw new InvalidOperationException("Glassworks Instruments should list thirty-one designs");
+        Click(instruments);
+        Shot(settings, "settings-glassworks-instruments");
+        var instrumentCards = settings.GetVisualDescendants().OfType<Button>()
+            .Where(b => Equals(ToolTip.GetTip(b), Designs.GlassworksInstruments)).ToArray();
+        var instrumentIds = Designs.All.Where(d => d.IsGlassworksInstrument()).Select(d => d.Id);
+        if (!instrumentCards.Select(Avalonia.Automation.AutomationProperties.GetAutomationId).SequenceEqual(instrumentIds))
+            throw new InvalidOperationException("Incorrect Glassworks Instruments catalogue");
+        foreach (var card in instrumentCards)
+        {
+            string? id = Avalonia.Automation.AutomationProperties.GetAutomationId(card);
+            Click(card);
+            if (controller.Settings.Design != id)
+                throw new InvalidOperationException($"Could not activate {id}");
+        }
+        Console.WriteLine($"Glassworks Instruments: {instrumentCards.Length} visible and selectable");
         var glassworks = Chip(Designs.Glassworks + "   ") ?? throw new InvalidOperationException("Missing Glassworks filter");
         if (!Equals(glassworks.Content, "Glassworks   43"))
             throw new InvalidOperationException("The Glassworks filter should show its 43 designs like the other groups");

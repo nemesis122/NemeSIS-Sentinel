@@ -79,7 +79,7 @@ public sealed class Scene
     public void Draw(float width, float height, string clock)
     {
         C.TotalMatrix.TryInvert(out baseInv);
-        if (design.IsCoolantHardware())
+        if (design.IsCoolantHardware() || design.IsGlassworksInstrument())
         {
             using var black = new SKPaint { Color = SKColors.Black };
             C.DrawRect(0, 0, width, height, black);
@@ -522,7 +522,7 @@ public sealed class Scene
     private void HeaderBlock(SKRect b, string clock)
     {
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
-        bool glassworksTitle = design.Family == Designs.GlassworksCoolant;
+        bool glassworksTitle = design.Family is Designs.GlassworksCoolant or Designs.GlassworksInstruments;
         string title = glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
         // Keep a clear gap to the clock: the longer Glassworks title shrinks on narrow sidebars.
         float titleWidth = glassworksTitle

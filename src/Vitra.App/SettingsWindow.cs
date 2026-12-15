@@ -174,7 +174,7 @@ public sealed class SettingsWindow : Window
         var grid = new StackPanel { Spacing = 4 };
         var chips = new WrapPanel { Orientation = Orientation.Horizontal };
         static string GroupOf(Design d) => d.IsRealSidebar() ? d.Family : d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
-        string[] order = { Designs.Glassworks, Designs.GlassworksCoolant, Designs.Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
+        string[] order = { Designs.Glassworks, Designs.GlassworksCoolant, Designs.GlassworksInstruments, Designs.Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
         void Fill()
         {
             grid.Children.Clear(); chips.Children.Clear();
@@ -188,6 +188,8 @@ public sealed class SettingsWindow : Window
                     Avalonia.Automation.AutomationProperties.SetAutomationId(b, "GlassworksGroup");
                 if (key == Designs.GlassworksCoolant)
                     Avalonia.Automation.AutomationProperties.SetAutomationId(b, "GlassworksCoolantGroup");
+                if (key == Designs.GlassworksInstruments)
+                    Avalonia.Automation.AutomationProperties.SetAutomationId(b, "GlassworksInstrumentsGroup");
                 b.Click += (_, _) => { group = key; Fill(); };
                 chips.Children.Add(b);
             }

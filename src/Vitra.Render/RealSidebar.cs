@@ -75,6 +75,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         {
             float available = region.Height - gap * 4;
             float[] fractions = mounted ? [.284f,.157f,.232f,.119f,.208f]
+                : Instrument ? InstrumentFractions(region.Width)
                 : CoolantBank ? [.260f,.144f,.204f,.177f,.215f]
                 : rack ? [.205f,.190f,.172f,.221f,.212f] : [.215f,.171f,.189f,.211f,.214f];
             panels = new SKRect[5];
@@ -144,8 +145,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         canvas.Restore();
         float baseline = area.Top + 19;
         float titleSize = area.Width >= 290 ? 16 : 13;
-        // Coolant reads as large as the Glassworks sidebars (18 px processor values).
-        float valueSize = area.Width >= 290 ? (CoolantBank ? 18 : 15) : 12;
+        // Coolant and Instruments read as large as the Glassworks sidebars (18 px processor values).
+        float valueSize = area.Width >= 290 ? (CoolantBank || Instrument ? 18 : 15) : 12;
         float titleRight = indent + 10 + ink.Text(title, indent + 10, baseline, WorkshopSerif, titleSize,
             CaptionColour, maxWidth: area.Width * (summary.Length == 0 ? .82f : .39f));
         float summaryWidth = Math.Max(1, area.Right - titleRight - 21);
@@ -172,6 +173,11 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
             ProcessorReadingColour((gpu ? live.Gpu : live.Cpu)?.Temp, load), name);
         var well = new SKRect(area.Left+9,area.Top+28,area.Right-9,area.Bottom-8);
         if (well.Height < 14) return;
+        if (Instrument)
+        {
+            DrawInstrument(well, gpu ? "gpu" : "cpu", activity, heat: heat);
+            return;
+        }
         if (CoolantBank)
         {
             DrawBankProcessor(well, gpu, activity, hero?.Temp);
@@ -225,13 +231,14 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
                 float fill = Unit(visual.Cores[i] / 100);
                 var well = SKRect.Create(x-cell*.46f,y,cell*.92f,artHeight);
                 if (CoolantBank) DrawBankCore(well, ToFull(fill), i);
+                else if (Instrument) DrawInstrumentCore(well, ToFull(fill), i);
                 else
                 {
                     var art = PaintArt("core", well);
                     float ripple = Moving ? MathF.Sin(time * 7 + i * .73f) * (.005f + .012f * fill) : 0;
                     float surface = .83f - fill * .61f + ripple;
                     FillVessel(art,.27f,.74f,.205f,rack ? .46f : .51f,.83f,surface,
-                        rack ? Water : Brass);
+                        Instrument ? Palette.Mix(InstrumentTint, Palette.Red, Sweep) : rack ? Water : Brass);
                 }
             }
             if (indices) ink.Text($"{i+1}",x,y+stepY-(percent ? 16 : 3),Fonts.LabelSemi,labelSize,CaptionColour,Align.Center);
@@ -249,11 +256,16 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         Panel(area, "NVMe · C:", Tone.Drive);
         float titleSize = area.Width >= 290 ? 16 : 13;
         float left = area.Left + 27 + Ink.Measure("NVMe · C:", WorkshopSerif, titleSize);
-        DrawStorageReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? (CoolantBank ? 15 : 13) : 11);
+        DrawStorageReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? (CoolantBank || Instrument ? 15 : 13) : 11);
         var well = new SKRect(area.Left + 9, area.Top + 29, area.Right - 9, area.Bottom - 8);
         if (well.Height < 13) return;
         var motionDrive = visual.Drives.FirstOrDefault();
         float read = ToFull(motionDrive?.ReadFill ?? 0), write = ToFull(motionDrive?.WriteFill ?? 0);
+        if (Instrument)
+        {
+            DrawInstrument(well, "drive", read, write);
+            return;
+        }
         if (CoolantBank)
         {
             DrawBankStorage(well, read, write);
@@ -301,10 +313,17 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         Panel(area, "NETWORK", Tone.Down);
         float titleSize = area.Width >= 290 ? 16 : 13;
         float left = area.Left + 26 + Ink.Measure("NETWORK", WorkshopSerif, titleSize);
-        DrawNetworkReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? (CoolantBank ? 15 : 13) : 11);
+        DrawNetworkReadings(left, area.Right - 11, area.Top + 19, area.Width >= 290 ? (CoolantBank || Instrument ? 15 : 13) : 11);
         var well = new SKRect(area.Left + 9, area.Top + 29, area.Right - 9, area.Bottom - 8);
         if (well.Height < 13) return;
         var net = visual.Net;
+        if (Instrument)
+        {
+            DrawInstrument(well, "network",
+                NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0),
+                NetworkLevel(net?.UpBytesPerSecond, net?.LinkBitsPerSecond, net?.UpFill ?? 0));
+            return;
+        }
         if (CoolantBank)
         {
             DrawBankNetwork(well, NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0),

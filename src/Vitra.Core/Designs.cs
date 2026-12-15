@@ -16,6 +16,7 @@ public static class Designs
 {
     public const string Glassworks = "Glassworks";
     public const string GlassworksCoolant = "Glassworks Coolant";
+    public const string GlassworksInstruments = "Glassworks Instruments";
     public const string CoolantSocketBlock = "glassworks-coolant-socket-block";
     public const string CoolantImmersionSlot = "glassworks-coolant-immersion-slot";
     public const string CoolantManifoldGrid = "glassworks-coolant-manifold-grid";
@@ -31,7 +32,11 @@ public static class Designs
     private static Design CoolantDesign(string id, string name) =>
         new(id, name, id, LiquidEffect.Bubbles, GlassworksCoolant);
 
-    public static bool IsRealSidebar(this Design design) => design.Family is Glassworks or GlassworksCoolant;
+    private static Design InstrumentDesign(string id, string name) =>
+        new(id, name, id, LiquidEffect.Bubbles, GlassworksInstruments);
+
+    public static bool IsRealSidebar(this Design design) => design.Family is Glassworks or GlassworksCoolant or GlassworksInstruments;
+    public static bool IsGlassworksInstrument(this Design design) => design.Family == GlassworksInstruments;
     public static bool IsCoolantHardware(this Design design) =>
         design.Id is CoolantSocketBlock or CoolantImmersionSlot or CoolantManifoldGrid;
     public static bool IsRealRack(this Design design) =>
@@ -96,6 +101,37 @@ public static class Designs
         CoolantDesign(CoolantSocketBlock, "11 · Socket Block"),
         CoolantDesign(CoolantImmersionSlot, "12 · Immersion Slot"),
         CoolantDesign(CoolantManifoldGrid, "13 · Manifold Grid"),
+        InstrumentDesign("glassworks-instrument-arc-relay", "01 · Arc Relay"),
+        InstrumentDesign("glassworks-instrument-ceramic-weave", "02 · Ceramic Weave"),
+        InstrumentDesign("glassworks-instrument-fiber-matrix", "04 · Fiber Matrix"),
+        InstrumentDesign("glassworks-instrument-cathode-lab", "05 · Cathode Lab"),
+        InstrumentDesign("glassworks-instrument-thermal-forge", "06 · Thermal Forge"),
+        InstrumentDesign("glassworks-instrument-gravimeter", "11 · Gravimeter"),
+        InstrumentDesign("glassworks-instrument-diffraction-lab", "12 · Diffraction Lab"),
+        InstrumentDesign("glassworks-instrument-pneumatic-rack", "13 · Pneumatic Rack"),
+        InstrumentDesign("glassworks-instrument-pressure-bridge", "33 · Pressure Bridge"),
+        InstrumentDesign("glassworks-instrument-capacitor-pulse", "35 · Capacitor Pulse"),
+        InstrumentDesign("glassworks-instrument-thermal-vane", "38 · Thermal Vane"),
+        InstrumentDesign("glassworks-instrument-rack-blade", "41 · Rack Blade"),
+        InstrumentDesign("glassworks-instrument-cold-plate-split", "43 · Cold Plate Split"),
+        InstrumentDesign("glassworks-instrument-rack-manometer", "46 · Rack Manometer"),
+        InstrumentDesign("glassworks-instrument-server-flow-cell", "49 · Server Flow Cell"),
+        InstrumentDesign("glassworks-instrument-dual-reservoir-spine", "52 · Dual Reservoir Spine"),
+        InstrumentDesign("glassworks-instrument-flow-meter-rack", "55 · Flow Meter Rack"),
+        InstrumentDesign("glassworks-instrument-liquid-busbar", "59 · Liquid Busbar"),
+        InstrumentDesign("glassworks-instrument-liquid-dial", "63 · Liquid Dial"),
+        InstrumentDesign("glassworks-instrument-fiber-polarity", "65 · Fiber Polarity"),
+        InstrumentDesign("glassworks-instrument-shutter-drive", "69 · Shutter Drive"),
+        InstrumentDesign("glassworks-instrument-return-loop", "70 · Return Loop"),
+        InstrumentDesign("glassworks-instrument-damped-rotor", "75 · Damped Rotor"),
+        InstrumentDesign("glassworks-instrument-diffusion-gauge", "77 · Diffusion Gauge"),
+        InstrumentDesign("glassworks-instrument-bandwidth-comb", "78 · Bandwidth Comb"),
+        InstrumentDesign("glassworks-instrument-polar-duplex", "80 · Polar Duplex"),
+        InstrumentDesign("glassworks-instrument-magnetic-headstage", "86 · Magnetic Headstage"),
+        InstrumentDesign("glassworks-instrument-duplex-chiller", "88 · Duplex Chiller"),
+        InstrumentDesign("glassworks-instrument-capillary-bridge", "93 · Capillary Bridge"),
+        InstrumentDesign("glassworks-instrument-optical-gimbal", "94 · Optical Gimbal"),
+        InstrumentDesign("glassworks-instrument-meniscus-lens", "96 · Meniscus Lens"),
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
         new Design("vortex-tubes", "Vortex Tubes", "capsule", LiquidEffect.Vortex, "Lumen favourites"),
         new Design("jelly-tubes", "Jelly Tubes", "testtube", LiquidEffect.Jelly, "Lumen favourites"),
