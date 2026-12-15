@@ -64,10 +64,25 @@ internal sealed partial class RealSidebar
 
         var drive = WidenedArtwork(variant, "drive");
         var fiber = WidenedArtwork(variant, "network");
-        if (drive == null && fiber == null) return;
-        using var clean = surface.Snapshot();
-        if (drive is { } storage) WidenArtwork(canvas, clean, bounds, storage);
-        if (fiber is { } ports) WidenArtwork(canvas, clean, bounds, ports);
+        if (drive != null || fiber != null)
+        {
+            using var clean = surface.Snapshot();
+            if (drive is { } storage) WidenArtwork(canvas, clean, bounds, storage);
+            if (fiber is { } ports) WidenArtwork(canvas, clean, bounds, ports);
+        }
+        if (variant == 9) MirrorTurbineInlet(canvas, surface, bounds);
+    }
+
+    // CPU Turbine: the inlet pipes, mirrored, become the outlet, so the turbine fills the panel.
+    private static void MirrorTurbineInlet(SKCanvas canvas, SKSurface surface, SKRect bounds)
+    {
+        var inlet = B(24, 84, 117, 204);
+        const float axis = 186.5f;
+        using var artwork = surface.Snapshot();
+        using var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium };
+        using var restore = new SKAutoCanvasRestore(canvas);
+        canvas.Scale(-1, 1, axis, 0);
+        canvas.DrawImage(artwork, MapRect(inlet, ReferenceCanvas, bounds), inlet, paint);
     }
 
     private readonly record struct WidenedPanel(SKRect Art, float LeftCap, float RightCap, float NewRight)

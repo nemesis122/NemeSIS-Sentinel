@@ -431,8 +431,8 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
             (6,"cpu") => (.18f,.105f,.82f,.225f), (6,"gpu") => (.17f,.44f,.84f,.545f), (6,"drive") => (.17f,.610f,.69f,.672f), (6,"network") => (.15f,.81f,.84f,.95f),
             (7,"cpu") => (.10f,.115f,.90f,.24f), (7,"gpu") => (.09f,.46f,.91f,.58f), (7,"drive") => (.07f,.63f,.70f,.72f), (7,"network") => (.06f,.80f,.95f,.96f),
             (8,"cpu") => (.16f,.13f,.76f,.22f), (8,"gpu") => (.20f,.45f,.80f,.55f), (8,"drive") => (.175f,.622f,.762f,.707f), (8,"network") => (.20f,.84f,.78f,.925f),
-            (9,"cpu") => (.23f,.11f,.63f,.275f), (9,"gpu") => (.21f,.51f,.78f,.605f), (9,"drive") => (.24f,.68f,.63f,.78f), (9,"network") => (.20f,.83f,.65f,.93f),
-            (10,"cpu") => (.18f,.13f,.83f,.31f), (10,"gpu") => (.20f,.42f,.80f,.56f), (10,"drive") => (.18f,.64f,.78f,.755f), (10,"network") => (.16f,.84f,.78f,.94f),
+            (9,"cpu") => (.225f,.11f,.765f,.275f), (9,"gpu") => (.21f,.51f,.78f,.605f), (9,"drive") => (.24f,.68f,.63f,.78f), (9,"network") => (.20f,.83f,.65f,.93f),
+            (10,"cpu") => (.18f,.13f,.83f,.31f), (10,"gpu") => (.10f,.495f,.90f,.61f), (10,"drive") => (.18f,.64f,.78f,.755f), (10,"network") => (.16f,.84f,.78f,.94f),
             _ => (.1f,.1f,.9f,.9f)
         };
         float width = image?.Width ?? 1, height = image?.Height ?? 1;
@@ -468,6 +468,14 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
             if (name.StartsWith("AMD ", StringComparison.OrdinalIgnoreCase)) name = name[4..];
             if (name.StartsWith("NVIDIA ", StringComparison.OrdinalIgnoreCase)) name = name[7..];
         }
+        // Still too long: "RTX 4080" reads better than "GeForce RTX 4…".
+        if (Ink.Measure(name, Fonts.LabelSemi, size) > width)
+            foreach (string brand in new[] { "GeForce ", "Radeon " })
+                if (name.StartsWith(brand, StringComparison.OrdinalIgnoreCase) && name.Length > brand.Length + 3)
+                {
+                    name = name[brand.Length..];
+                    break;
+                }
         ink.Text(name, left, baseline, Fonts.LabelSemi, size, CaptionColour, maxWidth: width);
     }
     private float HeatLevel(double? temp) => settings.TempGradient ? Math.Max(Sweep, Unit(((temp ?? 40) - 40) / 55)) : 0;

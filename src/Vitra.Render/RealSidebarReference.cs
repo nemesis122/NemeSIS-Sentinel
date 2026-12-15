@@ -147,8 +147,6 @@ internal sealed partial class RealSidebar
         var nameBox = B(labelLeft + 59, valueBox.Top, valueBox.Left, valueBox.Bottom);
         Cover(nameBox);
         DrawHardwareName(HardwareName(gpu), nameBox.Left, nameBox.Right - 6, valueBox.MidY + size * .33f);
-        if (Variant == 9 && !gpu)
-            Meter(B(272, 156, 324, 169), ProcessorActivity(false), Teal);
     }
 
     private void DrawReferenceCores(ReferenceLayout layout, SKImage image, SKRect source)
@@ -250,17 +248,6 @@ internal sealed partial class RealSidebar
         float right = Variant == 10 ? 335 : 365;
         Cover(B(left, layout.NetworkY - 22, right + 7, layout.NetworkY + 5));
         DrawNetworkReadings(left + 2, right, layout.NetworkY, 15f);
-    }
-    private void Meter(SKRect box, float fill, SKColor color)
-    {
-        const int segments = 14;
-        float step = box.Width / segments;
-        using var paint = new SKPaint();
-        for (int i = 0; i < segments; i++)
-        {
-            paint.Color = color.WithAlpha(i < MathF.Ceiling(Unit(fill) * segments) ? (byte)220 : (byte)42);
-            canvas.DrawRect(box.Left + i * step, box.Top, Math.Max(1, step - .8f), box.Height, paint);
-        }
     }
 
     private void Replace(SKRect box, string text, float size, SKColor color, Align align = Align.Right)
