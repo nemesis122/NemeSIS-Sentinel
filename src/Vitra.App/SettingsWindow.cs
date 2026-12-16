@@ -57,7 +57,12 @@ public sealed class SettingsWindow : Window
         var version = Text($"{(controller.Demo ? "Demo · " : "")}{typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)} · {controller.SourceText}", 12, Soft);
         version.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(version, Dock.Right);
-        top.Children.Add(version); top.Children.Add(title);
+        var close = new Button { Content = "Close", Padding = new Thickness(16, 7), CornerRadius = new CornerRadius(10), Background = Brushes.Transparent,
+            BorderThickness = new Thickness(1), BorderBrush = GoldB, Foreground = GoldB, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+        ToolTip.SetTip(close, "Close settings (Esc)");
+        close.Click += (_, _) => Close();
+        DockPanel.SetDock(close, Dock.Right);
+        top.Children.Add(close); top.Children.Add(version); top.Children.Add(title);
 
         var side = new DockPanel { Width = 220 };
         var footer = Text($"Settings file\n{controller.SettingsPath}", 11, Soft); footer.TextWrapping = TextWrapping.Wrap; footer.Margin = new Thickness(14, 10);
@@ -685,6 +690,12 @@ public sealed class SettingsWindow : Window
             : PawnIo.Busy ? Text("Installer open…", 14, Soft)
             : Button("Install PawnIO", () => { controller.InstallPawnIo(); DispatcherTimer.RunOnce(() => Show(current), TimeSpan.FromMilliseconds(300)); });
         return Option("PawnIO driver", text, right);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.Escape && !e.Handled) { e.Handled = true; Close(); }
     }
 
     private static Button Button(string label, Action click) { var b = new Button { Content = label, Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(10) }; b.Click += (_, _) => click(); return b; }

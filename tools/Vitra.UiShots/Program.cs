@@ -155,7 +155,20 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         }
     }
 }
-settings.Close();
+// the gold Close button and the Esc key both close the settings window
+{
+    bool closed = false; settings.Closed += (_, _) => closed = true;
+    var closeButton = settings.GetVisualDescendants().OfType<Button>().Single(b => b.Content is string c && c == "Close");
+    closeButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    Dispatcher.UIThread.RunJobs();
+    if (!closed) throw new InvalidOperationException("Close button did not close the settings window");
+    var again = new SettingsWindow(controller); bool closed2 = false; again.Closed += (_, _) => closed2 = true;
+    again.Show(); Dispatcher.UIThread.RunJobs();
+    again.KeyPressQwerty(Avalonia.Input.PhysicalKey.Escape, Avalonia.Input.RawInputModifiers.None);
+    Dispatcher.UIThread.RunJobs();
+    if (!closed2) throw new InvalidOperationException("Esc did not close the settings window");
+    Console.WriteLine("settings: Close button and Esc close the window");
+}
 
 foreach (Edge edge in new[] { Edge.Right, Edge.Left, Edge.Top, Edge.Bottom })
 {
