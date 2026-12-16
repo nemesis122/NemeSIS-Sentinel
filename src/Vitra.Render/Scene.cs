@@ -36,11 +36,38 @@ public sealed class Scene
     private bool BigHero => Hero3DOn || LumenOn;
     private float LumenPref(float iw) => Math.Clamp(iw * LumenArt.Height(design.Hero) / LumenArt.Width, 240, 440);
     /// <summary>Draws the real-3D or Lumen hero; false for the classic shapes.</summary>
-    private bool DrawBigHero(SKRect b, float minText) => HardwareOn
-        ? HardwareHero.Draw(C, ink, pal, set, r, HeroReadout ?? r, design.Hero, b, g.Animate ? g.T : 0, minText, PaintHeroStrip)
-        : LumenOn
-        ? new LumenHero(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText)
-        : Hero3DOn && new Hero3D(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
+    private bool DrawBigHero(SKRect b, float minText)
+    {
+        bool life = g.Animate && set.FxHeroMotion && IdleLife.Designs.Contains(design.Id);
+        if (!life) return DrawBigHeroStill(b, minText);
+        C.Save();
+        var before = C.TotalMatrix;
+        IdleLife.Hover(C, b, g.T);
+        // texts that the strips leave out must stay out while the model hovers: the gate moves with it
+        var gate = TextGate.Keep;
+        if (gate is SKRect keep && before.TryInvert(out var inverse))
+            TextGate.Keep = SKMatrix.Concat(C.TotalMatrix, inverse).MapRect(keep);
+        try { return DrawBigHeroStill(b, minText); }
+        finally { TextGate.Keep = gate; C.Restore(); }
+    }
+
+    private bool DrawBigHeroStill(SKRect b, float minText)
+    {
+        bool ok = HardwareOn
+            ? HardwareHero.Draw(C, ink, pal, set, r, HeroReadout ?? r, design.Hero, b, g.Animate ? g.T : 0, minText, PaintHeroStrip)
+            : LumenOn
+            ? new LumenHero(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText)
+            : Hero3DOn && new Hero3D(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
+        // designs that stand still at idle get a sheen, a breath and glints on the model itself (and hover, above)
+        SKRect? shownText = TextGate.Keep is SKRect gate && C.TotalMatrix.TryInvert(out var toLocal) ? toLocal.MapRect(gate) : null;
+        if (ok && g.Animate && set.FxHeroMotion && IdleLife.Designs.Contains(design.Id))
+            IdleLife.Draw(C, design.Id, b, g.T, (cv, probe) => HardwareOn
+                ? HardwareHero.Draw(cv, probe, pal, set, r, HeroReadout ?? r, design.Hero, b, 0, minText, (_, _) => { })
+                : LumenOn
+                ? new LumenHero(cv, HeroReadout ?? r, pal, probe, 1.3f, false, set).Draw(design.Hero, b, minText)
+                : new Hero3D(cv, HeroReadout ?? r, pal, probe, 1.3f, false, set).Draw(design.Hero, b, minText), shownText);
+        return ok;
+    }
     private Parts3D P3 => p3 ??= new Parts3D(C, g.Animate ? g.T : 1.3f) { Clear = pal.Opacity < .995f };
     private Parts3D? p3;
 
