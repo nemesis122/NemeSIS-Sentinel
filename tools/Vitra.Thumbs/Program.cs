@@ -7,7 +7,9 @@ using Vitra.Render;
 // Writes the shipped design previews (src/Vitra.App/Assets/Thumbs) and checks them.
 //   Vitra.Thumbs write   : draws every preview with the standard settings and writes it with the manifest
 //   Vitra.Thumbs check   : the shipped previews still match their designs, and every setting listed as
-//                          ignored really changes no preview (each on its own and all together)
+//                          ignored really changes no preview (each on its own and all together);
+//                          the website gallery (docs/) lists every design with its current preview
+//   Vitra.Thumbs site    : writes the website gallery: docs/designs.json and docs/thumbs/*.webp
 string root = FindRoot();
 string folder = Path.Combine(root, "src", "Vitra.App", "Assets", "Thumbs");
 using SKImage logo = SKImage.FromEncodedData(Path.Combine(root, "src", "Vitra.App", "Assets", "nemesis-256.png"));
@@ -42,6 +44,20 @@ if (mode == "write")
     var manifest = new ShippedThumbs { Fingerprint = DesignThumbs.Fingerprint(standard), Pixels = hashes };
     File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
     Console.WriteLine($"wrote {images.Count} previews, {bytes / 1048576.0:F1} MB, fingerprint {manifest.Fingerprint}");
+    return 0;
+}
+
+string siteDir = Path.Combine(root, "docs");
+string SiteJson() => JsonSerializer.Serialize(Designs.GroupOrder.SelectMany(g => Designs.All.Where(d => d.Group() == g))
+    .Select(d => new { id = d.Id, name = d.Name, group = d.Group() }), new JsonSerializerOptions { WriteIndented = true }) + "\n";
+if (mode == "site")
+{
+    string thumbs = Path.Combine(siteDir, "thumbs");
+    Directory.CreateDirectory(thumbs);
+    foreach (var f in Directory.GetFiles(thumbs)) File.Delete(f);
+    foreach (var d in Designs.All) File.Copy(Path.Combine(folder, d.Id + ".webp"), Path.Combine(thumbs, d.Id + ".webp"));
+    File.WriteAllText(Path.Combine(siteDir, "designs.json"), SiteJson());
+    Console.WriteLine($"website gallery: {Designs.All.Count} designs in {Designs.GroupOrder.Length} groups");
     return 0;
 }
 
@@ -125,6 +141,20 @@ problems += seededChanged;
 // a setting that counts must change the fingerprint
 var colour = new VitraSettings { Colourful = !standard.Colourful };
 if (DesignThumbs.Fingerprint(colour) == shipped.Fingerprint) { Console.WriteLine("Colourful does not change the fingerprint"); problems++; }
+// the website gallery shows every design with its current preview
+string siteList = Path.Combine(siteDir, "designs.json");
+if (File.Exists(siteList))
+{
+    int stale = File.ReadAllText(siteList) == SiteJson() ? 0 : 1;
+    foreach (var d in Designs.All)
+    {
+        string web = Path.Combine(siteDir, "thumbs", d.Id + ".webp");
+        if (!File.Exists(web) || !File.ReadAllBytes(web).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(folder, d.Id + ".webp")))) stale++;
+    }
+    int extra = Directory.GetFiles(Path.Combine(siteDir, "thumbs")).Count(f => Designs.All.All(d => d.Id + ".webp" != Path.GetFileName(f)));
+    Console.WriteLine($"website gallery: {(stale + extra == 0 ? "up to date" : $"{stale + extra} out of date: run 'site'")}");
+    problems += stale + extra;
+}
 Console.WriteLine($"Thumbs: {Designs.All.Count} designs, {problems} problems");
 return problems == 0 ? 0 : 1;
 

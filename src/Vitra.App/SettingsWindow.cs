@@ -186,8 +186,8 @@ public sealed class SettingsWindow : Window
         DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right); bar.Children.Add(box);
         var grid = new StackPanel { Spacing = 4 };
         var chips = new WrapPanel { Orientation = Orientation.Horizontal };
-        static string GroupOf(Design d) => d.IsRealSidebar() ? d.Family : d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
-        string[] order = { Designs.Glassworks, Designs.GlassworksCoolant, Designs.GlassworksInstruments, Designs.Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
+        static string GroupOf(Design d) => d.Group();
+        string[] order = Designs.GroupOrder;
         void Fill()
         {
             grid.Children.Clear(); chips.Children.Clear();
@@ -440,6 +440,9 @@ public sealed class SettingsWindow : Window
         return p;
     }
 
+    /// <summary>Settings were changed elsewhere (the sidebar's quick menu): show them.</summary>
+    public void Reload() { s = controller.Settings.Copy(); Show(current); }
+
     public void Refresh(Readout r)
     {
         if (current != "Sensors") return;
@@ -665,7 +668,7 @@ public sealed class SettingsWindow : Window
     {
         var p = new StackPanel { Spacing = 14 };
         var logo = new Image { Width = 120, Height = 120, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
-        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) + " · Living Glass", 13, Soft) } } } });
+        p.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Children = { logo, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4, Children = { Text("NemeSIS Sentinel", 34, GoldB, FontWeight.Bold), Text("Your hardware, in glass and light.", 16, Ink), Text("a NemeSIS production · version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) + " · Golden Touch", 13, Soft) } } } });
         p.Children.Add(Option("Administrator", Platform.IsAdministrator ? "Sentinel runs as administrator: all sensors can be read." : "Without administrator rights some temperatures are missing.",
             Platform.IsAdministrator || controller.Demo ? Text(Platform.IsAdministrator ? "Yes" : "Demo", 14, GoldB) : Button("Restart as administrator", Platform.RestartElevated)));
         p.Children.Add(Option("Sensors", controller.SourceText + ".", Text("", 1, Soft)));

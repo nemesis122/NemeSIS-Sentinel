@@ -195,6 +195,88 @@ foreach (Edge edge in new[] { Edge.Right, Edge.Left, Edge.Top, Edge.Bottom })
     Shot(win, "sidebar-wide"); win.Close();
 }
 { var aw = new AlarmWindow("CPU 97 °C", 95, 10); Shot(aw, "alarm"); aw.Close(); }
+// first start: the three steps, and what "Start Sentinel" changes
+{
+    var keep = controller.Settings.Copy();
+    var w = new WizardWindow(controller);
+    Shot(w, "wizard-1-where");
+    w.Place = Edge.Left; w.GoTo(1);
+    w.Picked.Add(2); w.GoTo(1);
+    Shot(w, "wizard-2-style");
+    w.Tempo = "normal"; w.GoTo(2);
+    Thread.Sleep(200);
+    Shot(w, "wizard-3-lively");
+    if (w.Step != 2) throw new InvalidOperationException("wizard steps");
+    w.GoTo(1); if (w.Step != 1) throw new InvalidOperationException("wizard back");
+    w.Finish();
+    var st = controller.Settings;
+    string[] expected = WizardWindow.Styles[0].Designs.Concat(WizardWindow.Styles[2].Designs).ToArray();
+    if (st.Fullscreen || st.Edge != Edge.Left) throw new InvalidOperationException("wizard: position");
+    if (st.Design != expected[0] || !st.Favourites.SequenceEqual(expected)) throw new InvalidOperationException("wizard: style -> favourites " + string.Join(",", st.Favourites));
+    if (!st.Animation || st.AnimationTempo != "normal") throw new InvalidOperationException("wizard: animation");
+    if (!w.Finished) throw new InvalidOperationException("wizard did not finish");
+    foreach (var (_, _, ids) in WizardWindow.Styles) foreach (var id in ids) if (Designs.All.All(d => d.Id != id)) throw new InvalidOperationException("wizard: unknown design " + id);
+    // skip keeps everything as it was
+    controller.Apply(keep.Copy());
+    var w2 = new WizardWindow(controller); w2.Show(); Dispatcher.UIThread.RunJobs();
+    w2.KeyPressQwerty(Avalonia.Input.PhysicalKey.Escape, Avalonia.Input.RawInputModifiers.None); Dispatcher.UIThread.RunJobs();
+    if (w2.Finished || controller.Settings.Design != keep.Design || controller.Settings.Edge != keep.Edge) throw new InvalidOperationException("wizard: skip changed settings");
+    Console.WriteLine("wizard: 3 steps, answers applied, Esc/skip keeps the defaults");
+    controller.Apply(keep);
+}
+// the quick menu: a right click on the sidebar opens it, and its actions change the settings
+{
+    var keep = controller.Settings.Copy();
+    var s = controller.Settings.Copy(); s.Animation = false;
+    if (!s.Favourites.Contains(s.Design)) s.Favourites.Insert(0, s.Design);
+    controller.Apply(s);
+    var view = new GlassView(controller.Settings); view.Apply(controller.Settings); view.Update(controller.LastReadout!);
+    var win = new Window { Content = view, Width = 1100, Height = 1080, Background = Avalonia.Media.Brushes.Black };
+    win.Show(); Dispatcher.UIThread.RunJobs();
+    int menus = 0, settingsOpened = 0; view.MenuRequested += () => menus++; view.SettingsRequested += () => settingsOpened++;
+    var spot = new Point(600, 500);
+    win.MouseDown(spot, Avalonia.Input.MouseButton.Right, Avalonia.Input.RawInputModifiers.None);
+    win.MouseUp(spot, Avalonia.Input.MouseButton.Right, Avalonia.Input.RawInputModifiers.None);
+    Dispatcher.UIThread.RunJobs();
+    if (menus != 1 || settingsOpened != 0) throw new InvalidOperationException($"right click: {menus} menus, {settingsOpened} settings");
+    var menu = SidebarMenu.Build(controller);
+    menu.PlacementRect = new Rect(560, 300, 1, 1); menu.Placement = PlacementMode.Bottom;
+    menu.Open(view);
+    for (int i = 0; i < 6; i++) Dispatcher.UIThread.RunJobs();
+    var favs = menu.Items.OfType<MenuItem>().First(m => m.Header is StackPanel p && p.Children.OfType<TextBlock>().Any(t => t.Text == "Favourites"));
+    favs.IsSubMenuOpen = true;
+    for (int i = 0; i < 6; i++) Dispatcher.UIThread.RunJobs();
+    Shot(win, "sidebar-menu");
+    int rootN = 0;
+    foreach (var root in new Avalonia.Visual[] { menu, favs.Items.OfType<MenuItem>().First() }.Select(v => TopLevel.GetTopLevel(v)).Where(t => t != null && t != win).Distinct())
+    {
+        for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); root!.CaptureRenderedFrame(); }
+        using var f = root!.CaptureRenderedFrame(); f?.Save(Path.Combine(output, $"sidebar-menu-popup{rootN++}.png"));
+    }
+    menu.Close();
+    Console.WriteLine($"quick menu: {menu.Items.Count} entries, {favs.Items.Count} favourites, {rootN} popup pictures");
+    // the actions
+    string start = controller.Settings.Design;
+    controller.StepDesign(1); string next = controller.Settings.Design;
+    controller.StepDesign(-1);
+    if (next == start || controller.Settings.Design != start) throw new InvalidOperationException("next / previous design");
+    var ordered = Controller.Ordered;
+    controller.ShowDesign(ordered[^1].Id); controller.StepDesign(1);
+    if (controller.Settings.Design != ordered[0].Id) throw new InvalidOperationException("next design does not wrap around");
+    bool fav = controller.IsFavourite; controller.ToggleFavourite();
+    if (controller.IsFavourite == fav) throw new InvalidOperationException("favourite toggle");
+    controller.ToggleFavourite();
+    controller.SetPlace(Edge.Top); if (!controller.Settings.Horizontal || controller.Settings.Edge != Edge.Top) throw new InvalidOperationException("position top");
+    controller.SetPlace(null); if (!controller.Settings.Fullscreen) throw new InvalidOperationException("fullscreen");
+    controller.SetPlace(Edge.Left); if (controller.Settings.Fullscreen || controller.Settings.Edge != Edge.Left) throw new InvalidOperationException("position left");
+    controller.SetLiveliness("still"); if (controller.Settings.Animation || controller.Liveliness != "still") throw new InvalidOperationException("still");
+    controller.SetLiveliness("fast"); if (!controller.Settings.Animation || controller.Settings.AnimationTempo != "fast") throw new InvalidOperationException("lively");
+    var seen = new HashSet<string>(); for (int i = 0; i < 20; i++) { controller.SurpriseDesign(); seen.Add(controller.Settings.Design); }
+    if (seen.Count < 5) throw new InvalidOperationException("surprise me picks too few designs");
+    Console.WriteLine("quick menu actions: next, previous, wrap, favourite, position, animation, surprise ok");
+    controller.Apply(keep);
+    win.Close();
+}
 // Essentials: one column and two columns
 foreach (int cols in new[] { 1, 2 })
 {

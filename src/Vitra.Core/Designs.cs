@@ -473,4 +473,8 @@ public static class Designs
     public static bool IsLuxury(this Design d) => d.Family == "Luxury 3D";
     /// <summary>Heroes that show every reading on top and fill the space they get.</summary>
     public static bool IsAllValues(this Design d) => d.Family == "All values";
+    /// <summary>The 12 groups shown in the settings, on the website and in the first-start wizard, in this order.</summary>
+    public static readonly string[] GroupOrder = { Glassworks, GlassworksCoolant, GlassworksInstruments, Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
+    /// <summary>The settings group a design is listed under.</summary>
+    public static string Group(this Design d) => d.IsRealSidebar() ? d.Family : d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
 }

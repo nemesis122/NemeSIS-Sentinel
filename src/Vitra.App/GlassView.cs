@@ -48,6 +48,8 @@ public sealed class GlassView : Control
     public bool Resting { get; set; }
 
     public event Action? SettingsRequested;
+    /// <summary>A right click on the sidebar: the quick menu.</summary>
+    public event Action? MenuRequested;
     /// <summary>The "start as administrator" button in the sidebar was clicked.</summary>
     public event Action? ElevateRequested;
     public event Action? DriverRequested;
@@ -150,11 +152,12 @@ public sealed class GlassView : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        // A click on the logo or the clock opens the settings; a right click anywhere too.
+        // A click on the logo or the clock opens the settings; a right click anywhere opens the quick menu.
         var p = e.GetPosition(this);
         SKRect ar; lock (adminGate) ar = adminRect;
         if (e.InitialPressMouseButton == MouseButton.Left && !ar.IsEmpty && ar.Contains((float)p.X, (float)p.Y)) { if (readout?.NeedsAdmin == false && readout.NeedsDriver) DriverRequested?.Invoke(); else ElevateRequested?.Invoke(); return; }
-        if (e.InitialPressMouseButton == MouseButton.Right || OverSettingsHeader(p)) SettingsRequested?.Invoke();
+        if (e.InitialPressMouseButton == MouseButton.Right) { if (MenuRequested != null) MenuRequested(); else SettingsRequested?.Invoke(); return; }
+        if (OverSettingsHeader(p)) SettingsRequested?.Invoke();
     }
 
     private bool OverSettingsHeader(Point pointer) =>

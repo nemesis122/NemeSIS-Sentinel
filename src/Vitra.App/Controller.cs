@@ -67,6 +67,7 @@ public sealed class Controller
         CreateTray();
         window = new SidebarWindow(settings);
         window.View.SettingsRequested += OpenSettings;
+        window.View.MenuRequested += OpenMenu;
         window.View.ElevateRequested += () => { if (Platform.TryStartElevated()) { window?.Release(); Environment.Exit(0); } };
         window.View.DriverRequested += InstallPawnIo;
         window.Apply(settings);
@@ -79,7 +80,8 @@ public sealed class Controller
         timer.Interval = TimeSpan.FromMilliseconds(settings.IntervalMs);
         timer.Start();
         Tick();
-        if (!settings.FirstRunDone) DispatcherTimer.RunOnce(OpenSettings, TimeSpan.FromSeconds(2));
+        // the very first start: three short questions instead of the whole settings window
+        if (!settings.FirstRunDone) DispatcherTimer.RunOnce(OpenWizard, TimeSpan.FromSeconds(2));
     }
 
     private async void Tick()
@@ -188,6 +190,86 @@ public sealed class Controller
         try { settings.Save(settingsPath); } catch (Exception e) { Platform.Log(e, "save settings"); }
     }
 
+    // ---------------------------------------------------------------- quick actions (right-click menu)
+    /// <summary>All designs in the order of the settings groups: next and previous follow it.</summary>
+    public static IReadOnlyList<Vitra.Core.Design> Ordered { get; } = Designs.GroupOrder.SelectMany(g => Designs.All.Where(d => d.Group() == g)).ToList();
+
+    /// <summary>Applies a change made outside the settings window and shows it there too, if it is open.</summary>
+    public void Change(Action<VitraSettings> edit)
+    {
+        var s = settings.Copy();
+        edit(s);
+        Apply(s);
+        settingsWindow?.Reload();
+    }
+
+    public void StepDesign(int step)
+    {
+        int i = Ordered.ToList().FindIndex(d => d.Id == settings.Design);
+        int n = Ordered.Count;
+        var next = Ordered[((i < 0 ? 0 : i) + step % n + n) % n];
+        Change(s => s.Design = next.Id);
+    }
+
+    private readonly Random random = new();
+    /// <summary>Any other design, picked at random.</summary>
+    public void SurpriseDesign()
+    {
+        var others = Designs.All.Where(d => d.Id != settings.Design).ToList();
+        var pick = others[random.Next(others.Count)];
+        Change(s => s.Design = pick.Id);
+    }
+
+    public void ShowDesign(string id) { if (Designs.All.Any(d => d.Id == id)) Change(s => s.Design = id); }
+
+    public bool IsFavourite => settings.Favourites.Contains(settings.Design);
+    public void ToggleFavourite() => Change(s => { if (!s.Favourites.Remove(s.Design)) s.Favourites.Add(s.Design); });
+
+    /// <summary>Left, right, top, bottom, or fullscreen (null edge).</summary>
+    public void SetPlace(Edge? edge) => Change(s => { s.Fullscreen = edge == null; if (edge is Edge e) s.Edge = e; });
+
+    /// <summary>"still" turns the animation off; "slow" (calm), "normal" and "fast" (lively) set its pace.</summary>
+    public void SetLiveliness(string tempo) => Change(s => { s.Animation = tempo != "still"; if (tempo != "still") s.AnimationTempo = tempo; });
+
+    public string Liveliness => !settings.Animation ? "still" : settings.AnimationTempo;
+
+    private DispatcherTimer? hiddenFor;
+    /// <summary>Hides the sidebar for a while; it comes back by itself (or with Show / hide in the tray menu).</summary>
+    public void HideFor(TimeSpan time)
+    {
+        if (window == null) return;
+        window.Hide();
+        hiddenFor?.Stop();
+        hiddenFor = new DispatcherTimer { Interval = time };
+        hiddenFor.Tick += (_, _) => { hiddenFor?.Stop(); hiddenFor = null; window?.Show(); };
+        hiddenFor.Start();
+    }
+
+    private void OpenMenu()
+    {
+        if (window == null) return;
+        try
+        {
+            window.Activate();
+            var menu = SidebarMenu.Build(this);
+            menu.Open(window.View);
+        }
+        catch (Exception e) { Platform.Log(e, "menu"); }
+    }
+
+    private WizardWindow? wizard;
+    public void OpenWizard()
+    {
+        if (wizard != null) { wizard.Activate(); return; }
+        try
+        {
+            wizard = new WizardWindow(this);
+            wizard.Closed += (_, _) => wizard = null;
+            wizard.Show();
+        }
+        catch (Exception e) { Platform.Log(e, "wizard"); wizard = null; OpenSettings(); }
+    }
+
     public void OpenSettings()
     {
         if (settingsWindow != null) { settingsWindow.Activate(); return; }
@@ -201,7 +283,7 @@ public sealed class Controller
     {
         var menu = new NativeMenu();
         var open = new NativeMenuItem("Settings"); open.Click += (_, _) => OpenSettings();
-        var show = new NativeMenuItem("Show / hide Sentinel"); show.Click += (_, _) => { if (window == null) return; if (window.IsVisible) window.Hide(); else window.Show(); };
+        var show = new NativeMenuItem("Show / hide Sentinel"); show.Click += (_, _) => { if (window == null) return; hiddenFor?.Stop(); hiddenFor = null; if (window.IsVisible) window.Hide(); else window.Show(); };
         var admin = new NativeMenuItem("Restart as administrator") { IsEnabled = !Platform.IsAdministrator && !demo }; admin.Click += (_, _) => { window?.Release(); Platform.RestartElevated(); };
         var exit = new NativeMenuItem("Exit"); exit.Click += (_, _) => Exit();
         menu.Items.Add(open); menu.Items.Add(show); menu.Items.Add(admin); menu.Items.Add(new NativeMenuItemSeparator()); menu.Items.Add(exit);

@@ -8,12 +8,14 @@
 
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [NemeSIS Sentinel 1.8.3 – Living Glass](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.8.3)
+**Download:** [NemeSIS Sentinel 1.8.4 – Golden Touch](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.8.4)
 
-![Three animated Glassworks sidebars](docs/images/living-glass-1.8.3.jpg)
+![The right-click menu on a Glassworks sidebar](docs/images/golden-touch-1.8.4.jpg)
 
 ## Features
 
+- **Right-click menu** – right-click the sidebar: next or previous design, favourites with small previews, add a favourite, Surprise me, position, animation, hide for 10 minutes, settings and exit.
+- **Welcome on the first start** – three short steps: where Sentinel sits, your favourite styles and how lively it is. Skip keeps the standard settings.
 - **Glassworks** – 83 full-sidebar designs in three groups: 40 Glassworks, 13 Glassworks Coolant and 30 Glassworks Instruments. The glass is alive: waves, rising bubbles, glints, data pulses on the NVMe, packets on the network lines and blinking LEDs; rotors, gimbals, mirrors and needles of the instruments move with your readings. Liquids turn from blue to orange as CPU and GPU heat up. NVMe and network readings stay in fixed header positions.
 
 - **Clear view** – on 164 designs the text never sits on the model: CPU and GPU with their temperature in a glass strip on top, short hardware names in a strip below, the model in between. Metal edge with a slow gleam (gold, brass or chrome), a red pulse just before the overheat alarm. Switchable under *Sensors*.
