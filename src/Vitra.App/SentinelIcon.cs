@@ -21,20 +21,36 @@ internal static class SentinelIcon
         {
             var handle = window.TryGetPlatformHandle();
             if (handle?.HandleDescriptor != "HWND" || handle.Handle == 0) return;
-            // the icons of the exe; if Windows cannot read them (a copied or freshly unpacked exe, a stale icon cache),
-            // the NemeSIS logo is made into icons directly, so the taskbar never falls back to the blank window
-            nint big = 0, small = 0;
-            if (ExtractIconEx(Platform.ExePath, 0, out var eb, out var es, 1) == 1) { big = eb; small = es; }
-            if (big == 0) big = FromLogo(GetSystemMetrics(11), GetSystemMetrics(12));      // SM_CXICON, SM_CYICON
-            if (small == 0) small = FromLogo(GetSystemMetrics(49), GetSystemMetrics(50));  // SM_CXSMICON, SM_CYSMICON
-            if (big != 0) SendMessage(handle.Handle, 0x0080, 1, big);
-            if (small != 0) SendMessage(handle.Handle, 0x0080, 0, small);
-            window.Closed += (_, _) =>
+            var (big, small) = Handles();
+            if (big != 0)
             {
-                if (big != 0) DestroyIcon(big);
-                if (small != 0 && small != big) DestroyIcon(small);
-            };
+                SendMessage(handle.Handle, 0x0080, 1, big);               // WM_SETICON, ICON_BIG
+                SetClassLongPtr(handle.Handle, -14, big);                 // GCLP_HICON
+            }
+            if (small != 0)
+            {
+                SendMessage(handle.Handle, 0x0080, 0, small);             // WM_SETICON, ICON_SMALL
+                SetClassLongPtr(handle.Handle, -34, small);               // GCLP_HICONSM
+            }
         };
+    }
+
+    private static nint bigIcon, smallIcon;
+
+    /// <summary>
+    /// Icon handles for the whole run of the app (never destroyed, the window class keeps them).
+    /// Sentinel normally runs as administrator; the taskbar (Explorer, not elevated) may not ask an elevated
+    /// window for its icon, so it reads the window class icon instead, which therefore has to be ours as well.
+    /// </summary>
+    private static (nint Big, nint Small) Handles()
+    {
+        if (bigIcon != 0 || smallIcon != 0) return (bigIcon, smallIcon);
+        // the icons of the exe; if Windows cannot read them (a copied or freshly unpacked exe, a stale icon cache),
+        // the NemeSIS logo is made into icons directly, so the taskbar never falls back to the blank window
+        if (ExtractIconEx(Platform.ExePath, 0, out var eb, out var es, 1) == 1) { bigIcon = eb; smallIcon = es; }
+        if (bigIcon == 0) bigIcon = FromLogo(GetSystemMetrics(11), GetSystemMetrics(12));      // SM_CXICON, SM_CYICON
+        if (smallIcon == 0) smallIcon = FromLogo(GetSystemMetrics(49), GetSystemMetrics(50));  // SM_CXSMICON, SM_CYSMICON
+        return (bigIcon, smallIcon);
     }
 
     /// <summary>An icon handle of the given size made from the logo PNG (Windows reads PNG icon data since Vista).</summary>
@@ -57,6 +73,6 @@ internal static class SentinelIcon
     private static extern uint ExtractIconEx(string file, int index, out nint big, out nint small, uint count);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern nint SendMessage(nint hwnd, uint msg, nint wParam, nint lParam);
-    [DllImport("user32.dll")]
-    private static extern bool DestroyIcon(nint icon);
+    [DllImport("user32.dll", EntryPoint = "SetClassLongPtrW")]
+    private static extern nint SetClassLongPtr(nint hwnd, int index, nint value);
 }
