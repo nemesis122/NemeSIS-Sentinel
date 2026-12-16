@@ -231,16 +231,20 @@ foreach (Edge edge in new[] { Edge.Right, Edge.Left, Edge.Top, Edge.Bottom })
     if (!s.Favourites.Contains(s.Design)) s.Favourites.Insert(0, s.Design);
     controller.Apply(s);
     var view = new GlassView(controller.Settings); view.Apply(controller.Settings); view.Update(controller.LastReadout!);
-    var win = new Window { Content = view, Width = 1100, Height = 1080, Background = Avalonia.Media.Brushes.Black };
+    // as on a real monitor: the sidebar at its real width on the right edge of a desktop
+    view.Width = 380; view.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+    var desk = new Avalonia.Media.LinearGradientBrush { StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative), EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+        GradientStops = { new Avalonia.Media.GradientStop(Avalonia.Media.Color.Parse("#1B2A3A"), 0), new Avalonia.Media.GradientStop(Avalonia.Media.Color.Parse("#080B10"), 1) } };
+    var win = new Window { Content = new Panel { Background = desk, Children = { view } }, Width = 1600, Height = 1080, Background = Avalonia.Media.Brushes.Black };
     win.Show(); Dispatcher.UIThread.RunJobs();
     int menus = 0, settingsOpened = 0; view.MenuRequested += () => menus++; view.SettingsRequested += () => settingsOpened++;
-    var spot = new Point(600, 500);
+    var spot = new Point(1600 - 380 + 150, 500);
     win.MouseDown(spot, Avalonia.Input.MouseButton.Right, Avalonia.Input.RawInputModifiers.None);
     win.MouseUp(spot, Avalonia.Input.MouseButton.Right, Avalonia.Input.RawInputModifiers.None);
     Dispatcher.UIThread.RunJobs();
     if (menus != 1 || settingsOpened != 0) throw new InvalidOperationException($"right click: {menus} menus, {settingsOpened} settings");
     var menu = SidebarMenu.Build(controller);
-    menu.PlacementRect = new Rect(560, 300, 1, 1); menu.Placement = PlacementMode.Bottom;
+    menu.PlacementRect = new Rect(150, 300, 1, 1); menu.Placement = PlacementMode.LeftEdgeAlignedTop;
     menu.Open(view);
     for (int i = 0; i < 6; i++) Dispatcher.UIThread.RunJobs();
     var favs = menu.Items.OfType<MenuItem>().First(m => m.Header is StackPanel p && p.Children.OfType<TextBlock>().Any(t => t.Text == "Favourites"));
