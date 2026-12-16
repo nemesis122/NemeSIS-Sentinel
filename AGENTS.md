@@ -11,6 +11,8 @@ Rules for anyone working on this project, people and AI tools alike.
 - Layout of every design on every PC profile: `PNGONLY=zzz dotnet tools/Vitra.Shots/bin/Release/net8.0/Vitra.Shots.dll /tmp/chk --all`
   must report "0 problems"; run it again with `EDGES=all`, `FULL=1` and `ESS=1`.
 - Settings window: `dotnet run -c Release --project tools/Vitra.UiShots -- /tmp/ui` must end with "ok".
+- Design previews: after any change to how a design looks, run `dotnet run -c Release --project tools/Vitra.Thumbs -- write`;
+  `dotnet run -c Release --project tools/Vitra.Thumbs -- check` must report "0 problems".
 - Exe: `dotnet publish src/Vitra.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none`
 
 ## Designs

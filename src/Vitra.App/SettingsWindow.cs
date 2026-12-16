@@ -32,6 +32,7 @@ public sealed class SettingsWindow : Window
     private bool favouritesOnly;
     private string group = "";
     private static readonly Dictionary<string, Bitmap> thumbs = new();
+    private static readonly HashSet<string> shippedKeys = new();
 
     public SettingsWindow(Controller controller)
     {
@@ -42,6 +43,13 @@ public sealed class SettingsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Bg;
         SentinelIcon.Apply(this);
+        // shipped previews load again in a moment: give their memory back while the window is closed
+        Closed += (_, _) =>
+        {
+            foreach (string key in shippedKeys)
+                if (thumbs.Remove(key, out var bitmap)) bitmap.Dispose();
+            shippedKeys.Clear();
+        };
 
         var logo = new Image { Width = 26, Height = 26, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Sentinel/Assets/nemesis-256.png"))) };
         var top = new DockPanel { Height = 50, Margin = new Thickness(18, 0) };
@@ -247,20 +255,39 @@ public sealed class SettingsWindow : Window
         // everything that changes how the top of a design looks belongs in the key, so no old preview is shown
         string key = $"{d.Id}|{(s.Colourful ? "c" : "n")}|{s.LowerPart}|{s.TextStrips}|{s.ShowHardwareNames}|{s.IsOn("cpu.temp")}|{s.IsOn("gpu.temp")}";
         if (thumbs.TryGetValue(key, out var b)) return b;
-        var set = s.Copy(); set.Design = d.Id; set.Edge = Vitra.Core.Edge.Right; set.Animation = false;
-        var rb = new ReadoutBuilder();
-        Readout r = rb.Build(Profiles.Get("amd-nvidia"), set);
-        // Glassworks designs change the full sidebar. Other cards show the header and hero.
-        bool fullPreview = d.IsRealSidebar();
-        if (fullPreview) { set.Fullscreen = false; set.Columns = 1; }
-        using var surface = SKSurface.Create(new SKImageInfo(344, fullPreview ? 688 : 312));
-        surface.Canvas.Scale(344f / 380f);
-        lock (Scene.Gate) new Scene(surface.Canvas, r, set, 1.3f, GlassView.Logo).Draw(380, fullPreview ? 760 : 1080, "21:47");
-        using var img = surface.Snapshot();
-        using var data = img.Encode(SKEncodedImageFormat.Png, 90);
-        var bmp = new Bitmap(new MemoryStream(data.ToArray()));
+        // with the standard look the preview made at build time is shown; it is the same picture, without loading the design
+        var bmp = Shipped(d);
+        if (bmp != null) shippedKeys.Add(key); else bmp = Live(d);
         thumbs[key] = bmp;
         return bmp;
+    }
+
+    private Bitmap Live(Design d)
+    {
+        using var img = DesignThumbs.Render(d, s, GlassView.Logo);
+        using var data = img.Encode(SKEncodedImageFormat.Png, 90);
+        return new Bitmap(new MemoryStream(data.ToArray()));
+    }
+
+    private static ShippedThumbs? shippedThumbs;
+    private static bool shippedRead;
+
+    private Bitmap? Shipped(Design d)
+    {
+        try
+        {
+            if (!shippedRead)
+            {
+                shippedRead = true;
+                using var m = AssetLoader.Open(new Uri("avares://Sentinel/Assets/Thumbs/manifest.json"));
+                shippedThumbs = System.Text.Json.JsonSerializer.Deserialize<ShippedThumbs>(m);
+            }
+            if (shippedThumbs == null || !shippedThumbs.Pixels.ContainsKey(d.Id) || DesignThumbs.Fingerprint(s) != shippedThumbs.Fingerprint) return null;
+            using var stream = AssetLoader.Open(new Uri($"avares://Sentinel/Assets/Thumbs/{d.Id}.webp"));
+            // a full-sidebar preview shows at 156 px height on its card: twice that is sharp also on high-DPI screens
+            return DesignThumbs.Tall(d) ? Bitmap.DecodeToHeight(stream, 312, BitmapInterpolationMode.HighQuality) : new Bitmap(stream);
+        }
+        catch (Exception e) { Platform.Log(e, "thumb"); return null; }
     }
 
     // ---------------------------------------------------------------- Position

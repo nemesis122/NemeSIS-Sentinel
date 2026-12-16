@@ -54,7 +54,7 @@ public sealed partial class LumenHero
         const int N = 90;
         if (!animate)
         {   // still pictures: a calm made-up history that ends at the current value
-            var rnd = new Random(key.GetHashCode() & 0xFFFF);
+            var rnd = new Random(StableSeed(key)); // the same picture in every run (string hash codes change per run)
             double v = Math.Clamp(now - .25 + rnd.NextDouble() * .2, 0, 1); var arr = new double[N];
             for (int n = 0; n < N; n++) { v = Math.Clamp(v + (rnd.NextDouble() - .5) * .09 + (now - v) * .03, 0, 1); arr[n] = v; }
             arr[^1] = now; return arr;
@@ -71,6 +71,12 @@ public sealed partial class LumenHero
             arr[^1] = now;
             return arr;
         }
+    }
+    private static int StableSeed(string key)
+    {
+        uint h = 2166136261;
+        foreach (char c in key) h = (h ^ c) * 16777619;
+        return (int)(h & 0xFFFF);
     }
     private void Scope(List<Item> items)
     {
