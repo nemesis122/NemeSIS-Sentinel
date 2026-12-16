@@ -10,8 +10,8 @@ internal static class Studio
     // Immutable, lazily decoded Cycles frames. No shared mutable playback cursor
     // between CPU/GPU, the desktop window and the phone renderer.
     private const int Count = 48;
-    private static readonly Lazy<SKImage>[] Frames = Enumerable.Range(0,15 * Count)
-        .Select(index => new Lazy<SKImage>(() =>
+    private static readonly ReloadablePicture[] Frames = Enumerable.Range(0,15 * Count)
+        .Select(index => new ReloadablePicture(() =>
         {
             var name = $"mechanics/{index / Count}-{index % Count}.webp";
             using var stream = typeof(Studio).Assembly.GetManifestResourceStream(name)
@@ -43,8 +43,8 @@ internal static class Studio
     public static bool HasWater(string hero) => hero is "studio10" or "studio11" or "studio15" or "studio17" or "studio21" or "studio24";
 
     // Coverage rendered from the moving water mesh. Chrome, glass and scale remain untouched.
-    static readonly Lazy<SKImage>[] Masks = Enumerable.Range(0, 2 * Count)
-        .Select(i => new Lazy<SKImage>(() =>
+    static readonly ReloadablePicture[] Masks = Enumerable.Range(0, 2 * Count)
+        .Select(i => new ReloadablePicture(() =>
         {
             var name = $"water/{10+i/Count}_{1+i%Count:0000}.png";
             using var stream = typeof(Studio).Assembly.GetManifestResourceStream(name) ?? throw new InvalidDataException(name);

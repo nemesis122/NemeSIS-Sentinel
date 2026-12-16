@@ -33,7 +33,7 @@ public static class DesignThumbs
         // previews stand still: speed and moving effects do not show in them
         nameof(VitraSettings.AnimationTempo), nameof(VitraSettings.History), nameof(VitraSettings.Columns),
         nameof(VitraSettings.FxSlosh), nameof(VitraSettings.FxSteam), nameof(VitraSettings.FxFrost),
-        nameof(VitraSettings.FxOrbits), nameof(VitraSettings.FxHeroMotion), nameof(VitraSettings.SmartEffects),
+        nameof(VitraSettings.FxOrbits), nameof(VitraSettings.FxHeroMotion), nameof(VitraSettings.FxIdleLife), nameof(VitraSettings.SmartEffects),
         nameof(VitraSettings.SmartPhysics), nameof(VitraSettings.SmartPulse), nameof(VitraSettings.SmartInk),
         nameof(VitraSettings.SmartSplash), nameof(VitraSettings.SmartFreeze), nameof(VitraSettings.SmartBoilOver),
         nameof(VitraSettings.SmartShimmer), nameof(VitraSettings.SmartBubbles), nameof(VitraSettings.SmartBootFill),

@@ -65,6 +65,8 @@ public sealed class VitraSettings
     public bool FxGlow { get; set; } = true;
     /// <summary>Each big hero moves its own way: waves, boiling, vortex, flowing coolant, spilling fog, frost.</summary>
     public bool FxHeroMotion { get; set; } = true;
+    /// <summary>Idle life: the stillest designs hover gently, with a sheen, a breathing glow and glints.</summary>
+    public bool FxIdleLife { get; set; } = true;
     /// <summary>Smart effects: short effects on events (a jump, a load spike, a big temperature change, cold,
     /// overheating, start-up, downloads) and quiet ones that follow the values. Master switch plus one per effect.</summary>
     public bool SmartEffects { get; set; } = true;

@@ -38,7 +38,7 @@ public sealed class Scene
     /// <summary>Draws the real-3D or Lumen hero; false for the classic shapes.</summary>
     private bool DrawBigHero(SKRect b, float minText)
     {
-        bool life = g.Animate && set.FxHeroMotion && IdleLife.Designs.Contains(design.Id);
+        bool life = g.Animate && set.FxHeroMotion && set.FxIdleLife && IdleLife.Designs.Contains(design.Id);
         if (!life) return DrawBigHeroStill(b, minText);
         C.Save();
         var before = C.TotalMatrix;
@@ -60,7 +60,7 @@ public sealed class Scene
             : Hero3DOn && new Hero3D(C, HeroReadout ?? r, pal, ink, g.Animate ? g.T : 1.3f, g.Animate, set).Draw(design.Hero, b, minText);
         // designs that stand still at idle get a sheen, a breath and glints on the model itself (and hover, above)
         SKRect? shownText = TextGate.Keep is SKRect gate && C.TotalMatrix.TryInvert(out var toLocal) ? toLocal.MapRect(gate) : null;
-        if (ok && g.Animate && set.FxHeroMotion && IdleLife.Designs.Contains(design.Id))
+        if (ok && g.Animate && set.FxHeroMotion && set.FxIdleLife && IdleLife.Designs.Contains(design.Id))
             IdleLife.Draw(C, design.Id, b, g.T, (cv, probe) => HardwareOn
                 ? HardwareHero.Draw(cv, probe, pal, set, r, HeroReadout ?? r, design.Hero, b, 0, minText, (_, _) => { })
                 : LumenOn
@@ -106,6 +106,7 @@ public sealed class Scene
     public void Draw(float width, float height, string clock)
     {
         C.TotalMatrix.TryInvert(out baseInv);
+        DesignMemory.Touch(design.Id);
         if (design.IsCoolantHardware() || design.IsGlassworksInstrument())
         {
             using var black = new SKPaint { Color = SKColors.Black };

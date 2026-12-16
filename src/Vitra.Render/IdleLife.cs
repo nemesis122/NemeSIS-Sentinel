@@ -35,6 +35,7 @@ internal static class IdleLife
     }
 
     private static readonly Dictionary<string, Masks?> cache = new();
+    internal static void ClearCache() { lock (cache) cache.Clear(); }
 
     /// <summary>Draws the life on top of a hero that was just drawn into <paramref name="area"/>.
     /// <paramref name="still"/> draws the same hero, standing still, into another canvas.</summary>

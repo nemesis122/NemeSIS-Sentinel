@@ -17,10 +17,10 @@ internal static class InstrumentFrames
         (1, 25), (28, 7), (32, 7), (48, 1),
     };
 
-    private static readonly Lazy<SKImage>[][] Images = Geometry
+    private static readonly ReloadablePicture[][] Images = Geometry
         .Select((layout, index) => Open(FirstId + index, "", layout.Phases * layout.Levels)).ToArray();
 
-    private static readonly Dictionary<int, Lazy<SKImage>[]> WaterMasks =
+    private static readonly Dictionary<int, ReloadablePicture[]> WaterMasks =
         new[] { 15, 17, 21, 24 }.ToDictionary(id => id, id =>
         {
             var (phases, levels) = Geometry[id - FirstId];
@@ -47,8 +47,8 @@ internal static class InstrumentFrames
     public static SKImage Image(int id, int frame) => Images[id - FirstId][frame].Value;
     public static SKImage Mask(int id, int frame) => WaterMasks[id][frame].Value;
 
-    private static Lazy<SKImage>[] Open(int id, string prefix, int count) =>
-        Enumerable.Range(0, count).Select(frame => new Lazy<SKImage>(() =>
+    private static ReloadablePicture[] Open(int id, string prefix, int count) =>
+        Enumerable.Range(0, count).Select(frame => new ReloadablePicture(() =>
         {
             string name = $"instruments/{prefix}{id}-{frame}.webp";
             using var stream = typeof(InstrumentFrames).Assembly.GetManifestResourceStream(name)

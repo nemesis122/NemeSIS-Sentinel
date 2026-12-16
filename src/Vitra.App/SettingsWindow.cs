@@ -535,6 +535,7 @@ public sealed class SettingsWindow : Window
         ("❄", "#C8EBFF", "Frost", "glasses mist up and get ice glints below 35 °C", x => x.FxFrost, (x, v) => x.FxFrost = v),
         ("✦", "#FFC85A", "Sparks", "sparks and flicker at full load, from 88 %; rising sparks, embers and dust", x => x.FxSparks, (x, v) => x.FxSparks = v),
         ("◈", "#E8C878", "3D motion", "floating and a slow sway in 3D: Luxury 3D, Ringed Planets, Geode, Jellyfish", x => x.Fx3DMotion, (x, v) => x.Fx3DMotion = v),
+        ("◇", "#F0D8A0", "Idle life", "the 30 stillest designs hover gently, with a sheen, a breathing glow and glints", x => x.FxIdleLife, (x, v) => x.FxIdleLife = v),
         ("☄", "#9AD0FF", "Comets", "comets on orbit rings: Luxury 3D, Ringed Planets, Vortex Tubes", x => x.FxOrbits, (x, v) => x.FxOrbits = v),
         ("✺", "#FFE9A8", "Soft glow", "the liquid glows softly and lights the floor under the glass", x => x.FxGlow, (x, v) => x.FxGlow = v),
         ("≋", "#FFAA6E", "Heat shimmer", "the air shimmers above hot glasses, from about 80 °C", x => x.SmartShimmer, (x, v) => x.SmartShimmer = v),
@@ -553,7 +554,7 @@ public sealed class SettingsWindow : Window
     private static readonly (string Label, string[] On)[] AnimPresets =
     {
         ("Quiet", Array.Empty<string>()),
-        ("Normal", new[] { "Steam", "Frost", "Bubbles by load", "3D motion", "Comets", "Soft glow", "Slosh", "Splash", "Boil over", "Fill at start" }),
+        ("Normal", new[] { "Steam", "Frost", "Bubbles by load", "3D motion", "Idle life", "Comets", "Soft glow", "Slosh", "Splash", "Boil over", "Fill at start" }),
         ("Everything", TempEffects.Concat(EventEffects).Select(e => e.Title).ToArray()),
     };
 

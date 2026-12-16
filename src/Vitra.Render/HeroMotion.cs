@@ -599,6 +599,7 @@ internal sealed class HeroMotion
 
     // ------------------------------------------------------------ live wave cap on a baked liquid
     private static readonly Dictionary<(SKImage, int), (float Top, (float, float)[] Runs)> surfCache = new();
+    internal static void ClearCache() { lock (surfCache) surfCache.Clear(); }
     /// <summary>Top of the liquid in frame k of a baked strip (fraction of the frame height, 1 = empty) and the
     /// liquid columns just below it (fractions of the width) – one per glass when a slot spans several.</summary>
     public static (float Top, (float, float)[] Runs) SurfaceOf(SKImage strip, int k, int steps)

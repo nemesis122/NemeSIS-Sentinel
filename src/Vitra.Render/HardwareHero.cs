@@ -37,7 +37,7 @@ internal static class HardwareHero
     private static readonly Dictionary<string, string> Resources = typeof(HardwareHero).Assembly.GetManifestResourceNames()
         .Where(x => x.StartsWith("hardware/", StringComparison.Ordinal))
         .ToDictionary(x => x.Replace('\\', '/'), StringComparer.Ordinal);
-    private static readonly ConcurrentDictionary<string, Lazy<SKImage>> Images = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ReloadablePicture> Images = new(StringComparer.Ordinal);
 
     public static bool Has(string id)
     {
@@ -47,7 +47,7 @@ internal static class HardwareHero
             ? $"hardware/{key}/poster.png" : $"hardware/{key}/0-00.webp");
     }
 
-    private static SKImage Open(string name) => Images.GetOrAdd(name, key => new Lazy<SKImage>(() =>
+    private static SKImage Open(string name) => Images.GetOrAdd(name, key => new ReloadablePicture(() =>
     {
         using var stream = typeof(HardwareHero).Assembly.GetManifestResourceStream(Resources[key])
             ?? throw new InvalidDataException(key);

@@ -13,7 +13,7 @@ namespace Vitra.App;
 /// hide for a while, settings and exit, in dark glass with gold, without opening the settings.</summary>
 public static class SidebarMenu
 {
-    private static readonly IBrush Glass = new SolidColorBrush(Color.Parse("#F00E1218")), Edge = new SolidColorBrush(Color.Parse("#2C3540")),
+    private static readonly IBrush Glass = new SolidColorBrush(Color.Parse("#FF0E1218")), Edge = new SolidColorBrush(Color.Parse("#2C3540")),
         Ink = new SolidColorBrush(Color.Parse("#E8EDF2")), Soft = new SolidColorBrush(Color.Parse("#9AA6B2")), Gold = new SolidColorBrush(Color.Parse("#E8B44A")),
         Hover = new SolidColorBrush(Color.Parse("#1A222C")), Faint = new SolidColorBrush(Color.Parse("#6F7B88"));
     private static readonly Dictionary<string, Bitmap?> previews = new();

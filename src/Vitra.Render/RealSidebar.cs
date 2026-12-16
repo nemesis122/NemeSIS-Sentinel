@@ -9,6 +9,14 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
     float time, Design design)
 {
     private static readonly ConcurrentDictionary<string, SKImage> Images = new();
+
+    /// <summary>Drops every cached Glassworks picture and everything derived from it (see DesignMemory).</summary>
+    internal static void ClearCaches()
+    {
+        Images.Clear();
+        LiquidCache.Clear(); BrightCache.Clear(); BodyCache.Clear(); BodyInfos.Clear(); HullCache.Clear(); CropCache.Clear();
+        InstrumentMasks.Clear(); HotImages.Clear(); CoverLines.Clear(); CoverPixels.Clear(); HardwareMasks.Clear();
+    }
     private static readonly SKColorFilter ArtworkTone = CreateArtworkTone();
 
     private static SKColorFilter CreateArtworkTone()

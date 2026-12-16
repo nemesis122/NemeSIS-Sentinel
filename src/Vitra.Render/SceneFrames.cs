@@ -16,13 +16,13 @@ internal static class SceneFrames
         [Crucible] = (12, 9),   // tilt and pour follow the load, the glow of the melt the temperature
     };
 
-    private static readonly Dictionary<int, Lazy<SKImage>[]> Images = Geometry.ToDictionary(g => g.Key, g =>
+    private static readonly Dictionary<int, ReloadablePicture[]> Images = Geometry.ToDictionary(g => g.Key, g =>
         Enumerable.Range(0, 2 * g.Value.Levels * g.Value.Phases).Select(i => Open(g.Key, i, g.Value.Phases, g.Value.Levels)).ToArray());
 
     public static bool Has(int id) => Geometry.ContainsKey(id);
     public static int FrameCount(int id) => 2 * Geometry[id].Levels * Geometry[id].Phases;
 
-    private static Lazy<SKImage> Open(int id, int index, int phases, int levels) => new(() =>
+    private static ReloadablePicture Open(int id, int index, int phases, int levels) => new(() =>
     {
         int p = index % phases, l = index / phases % levels, t = index / (phases * levels);
         string name = $"scenes/{id}-{t}-{l}-{p}.webp";

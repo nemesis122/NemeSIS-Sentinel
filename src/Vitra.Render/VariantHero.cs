@@ -16,15 +16,15 @@ internal sealed class VariantHero(
     [ThreadStatic] private static Dictionary<int, Reel>? rolls;
     private readonly record struct Reel(double Start, int Target, float Changed, float Last);
 
-    private static readonly Lazy<SKImage>[] Base = Enumerable.Range(0, 4)
+    private static readonly ReloadablePicture[] Base = Enumerable.Range(0, 4)
         .Select(i => Open($"static-{i}")).ToArray();
-    private static readonly Lazy<SKImage>[] River = Enumerable.Range(0, RiverPhases * RiverLevels)
+    private static readonly ReloadablePicture[] River = Enumerable.Range(0, RiverPhases * RiverLevels)
         .Select(i => Open($"night-{i + 1:0000}")).ToArray();
 
     public static bool Has(string hero) => hero is Dial or Counter or Orbit or Spillway;
     public static BakedManifest Manifest(string hero) => new() { hero = hero, h = 258 };
 
-    private static Lazy<SKImage> Open(string name) => new(() =>
+    private static ReloadablePicture Open(string name) => new(() =>
     {
         string resource = $"variants/{name}.webp";
         using var stream = typeof(VariantHero).Assembly.GetManifestResourceStream(resource)

@@ -10,6 +10,7 @@ internal static class GlassworksUnstretched
 {
     private sealed record Map(int[] Rows, float[] Out, int Height);
     private static readonly Dictionary<string, Map> Maps = new();
+    internal static void ClearCache() { lock (Maps) Maps.Clear(); }
     [ThreadStatic] private static SKSurface? surface;
     [ThreadStatic] private static (int W, int H) surfaceSize;
     private static readonly SKPaint Blit = new() { FilterQuality = SKFilterQuality.Medium, IsAntialias = false };
