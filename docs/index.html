@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NemeSIS Sentinel – your hardware, in glass and light</title>
+<meta name="description" content="A live hardware sidebar for Windows: CPU, GPU, RAM, drives and network shown as real glass, coolant, chrome and gold. 412 designs, free.">
+<meta property="og:title" content="NemeSIS Sentinel – your hardware, in glass and light">
+<meta property="og:description" content="A live hardware sidebar for Windows with 412 designs that move with your PC. Free.">
+<meta property="og:image" content="https://nemesis122.github.io/NemeSIS-Sentinel/images/golden-touch-1.8.4.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#080B0F">
+<link rel="icon" href="logo.png">
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Gelasio;src:url(fonts/gelasio.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--bg:#080B0F;--card:#0D1217;--edge:#1F2731;--soft:#9AA6B2;--ink:#E8EDF2;--gold:#E8B44A}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,"Segoe UI",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;
+ background:radial-gradient(1400px 800px at 70% -10%,#1d2836 0%,#0a0e13 55%,#06080b 100%) fixed,#06080b}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.serif,h1,h2{font-family:Gelasio,Georgia,serif;font-weight:500}
+nav{display:flex;align-items:center;gap:12px;height:76px}
+nav img{width:36px;height:36px}
+nav b{font-family:Gelasio,Georgia,serif;color:var(--gold);font-size:21px;font-weight:600}
+nav .ln{margin-left:auto;display:flex;gap:28px;color:#c3ccd6;font-size:15px}
+nav .ln a:hover{color:var(--gold)}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:30px 0 60px}
+.kick{color:var(--gold);letter-spacing:.18em;font-size:13px;font-weight:600;text-transform:uppercase}
+h1{font-size:64px;line-height:1.08;margin-top:14px}
+h1 em{font-style:normal;color:var(--gold)}
+.lead{color:#b9c3cd;font-size:19px;line-height:1.6;margin-top:20px;max-width:560px}
+.cta{display:flex;gap:16px;align-items:center;margin-top:34px;flex-wrap:wrap}
+.dl{display:inline-flex;align-items:center;gap:14px;background:linear-gradient(180deg,#f0c463,#d79c35);color:#1a1205;font-weight:700;font-size:18px;
+ padding:16px 28px;border-radius:14px;box-shadow:0 10px 40px #e8b44a40;transition:transform .15s,box-shadow .15s}
+.dl:hover{transform:translateY(-2px);box-shadow:0 14px 50px #e8b44a60}
+.dl small{font-weight:500;font-size:12.5px;opacity:.8}
+.gh{padding:16px 22px;border-radius:14px;border:1px solid #34404c;font-size:16px}
+.gh:hover{border-color:var(--gold);color:var(--gold)}
+.meta{color:var(--soft);font-size:13.5px;margin-top:16px}
+.stage{position:relative;height:640px}
+.stage img{position:absolute;border-radius:14px;box-shadow:0 30px 80px #000c;height:auto}
+.s1{width:190px;left:30px;top:60px;transform:rotate(-5deg);opacity:.9}
+.s2{width:210px;left:150px;top:0;z-index:2;box-shadow:0 30px 90px #000,0 0 60px #e8b44a33!important;animation:float 6s ease-in-out infinite}
+.s3{width:190px;left:290px;top:70px;transform:rotate(5deg);opacity:.9}
+@keyframes float{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.s2{animation:none}html{scroll-behavior:auto}}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-bottom:70px}
+.f{background:#0d1217cc;border:1px solid var(--edge);border-radius:16px;padding:22px}
+.f b{display:block;font-size:30px;font-family:Gelasio,Georgia,serif;color:var(--gold);font-weight:500}
+.f span{display:block;font-size:16px;margin-top:6px;font-weight:600}
+.f p{color:var(--soft);font-size:14px;margin-top:6px;line-height:1.5}
+h2{font-size:40px}
+.sub2{color:var(--soft);font-size:16px;margin-top:8px}
+.tools{display:flex;gap:12px;align-items:center;margin-top:24px;flex-wrap:wrap}
+.search{flex:0 1 320px;background:#0b1015;border:1px solid #2a323c;border-radius:10px;padding:11px 14px;color:var(--ink);font:inherit;font-size:15px}
+.search:focus{outline:none;border-color:var(--gold)}
+.count{color:var(--soft);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.chip{padding:8px 14px;border-radius:9px;border:1px solid #2a323c;font-size:14px;color:#d3dae2;background:transparent;font-family:inherit;cursor:pointer}
+.chip i{font-style:normal;color:var(--soft);margin-left:6px}
+.chip.on,.chip:hover{border-color:var(--gold);color:var(--gold)}
+.gal{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+.card img{width:100%;height:auto;aspect-ratio:344/240;object-fit:cover;object-position:top;display:block;background:#0b0f14}
+.card div{padding:10px 12px;font-size:14px}
+.card small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
+.more{display:block;margin:28px auto 0;padding:12px 22px;border-radius:12px;border:1px solid #34404c;background:transparent;color:var(--gold);font:inherit;font-size:15px;cursor:pointer}
+.more:hover{border-color:var(--gold)}
+.empty{color:var(--soft);padding:30px 0}
+section.faq{padding:80px 0 20px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+.q{background:#0d1217cc;border:1px solid var(--edge);border-radius:16px;padding:20px 22px}
+.q b{display:block;font-size:16px}
+.q p{color:var(--soft);font-size:14.5px;margin-top:8px;line-height:1.55}
+.band{border-top:1px solid #1c232b;margin-top:60px;padding:50px 0 60px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px}
+footer{color:#6f7b88;font-size:13px;padding:24px 0 40px;border-top:1px solid #1c232b;line-height:1.7}
+footer a{color:#9aa6b2;text-decoration:underline}
+@media (max-width:1000px){.gal{grid-template-columns:repeat(3,1fr)}.feat{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){
+ .wrap{padding:0 18px} nav .ln{display:none}
+ .hero{grid-template-columns:1fr;padding:10px 0 40px;gap:10px}
+ h1{font-size:40px}.lead{font-size:16px}
+ .stage{height:500px;order:-1}.s1{width:130px;left:6px;top:50px}.s2{width:150px;left:100px}.s3{width:130px;left:216px;top:55px}
+ .dl{width:100%;justify-content:center;flex-wrap:wrap}.gh{width:100%;text-align:center}
+ .feat{gap:12px}.f{padding:16px}.f b{font-size:24px}
+ h2{font-size:30px}.gal{grid-template-columns:1fr 1fr;gap:10px}.qa{grid-template-columns:1fr}
+ .search{flex:1 1 100%}.band{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><img src="logo.png" alt=""><b>NemeSIS Sentinel</b>
+ <div class="ln"><a href="#gallery">Designs</a><a href="#features">Features</a><a href="#faq">FAQ</a><a href="https://github.com/nemesis122/NemeSIS-Sentinel">GitHub</a></div></nav>
+
+<section class="hero">
+ <div>
+  <div class="kick">Live hardware sidebar for Windows</div>
+  <h1>Your hardware,<br>in <em>glass and light</em>.</h1>
+  <p class="lead">CPU, GPU, RAM, drives and network – shown live as real glass, coolant, chrome and gold. <span id="n1">412</span> hand-made designs that move with your PC.</p>
+  <div class="cta">
+   <a class="dl" id="dl" href="https://github.com/nemesis122/NemeSIS-Sentinel/releases/latest">⬇&nbsp; Download for Windows <small id="dlinfo">latest version · free</small></a>
+   <a class="gh" href="https://github.com/nemesis122/NemeSIS-Sentinel">View on GitHub</a>
+  </div>
+  <div class="meta">Windows 10 &amp; 11 · no installation · one file to start</div>
+ </div>
+ <div class="stage" aria-hidden="true">
+  <img class="s1" src="hero/3d-cardan-gyroscope.webp" alt="" width="456" height="1296">
+  <img class="s2" src="hero/glassworks-micro-fin.webp" alt="" width="456" height="1296">
+  <img class="s3" src="hero/glassworks-coolant-pressure-station.webp" alt="" width="456" height="1296">
+ </div>
+</section>
+
+<section class="feat" id="features">
+ <div class="f"><b id="n2">412</b><span>designs</span><p>Glass, water, mechanics, luxury 3D, aurora and more – in 12 groups.</p></div>
+ <div class="f"><b>Live</b><span>real sensors</span><p>Temperatures, load, clocks, fans, drives and network, refreshed every second.</p></div>
+ <div class="f"><b>Hot</b><span>&amp; cold</span><p>Coolant glows, steams and turns red under load – and warns you when it gets too hot.</p></div>
+ <div class="f"><b>Anywhere</b><span>on your screen</span><p>Left, right, top, bottom or fullscreen – and on your phone in the same Wi-Fi.</p></div>
+</section>
+
+<section id="gallery">
+ <h2>The gallery</h2><div class="sub2">Every design, rendered from the real app.</div>
+ <div class="tools"><input class="search" id="q" type="search" placeholder="Search designs…" aria-label="Search designs"><span class="count" id="count"></span></div>
+ <div class="chips" id="chips"></div>
+ <div class="gal" id="gal"></div>
+ <button class="more" id="more" hidden>Show more designs</button>
+</section>
+
+<section class="faq" id="faq">
+ <h2>Questions</h2>
+ <div class="qa">
+  <div class="q"><b>Is it free?</b><p>Yes. Download it, start it, keep it.</p></div>
+  <div class="q"><b>Do I need to install anything?</b><p>No. Sentinel is one file. Start it and pick a design – it remembers the rest.</p></div>
+  <div class="q"><b>Why does it ask for administrator rights?</b><p>Without them Windows hides some temperatures. Sentinel can start with Windows as administrator without a prompt at every login.</p></div>
+  <div class="q"><b>Does it slow down my games?</b><p>The animation rests by itself while a game or video fills the monitor, and Sentinel can hide in full screen.</p></div>
+ </div>
+</section>
+
+<section class="band"><div><h2>Ready in a minute.</h2><div class="sub2">Download, start, pick a design.</div></div>
+ <a class="dl" id="dl2" href="https://github.com/nemesis122/NemeSIS-Sentinel/releases/latest">⬇&nbsp; Download</a></section>
+
+<footer>NemeSIS Sentinel · a NemeSIS production · made with love<br>
+ Code and releases on <a href="https://github.com/nemesis122/NemeSIS-Sentinel">GitHub</a> · see the repository for licences · fonts: Inter and Gelasio (SIL Open Font License)</footer>
+</div>
+
+<script>
+(function(){
+  // download button: the newest release and its zip, straight from GitHub; the links above work without this
+  var repo = "nemesis122/NemeSIS-Sentinel";
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest").then(function(r){ return r.ok ? r.json() : null; }).then(function(rel){
+    if (!rel) return;
+    var zip = (rel.assets || []).filter(function(a){ return /\.zip$/i.test(a.name); })[0];
+    var version = String(rel.tag_name || "").replace(/^v/i, "");
+    var info = (version ? "Version " + version : "latest version") + " · free" + (zip ? " · " + Math.round(zip.size / 1048576) + " MB" : "");
+    document.getElementById("dlinfo").textContent = info;
+    if (zip) { document.getElementById("dl").href = zip.browser_download_url; document.getElementById("dl2").href = zip.browser_download_url; }
+    if (version) document.getElementById("dl2").textContent = "⬇  Download " + version;
+  }).catch(function(){});
+
+  // gallery: every design with its preview, by group, with a search
+  var all = [], group = "", query = "", shown = 0, STEP = 40;
+  var gal = document.getElementById("gal"), chips = document.getElementById("chips"), more = document.getElementById("more"), count = document.getElementById("count");
+  function list(){
+    var q = query.toLowerCase();
+    return all.filter(function(d){ return (!group || d.group === group) && (!q || d.name.toLowerCase().indexOf(q) >= 0 || d.group.toLowerCase().indexOf(q) >= 0); });
+  }
+  function card(d){
+    var c = document.createElement("div"); c.className = "card";
+    var img = document.createElement("img"); img.loading = "lazy"; img.decoding = "async"; img.width = 344; img.height = 240;
+    img.src = "thumbs/" + d.id + ".webp"; img.alt = d.name + " – " + d.group;
+    var t = document.createElement("div"); t.textContent = d.name;
+    var s = document.createElement("small"); s.textContent = d.group; t.appendChild(s);
+    c.appendChild(img); c.appendChild(t); return c;
+  }
+  function render(reset){
+    var items = list();
+    if (reset) { gal.innerHTML = ""; shown = 0; }
+    var next = items.slice(shown, shown + STEP);
+    next.forEach(function(d){ gal.appendChild(card(d)); });
+    shown += next.length;
+    more.hidden = shown >= items.length;
+    more.textContent = "Show more designs (" + (items.length - shown) + " left)";
+    count.textContent = items.length + (items.length === 1 ? " design" : " designs");
+    if (!items.length) gal.innerHTML = '<div class="empty">No design with that name.</div>';
+  }
+  function drawChips(){
+    var groups = [];
+    all.forEach(function(d){ if (groups.indexOf(d.group) < 0) groups.push(d.group); });
+    chips.innerHTML = "";
+    [[ "All", "", all.length ]].concat(groups.map(function(g){ return [ g, g, all.filter(function(d){ return d.group === g; }).length ]; })).forEach(function(x){
+      var b = document.createElement("button"); b.className = "chip" + (group === x[1] ? " on" : "");
+      b.textContent = x[0]; var i = document.createElement("i"); i.textContent = x[2]; b.appendChild(i);
+      b.onclick = function(){ group = x[1]; drawChips(); render(true); };
+      chips.appendChild(b);
+    });
+  }
+  more.onclick = function(){ render(false); };
+  document.getElementById("q").addEventListener("input", function(e){ query = e.target.value.trim(); render(true); });
+  fetch("designs.json").then(function(r){ return r.json(); }).then(function(d){
+    all = d;
+    document.getElementById("n1").textContent = all.length; document.getElementById("n2").textContent = all.length;
+    drawChips(); render(true);
+  });
+})();
+</script>
+</body>
+</html>

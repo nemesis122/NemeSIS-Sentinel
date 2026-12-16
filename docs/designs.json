@@ -1,0 +1,2062 @@
+[
+  {
+    "id": "real-glass-metal",
+    "name": "Glass and Metal",
+    "group": "Glassworks"
+  },
+  {
+    "id": "real-mechanics-rack",
+    "name": "Mechanics Rack",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-dual-reservoirs",
+    "name": "01 \u00B7 Dual Reservoirs",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-microchannel-core",
+    "name": "02 \u00B7 Microchannel Core",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-thermal-plate",
+    "name": "03 \u00B7 Thermal Plate",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-gpu-turbine",
+    "name": "04 \u00B7 GPU Turbine",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-twin-nvme",
+    "name": "06 \u00B7 Twin NVMe",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-fiber-loop",
+    "name": "07 \u00B7 Fiber Loop",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-unified",
+    "name": "10 \u00B7 Unified Chassis",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-capillary-crown",
+    "name": "11 \u00B7 Capillary Crown",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-bellows-foundry",
+    "name": "12 \u00B7 Bellows Foundry",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-prism-manifold",
+    "name": "13 \u00B7 Prism Manifold",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-triple-helix",
+    "name": "14 \u00B7 Triple Helix",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-cascade-gate",
+    "name": "15 \u00B7 Cascade Gate",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-piston-bridge",
+    "name": "16 \u00B7 Piston Bridge",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-etched-labyrinth",
+    "name": "17 \u00B7 Etched Labyrinth",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-stacked-radiator",
+    "name": "18 \u00B7 Stacked Radiator",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-gyroscope-loop",
+    "name": "19 \u00B7 Gyroscope Loop",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-crossflow-reactor",
+    "name": "20 \u00B7 Crossflow Reactor",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-direct-die",
+    "name": "23 \u00B7 Direct Die",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-socket-latch",
+    "name": "24 \u00B7 Socket Latch",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-chiplet-array",
+    "name": "25 \u00B7 Chiplet Array",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-ceramic-package",
+    "name": "26 \u00B7 Ceramic Package",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-heatpipe-bridge",
+    "name": "27 \u00B7 Heatpipe Bridge",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-dual-fan-card",
+    "name": "28 \u00B7 Dual Fan Card",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-stacked-dies",
+    "name": "29 \u00B7 Stacked Dies",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-vram-halo",
+    "name": "30 \u00B7 VRAM Halo",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-reference-blower",
+    "name": "31 \u00B7 Reference Blower",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-quad-manifold",
+    "name": "32 \u00B7 Quad Manifold",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-copper-grid",
+    "name": "33 \u00B7 Copper Grid",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-nvme-heatsink",
+    "name": "34 \u00B7 NVMe Heatsink",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-open-pcb",
+    "name": "35 \u00B7 Open PCB",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-fiber-cages",
+    "name": "36 \u00B7 Fiber Cages",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-micro-fin",
+    "name": "37 \u00B7 Micro Fin",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-pcie-fingers",
+    "name": "38 \u00B7 PCIe Fingers",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-twin-vapor-pipes",
+    "name": "39 \u00B7 Twin Vapor Pipes",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-cold-plate-cutaway",
+    "name": "40 \u00B7 Cold Plate Cutaway",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-edge-jet",
+    "name": "41 \u00B7 Edge Jet",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-copper-bus",
+    "name": "42 \u00B7 Copper Bus",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-coolant-bank",
+    "name": "43 \u00B7 Coolant Bank",
+    "group": "Glassworks"
+  },
+  {
+    "id": "glassworks-coolant-twin-columns",
+    "name": "01 \u00B7 Twin Columns",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-horizontal-loop",
+    "name": "02 \u00B7 Horizontal Loop",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-copper-foundry",
+    "name": "03 \u00B7 Copper Foundry",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-cryogenic-array",
+    "name": "04 \u00B7 Cryogenic Array",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-prism-reservoir",
+    "name": "05 \u00B7 Prism Reservoir",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-triple-canister",
+    "name": "06 \u00B7 Triple Canister",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-pressure-station",
+    "name": "07 \u00B7 Pressure Station",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-vapor-vault",
+    "name": "08 \u00B7 Vapor Vault",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-tidal-duplex",
+    "name": "09 \u00B7 Tidal Duplex",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-reservoir-rack",
+    "name": "10 \u00B7 Reservoir Rack",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-socket-block",
+    "name": "11 \u00B7 Socket Block",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-immersion-slot",
+    "name": "12 \u00B7 Immersion Slot",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-coolant-manifold-grid",
+    "name": "13 \u00B7 Manifold Grid",
+    "group": "Glassworks Coolant"
+  },
+  {
+    "id": "glassworks-instrument-arc-relay",
+    "name": "01 \u00B7 Arc Relay",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-ceramic-weave",
+    "name": "02 \u00B7 Ceramic Weave",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-fiber-matrix",
+    "name": "04 \u00B7 Fiber Matrix",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-cathode-lab",
+    "name": "05 \u00B7 Cathode Lab",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-thermal-forge",
+    "name": "06 \u00B7 Thermal Forge",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-gravimeter",
+    "name": "11 \u00B7 Gravimeter",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-diffraction-lab",
+    "name": "12 \u00B7 Diffraction Lab",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-pneumatic-rack",
+    "name": "13 \u00B7 Pneumatic Rack",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-pressure-bridge",
+    "name": "33 \u00B7 Pressure Bridge",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-capacitor-pulse",
+    "name": "35 \u00B7 Capacitor Pulse",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-thermal-vane",
+    "name": "38 \u00B7 Thermal Vane",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-rack-blade",
+    "name": "41 \u00B7 Rack Blade",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-cold-plate-split",
+    "name": "43 \u00B7 Cold Plate Split",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-rack-manometer",
+    "name": "46 \u00B7 Rack Manometer",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-server-flow-cell",
+    "name": "49 \u00B7 Server Flow Cell",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-dual-reservoir-spine",
+    "name": "52 \u00B7 Dual Reservoir Spine",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-flow-meter-rack",
+    "name": "55 \u00B7 Flow Meter Rack",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-liquid-busbar",
+    "name": "59 \u00B7 Liquid Busbar",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-fiber-polarity",
+    "name": "65 \u00B7 Fiber Polarity",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-shutter-drive",
+    "name": "69 \u00B7 Shutter Drive",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-return-loop",
+    "name": "70 \u00B7 Return Loop",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-damped-rotor",
+    "name": "75 \u00B7 Damped Rotor",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-diffusion-gauge",
+    "name": "77 \u00B7 Diffusion Gauge",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-bandwidth-comb",
+    "name": "78 \u00B7 Bandwidth Comb",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-polar-duplex",
+    "name": "80 \u00B7 Polar Duplex",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-magnetic-headstage",
+    "name": "86 \u00B7 Magnetic Headstage",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-duplex-chiller",
+    "name": "88 \u00B7 Duplex Chiller",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-capillary-bridge",
+    "name": "93 \u00B7 Capillary Bridge",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-optical-gimbal",
+    "name": "94 \u00B7 Optical Gimbal",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "glassworks-instrument-meniscus-lens",
+    "name": "96 \u00B7 Meniscus Lens",
+    "group": "Glassworks Instruments"
+  },
+  {
+    "id": "3d-piston-compressor",
+    "name": "Piston Compressor",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-spur-gearbox",
+    "name": "Spur Gearbox",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-pumpjack",
+    "name": "Pumpjack",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-reel-to-reel",
+    "name": "Reel to Reel",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-belt-drive",
+    "name": "Belt Drive",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-desk-fan",
+    "name": "Desk Fan",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-steam-engine",
+    "name": "Steam Engine",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-v-twin",
+    "name": "V Twin",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-marine-propeller",
+    "name": "Marine Propeller",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-metronome",
+    "name": "Metronome",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-vortex-column",
+    "name": "Vortex Column",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-tidal-globe",
+    "name": "Tidal Globe",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-chrome-pendulum",
+    "name": "Chrome Pendulum",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-regatta-chronograph",
+    "name": "Regatta Chronograph",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-cardan-gyroscope",
+    "name": "Cardan Gyroscope",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-gear-pump",
+    "name": "Gear Pump",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-centrifugal-governor",
+    "name": "Centrifugal Governor",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-rotary-evaporator",
+    "name": "Rotary Evaporator",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-alpine-waterfall",
+    "name": "Alpine Lake \u0026 Waterfall",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-differential",
+    "name": "Differential",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-scotch-yoke",
+    "name": "Scotch Yoke Compressor",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-magnetic-stirrer",
+    "name": "Magnetic Stirrer",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-butterfly-valve",
+    "name": "Butterfly Valve",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-mechanics-bourdon",
+    "name": "Open Bourdon Gauge",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-glass-hydrometer",
+    "name": "Glass Hydrometer",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-eddy-current-brake",
+    "name": "Eddy Current Brake",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-reaction-wheel",
+    "name": "Satellite Reaction Wheel",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-silver-dial",
+    "name": "Silver Dial",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-brass-counter",
+    "name": "Brass Drum Counter",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-orbit-sphere",
+    "name": "Orbit Sphere",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-moonlit-spillway",
+    "name": "Moonlit Spillway",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-tesla-coil",
+    "name": "Tesla Coil",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-molten-crucible",
+    "name": "Molten Crucible",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-rack",
+    "name": "Server Rack",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-heatpipe",
+    "name": "Heat Pipe Cutaway",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-switch",
+    "name": "Fiber Optic Switch",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-psu",
+    "name": "Server Power Supply",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-ssd",
+    "name": "Hot-Swap SSD",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-drive",
+    "name": "Hard Drive Cutaway",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-blower",
+    "name": "Centrifugal Blower",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-vapor",
+    "name": "Vapor Chamber",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-patch",
+    "name": "Fiber Optic Patch Panel",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-vrm",
+    "name": "Voltage Regulator Module",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-ram",
+    "name": "RAM Bank",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-coolant",
+    "name": "Server Liquid Cooling",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-wafer",
+    "name": "Wafer Probe Station",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-liquid-ring",
+    "name": "Rotating Liquid Metal Ring",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-splice",
+    "name": "Fiber Optic Splice Tray",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-tower",
+    "name": "Dual-Tower CPU Cooler",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-sfp",
+    "name": "SFP Transceiver Cutaway",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-busbar",
+    "name": "Server Busbar",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-twin",
+    "name": "Twin Glass Cylinders",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-coil",
+    "name": "Glass Cooling Coil",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-u-ball",
+    "name": "U-Tube with Metal Ball",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-manifold",
+    "name": "Glass Manifold",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-siphon",
+    "name": "Glass Siphon",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-piston",
+    "name": "Glass Piston Tube",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-coax",
+    "name": "Coaxial Heat Exchanger",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-optical-ring",
+    "name": "Optical Glass Ring",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-drop-ball",
+    "name": "Falling Ball Cylinder",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-glass-float",
+    "name": "Glass Flow Meter",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-bell-pendulum",
+    "name": "Chrome Pendulum under Glass",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-double-pendulum",
+    "name": "Brass Double Pendulum",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-magnetic-pendulum",
+    "name": "Magnetic Pendulum",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-newton-cradle",
+    "name": "Chrome Newton\u0027s Cradle",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "3d-hardware-pendulum-escape",
+    "name": "Pendulum Escapement",
+    "group": "NemeSIS Mechanics"
+  },
+  {
+    "id": "lux-chronograph",
+    "name": "Chronograph",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-hi-fi-vu",
+    "name": "Hi-Fi VU",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-carbon-cockpit",
+    "name": "Carbon Cockpit",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-machined-knobs",
+    "name": "Machined Knobs",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-obsidian-monoliths",
+    "name": "Obsidian Monoliths",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-art-deco",
+    "name": "Art Deco",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-cut-gems",
+    "name": "Cut Gems",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-turbines",
+    "name": "Turbines",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-heatsink-towers",
+    "name": "Heatsink Towers",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-brass-counter",
+    "name": "Brass Counter",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-chrome-spheres",
+    "name": "Chrome Spheres",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-gyroscope",
+    "name": "Gyroscope",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-tourbillon",
+    "name": "Tourbillon",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-vault-door",
+    "name": "Vault Door",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-gold-bullion",
+    "name": "Gold Bullion",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-rose-gold-rings",
+    "name": "Rose Gold Rings",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-pistons",
+    "name": "Pistons",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-crystal-cluster",
+    "name": "Crystal Cluster",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-katana",
+    "name": "Katana",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-camera-lens",
+    "name": "Camera Lens",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-carbon-brakes",
+    "name": "Carbon Brakes",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-speaker-cones",
+    "name": "Speaker Cones",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-turntable",
+    "name": "Turntable",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-split-flap",
+    "name": "Split-Flap",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-coin-stacks",
+    "name": "Coin Stacks",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-newton-s-cradle",
+    "name": "Newton\u0027s Cradle",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-forge",
+    "name": "Forge",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-titanium-exhausts",
+    "name": "Titanium Exhausts",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-silicon-die",
+    "name": "Silicon Die",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-astrolabe",
+    "name": "Astrolabe",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-titanium-honeycomb",
+    "name": "Titanium Honeycomb",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-throttle-levers",
+    "name": "Throttle Levers",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-liquid-orbs",
+    "name": "Liquid Orbs",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-liquid-gyroscope",
+    "name": "Liquid Gyroscope",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-crystal-decanters",
+    "name": "Crystal Decanters",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "lux-steel-reactors",
+    "name": "Steel Reactors",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-ferro",
+    "name": "Ferrofluid Glass",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-coolant",
+    "name": "Coolant Loop Pro",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-metal",
+    "name": "Liquid Metal Glass",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-plasma",
+    "name": "Plasma Glass",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-hourglass",
+    "name": "Hourglass",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-waterfall",
+    "name": "Chrome Waterfall",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-gyrotank",
+    "name": "Brass Gyro Tank",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-obsidian",
+    "name": "Obsidian Glass",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-lspheres",
+    "name": "Liquid Spheres",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-auroratank",
+    "name": "Aurora Tank",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-knobcounter",
+    "name": "Knob Counter",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-pendulum",
+    "name": "Mercury Pendulum",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-armillary",
+    "name": "Armillary",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-cube",
+    "name": "Liquid Cube",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-boiler",
+    "name": "Brass Boiler",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-drop",
+    "name": "Glass Drop",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-floatmono",
+    "name": "Floating Monolith",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-manometer",
+    "name": "Manometer",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-nixie",
+    "name": "Nixie Clock",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-thermo",
+    "name": "Brass Thermometer",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-pilot",
+    "name": "Pilot Watch",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-tape",
+    "name": "Tape Reels",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-compass",
+    "name": "Compass",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-waterland",
+    "name": "Waterfall Landscape",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "draft-medal",
+    "name": "Gold Medal",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-obsidian-fountain",
+    "name": "Obsidian Fountain",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-kintsugi-monolith",
+    "name": "Kintsugi Monolith",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-mercury-vortex",
+    "name": "Mercury Vortex",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-chrome-ribbon",
+    "name": "Chrome Ribbon",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-water-bell",
+    "name": "Water Bell",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-chrome-tap",
+    "name": "Chrome Tap",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-liquid-torus",
+    "name": "Liquid Torus",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-wave-machine",
+    "name": "Wave Machine",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-bell-jar",
+    "name": "Bell Jar",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-infinity-cube",
+    "name": "Infinity Cube",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-silicon-immersion",
+    "name": "Silicon Immersion",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-ln2-dewar",
+    "name": "LN2 Dewar",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-molten-gold",
+    "name": "Molten Gold",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-mercury-drop",
+    "name": "Mercury Drop",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-ball-bearing",
+    "name": "Ball Bearing",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-glass-pyramid",
+    "name": "Glass Pyramid",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-diamond-vessel",
+    "name": "Diamond Vessel",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-glass-spire",
+    "name": "Glass Spire",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-coolant-pump",
+    "name": "Coolant Pump",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "idea-crystal-ball",
+    "name": "Crystal Ball",
+    "group": "Luxury 3D"
+  },
+  {
+    "id": "all-aurora-rack",
+    "name": "Aurora Rack",
+    "group": "All values"
+  },
+  {
+    "id": "all-twin-manifold",
+    "name": "Twin Manifold",
+    "group": "All values"
+  },
+  {
+    "id": "all-fader-bank",
+    "name": "Fader Bank",
+    "group": "All values"
+  },
+  {
+    "id": "all-honeycomb",
+    "name": "Honeycomb",
+    "group": "All values"
+  },
+  {
+    "id": "all-ring-wall",
+    "name": "Ring Wall",
+    "group": "All values"
+  },
+  {
+    "id": "all-lab-bench",
+    "name": "Lab Bench",
+    "group": "All values"
+  },
+  {
+    "id": "all-process-plant",
+    "name": "Process Plant",
+    "group": "All values"
+  },
+  {
+    "id": "all-porthole-wall",
+    "name": "Porthole Wall",
+    "group": "All values"
+  },
+  {
+    "id": "all-thermo-board",
+    "name": "Thermo Board",
+    "group": "All values"
+  },
+  {
+    "id": "all-flow-bank",
+    "name": "Flow Bank",
+    "group": "All values"
+  },
+  {
+    "id": "all-cell-rack",
+    "name": "Cell Rack",
+    "group": "All values"
+  },
+  {
+    "id": "all-syringe-rack",
+    "name": "Syringe Rack",
+    "group": "All values"
+  },
+  {
+    "id": "all-helix-rack",
+    "name": "Helix Rack",
+    "group": "All values"
+  },
+  {
+    "id": "all-cryo-bay",
+    "name": "Cryo Bay",
+    "group": "All values"
+  },
+  {
+    "id": "all-boxer-engine",
+    "name": "Boxer Engine",
+    "group": "All values"
+  },
+  {
+    "id": "all-hardline-station",
+    "name": "Hardline Station",
+    "group": "All values"
+  },
+  {
+    "id": "all-chip-lab",
+    "name": "Chip Lab",
+    "group": "All values"
+  },
+  {
+    "id": "all-distro-grid",
+    "name": "Distro Grid",
+    "group": "All values"
+  },
+  {
+    "id": "all-carousel",
+    "name": "Carousel",
+    "group": "All values"
+  },
+  {
+    "id": "all-twin-towers",
+    "name": "Twin Towers",
+    "group": "All values"
+  },
+  {
+    "id": "all-buoy-tank",
+    "name": "Buoy Tank",
+    "group": "All values"
+  },
+  {
+    "id": "all-organ-pipes",
+    "name": "Organ Pipes",
+    "group": "All values"
+  },
+  {
+    "id": "all-glass-motherboard",
+    "name": "Glass Motherboard",
+    "group": "All values"
+  },
+  {
+    "id": "all-orbit-lab",
+    "name": "Orbit Lab",
+    "group": "All values"
+  },
+  {
+    "id": "all-equalizer-blocks",
+    "name": "Equalizer Blocks",
+    "group": "All values"
+  },
+  {
+    "id": "all-cascade",
+    "name": "Cascade",
+    "group": "All values"
+  },
+  {
+    "id": "all-glass-radar",
+    "name": "Glass Radar",
+    "group": "All values"
+  },
+  {
+    "id": "all-segment-dial",
+    "name": "Segment Dial",
+    "group": "All values"
+  },
+  {
+    "id": "all-liquid-digits",
+    "name": "Liquid Digits",
+    "group": "All values"
+  },
+  {
+    "id": "all-tank-train",
+    "name": "Tank Train",
+    "group": "All values"
+  },
+  {
+    "id": "all-skyline",
+    "name": "Skyline",
+    "group": "All values"
+  },
+  {
+    "id": "all-bubble-cloud",
+    "name": "Bubble Cloud",
+    "group": "All values"
+  },
+  {
+    "id": "all-glycerin-gauges",
+    "name": "Glycerin Gauges",
+    "group": "All values"
+  },
+  {
+    "id": "all-glassware-shelf",
+    "name": "Glassware Shelf",
+    "group": "All values"
+  },
+  {
+    "id": "all-glass-abacus",
+    "name": "Glass Abacus",
+    "group": "All values"
+  },
+  {
+    "id": "all-wave-tank",
+    "name": "Wave Tank",
+    "group": "All values"
+  },
+  {
+    "id": "all-drip-stand",
+    "name": "Drip Stand",
+    "group": "All values"
+  },
+  {
+    "id": "all-pipeline-map",
+    "name": "Pipeline Map",
+    "group": "All values"
+  },
+  {
+    "id": "all-hourglasses",
+    "name": "Hourglasses",
+    "group": "All values"
+  },
+  {
+    "id": "all-element-tiles",
+    "name": "Element Tiles",
+    "group": "All values"
+  },
+  {
+    "id": "tech-hardline-loop",
+    "name": "Glass Hardline",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-pump-reservoirs",
+    "name": "Pump Reservoirs",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-syringe-pumps",
+    "name": "Syringe Pumps",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-sight-glass",
+    "name": "Sight Glass",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-cryo-capsules",
+    "name": "Cryo Capsules",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-ferrofluid",
+    "name": "Ferrofluid",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-distro-plate",
+    "name": "Acrylic Distro",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-microfluidic-chip",
+    "name": "Microfluidic Chip",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-glass-engine",
+    "name": "Glass Engine",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-flow-wheels",
+    "name": "Flow Wheels",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-distillation-column",
+    "name": "Distillation Column",
+    "group": "Glass tech"
+  },
+  {
+    "id": "tech-power-cells",
+    "name": "Power Cells",
+    "group": "Glass tech"
+  },
+  {
+    "id": "aurora-tubes",
+    "name": "Aurora Tubes",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-manifold",
+    "name": "Aurora Manifold",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-coil",
+    "name": "Aurora Coil",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-bank",
+    "name": "Aurora Bank",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-u-tube",
+    "name": "Aurora U-Tube",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-flowmeter",
+    "name": "Aurora Flowmeter",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-rings",
+    "name": "Aurora Rings",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-helix",
+    "name": "Aurora Helix",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "aurora-thermo",
+    "name": "Aurora Thermo",
+    "group": "Aurora Glass"
+  },
+  {
+    "id": "3d-coolant-loop",
+    "name": "Coolant Loop",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-immersion-tank",
+    "name": "Immersion Tank",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-waterblocks",
+    "name": "Waterblocks",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-distro-plate",
+    "name": "Distro Plate 3D",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-pump-display",
+    "name": "Pump Display",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-test-tube-rack",
+    "name": "Test Tube Rack",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-twin-turbines",
+    "name": "Twin Turbines",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-nixie-tubes",
+    "name": "Nixie Tubes",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-plasma-globes",
+    "name": "Plasma Globes",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-edison-bulbs",
+    "name": "Edison Bulbs",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-glass-helix",
+    "name": "Glass Helix",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-lava-lamps",
+    "name": "Lava Lamps",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-lab-flasks",
+    "name": "Lab Flasks",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-crystal-orbs",
+    "name": "Crystal Orbs",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-apothecary-jars",
+    "name": "Apothecary Jars",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-glass-cookpots",
+    "name": "Glass Cookpots",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-measuring-cylinders",
+    "name": "Measuring Cylinders",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-tube-organ",
+    "name": "Tube Organ",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-bulb-chain",
+    "name": "Bulb Chain",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-crystal-cylinders",
+    "name": "Crystal Cylinders",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-hardline-loop",
+    "name": "Hardline Loop",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-edge-lit-acrylic",
+    "name": "Edge-Lit Acrylic",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-flow-meter",
+    "name": "Flow Meter",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-round-flask",
+    "name": "Round Flask Pro",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-hex-prism",
+    "name": "Hex Prism",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-glass-leaf",
+    "name": "Glass Leaf",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-flower-vase",
+    "name": "Flower Vase",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-water-drop",
+    "name": "Water Drop",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-glass-bottle",
+    "name": "Glass Bottle Pro",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-capsule-pro",
+    "name": "Capsule Pro",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-u-tube",
+    "name": "U-Tube",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-double-wall",
+    "name": "Double Wall",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-helix-pair",
+    "name": "Helix Pair",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-ampoule",
+    "name": "Ampoule",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-liquid-light",
+    "name": "Liquid Light",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-floating-spheres",
+    "name": "Floating Spheres",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-glass-radiator",
+    "name": "Glass Radiator",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-vu-meter",
+    "name": "VU Meter",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-battery-cells",
+    "name": "Battery Cells",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-galileo",
+    "name": "Galileo Thermometer",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-bubble-column",
+    "name": "Bubble Column",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-spirit-level",
+    "name": "Spirit Level",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-vortex",
+    "name": "Vortex",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-coil-condenser",
+    "name": "Coil Condenser",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-drip-timer",
+    "name": "Drip Timer",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-cut-crystal",
+    "name": "Cut Crystal",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-ice-cylinder",
+    "name": "Ice Cylinder",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-copper-still",
+    "name": "Copper Still",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-ringed-planet",
+    "name": "Ringed Planet 3D",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-cooling-tower",
+    "name": "Cooling Tower",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-caged-cylinder",
+    "name": "Caged Cylinder",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-horizontal-tank",
+    "name": "Horizontal Tank",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-stacked-cells",
+    "name": "Stacked Cells",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-float-gauge",
+    "name": "Float Gauge",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-glass-drum",
+    "name": "Glass Drum",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-etched-cylinder",
+    "name": "Etched Cylinder",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-nested-cylinders",
+    "name": "Nested Cylinders",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-fluted-cylinder",
+    "name": "Fluted Cylinder",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-radiator-loop",
+    "name": "Radiator Loop",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-liquid-fans",
+    "name": "Liquid Fans",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-twin-ln2-pots",
+    "name": "Twin LN2 Pots",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-bourdon-gauge",
+    "name": "Bourdon Gauge",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-ring-thermometer",
+    "name": "Ring Thermometer",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-attitude-indicator",
+    "name": "Attitude Indicator",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-stirling-engine",
+    "name": "Stirling Engine",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-jet-turbine",
+    "name": "Jet Turbine",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-hard-drive",
+    "name": "Hard Drive",
+    "group": "Real 3D"
+  },
+  {
+    "id": "3d-retro-crt",
+    "name": "Retro CRT",
+    "group": "Real 3D"
+  },
+  {
+    "id": "orig-thermometers",
+    "name": "Thermometers",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-oscilloscope",
+    "name": "Oscilloscope",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-energy-blades",
+    "name": "Energy Blades",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-car-dashboard",
+    "name": "Car Dashboard",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-aurora-ribbons",
+    "name": "Aurora Ribbons",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-rain-window",
+    "name": "Rain Window",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-jacobs-ladder",
+    "name": "Jacob\u0027s Ladder",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-waterfall",
+    "name": "Waterfall",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-spiral-galaxy",
+    "name": "Spiral Galaxy",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-liquid-orb",
+    "name": "Liquid Orb",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "orig-ocean-boat",
+    "name": "Ocean Boat",
+    "group": "NemeSIS originals"
+  },
+  {
+    "id": "lumen-tube-equalizer",
+    "name": "Tube Equalizer",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-hex-crystal-tubes",
+    "name": "Hex Crystal Tubes",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-liquid-glass",
+    "name": "Liquid Glass",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-glass-tubes",
+    "name": "Glass Tubes",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-hologram-pads",
+    "name": "Hologram Pads",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-hologram-towers",
+    "name": "Hologram Towers",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-isometric-core-red",
+    "name": "Isometric Core Red",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-isometric-flow",
+    "name": "Isometric Flow",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-lava-lamp",
+    "name": "Lava Lamp",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-prism-gold",
+    "name": "Prism Gold",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-potion-bottles",
+    "name": "Potion Bottles",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-glass-spheres",
+    "name": "Glass Spheres",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-coolant-loop",
+    "name": "Coolant Loop Classic",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-crystal-prisms",
+    "name": "Crystal Prisms",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "lumen-liquid-metal",
+    "name": "Liquid Metal",
+    "group": "Lumen classics"
+  },
+  {
+    "id": "glass-cylinders",
+    "name": "Glass Cylinders",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "vortex-tubes",
+    "name": "Vortex Tubes",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "jelly-tubes",
+    "name": "Jelly Tubes",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "glitter-tubes",
+    "name": "Glitter Tubes",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "ringed-planets",
+    "name": "Ringed Planets",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "snow-globe",
+    "name": "Snow Globe",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "perfume-flacon",
+    "name": "Perfume Flacon",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "fiber-optic",
+    "name": "Fiber Optic",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "jellyfish",
+    "name": "Jellyfish",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "geode",
+    "name": "Geode",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "crystal-chandelier",
+    "name": "Crystal Chandelier",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "bubble-column",
+    "name": "Bubble Column",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "rotameter",
+    "name": "Rotameter",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "spirit-level",
+    "name": "Spirit Level",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "rainbow-layers",
+    "name": "Rainbow Layers",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "gas-bubbler",
+    "name": "Gas Bubbler",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "swan-neck",
+    "name": "Swan Neck",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "fizz",
+    "name": "Fizz",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "hydrometer",
+    "name": "Hydrometer",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "rgb-rig",
+    "name": "RGB Rig",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "rgb-waterblock",
+    "name": "RGB Waterblock",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "pump-head-infinity",
+    "name": "Pump Head Infinity",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "glass-nvme",
+    "name": "Glass NVMe",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "rgb-fans",
+    "name": "RGB Fans",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "distro-plate",
+    "name": "Distro Plate",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "rgb-reservoir",
+    "name": "RGB Reservoir",
+    "group": "Glass shapes"
+  },
+  {
+    "id": "chip-dome",
+    "name": "Chip Dome",
+    "group": "Glass shapes"
+  }
+]

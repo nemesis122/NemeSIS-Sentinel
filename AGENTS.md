@@ -13,6 +13,9 @@ Rules for anyone working on this project, people and AI tools alike.
 - Settings window, quick menu and first-start wizard: `dotnet run -c Release --project tools/Vitra.UiShots -- /tmp/ui` must end with "ok".
 - Design previews: after any change to how a design looks, run `dotnet run -c Release --project tools/Vitra.Thumbs -- write`;
   `dotnet run -c Release --project tools/Vitra.Thumbs -- check` must report "0 problems".
+- Website (`docs/`, GitHub Pages): after `write`, also run `dotnet run -c Release --project tools/Vitra.Thumbs -- site`
+  so the gallery shows every design with its current preview; `check` reports a gallery that is out of date.
+  The site is published only with the owner's go, like a release.
 - Exe: `dotnet publish src/Vitra.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none`
 
 ## Designs
