@@ -12,3 +12,6 @@ artwork and previews identified in LICENSE, to the extent they are proprietary.
 It does not limit rights previously granted under MIT or rights granted
 by the separate licenses of open-source components. For those components,
 see the accompanying license notices.
+
+From NemeSIS Sentinel 1.8.6 this license also covers the NemeSIS Instrument Lab:
+its code, designs, artwork and previews identified in LICENSE.

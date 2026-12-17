@@ -1,4 +1,4 @@
-NemeSIS Sentinel 1.8.4 Golden Touch
+NemeSIS Sentinel 1.8.6 Instrument Lab
 
 Run NemeSIS Sentinel.exe on Windows x64. No installer is required.
 Keep your existing sentinel-settings.json next to the executable to continue

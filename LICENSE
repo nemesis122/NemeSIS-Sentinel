@@ -8,6 +8,10 @@ Copyright (c) 2026 NemeSIS
 - New proprietary Glassworks renderer code and artwork in src/Vitra.Render/RealSidebar*.cs,
   src/Vitra.Render/RealSidebar/ and src/Vitra.Render/ConceptSidebars/, and the new
   Glassworks previews in docs/images/glassworks-*.jpg, are distributed under
+  licenses/Glassworks-Personal-Use.txt. The same applies to the NemeSIS Instrument Lab
+  (from 1.8.6): its renderer code and artwork in src/Vitra.Render/InstrumentLab.cs and
+  src/Vitra.Render/InstrumentLab/, and its previews in docs/images/instrument-lab-*.jpg,
+  docs/thumbs/instrument-lab-*.webp and src/Vitra.App/Assets/Thumbs/instrument-lab-*.webp, are distributed under
   licenses/Glassworks-Personal-Use.txt. This only applies to material not already
   licensed to you under MIT or another license.
 - Other NemeSIS Sentinel source is distributed under licenses/NemeSIS-MIT.txt.
