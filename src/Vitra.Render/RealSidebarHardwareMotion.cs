@@ -80,8 +80,8 @@ internal sealed partial class RealSidebar
         if (part == "drive")
         {
             var disk = visual.Drives.FirstOrDefault();
-            inbound = ToFull(disk?.ReadFill ?? 0);
-            outbound = ToFull(disk?.WriteFill ?? 0);
+            inbound = DriveLevel(disk, false);
+            outbound = DriveLevel(disk, true);
         }
         else
         {

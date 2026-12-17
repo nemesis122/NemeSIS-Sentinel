@@ -47,7 +47,7 @@ internal sealed partial class RealSidebar
         }
         Flow(routes.Gpu, ProcessorActivity(true), Water, "gpu", HeatLevel(visual.Gpu?.Temp));
         DrawReferenceVesselBubbles("gpu");
-        DriveFlow(routes.Drive, ToFull(drive?.ReadFill ?? 0), ToFull(drive?.WriteFill ?? 0));
+        DriveFlow(routes.Drive, DriveLevel(drive, false), DriveLevel(drive, true));
         Flow(routes.Down, NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0), Teal, "rx");
         Flow(routes.Up, NetworkLevel(net?.UpBytesPerSecond, net?.LinkBitsPerSecond, net?.UpFill ?? 0), Brass, "tx");
     }
@@ -139,9 +139,11 @@ internal sealed partial class RealSidebar
             DrawEnhancedLegacyRoute(measure, part, liquid, reverse || part == "tx");
         if (pulse)
         {
-            float speed = sensorIdleAllowed ? .54f + .86f * activity : .36f + 1.04f * activity;
+            // the graphics card's coolant runs calm at rest and clearly faster and brighter under load
+            float speed = part == "gpu" ? .4f + 1.5f * activity : sensorIdleAllowed ? .54f + .86f * activity : .36f + 1.04f * activity;
             float phase = Phase.Of($"reference:{Variant}:{part}", time, speed);
-            if (sensorIdleAllowed) CoolantFlow(measure, phase, activity, liquid);
+            if (part == "gpu") { CoolantFlow(measure, phase, activity, liquid); if (activity > .3f) CoolantFlow(measure, phase + .17f, (activity - .3f) / .7f, liquid); }
+            else if (sensorIdleAllowed) CoolantFlow(measure, phase, activity, liquid);
             else TrafficPulses(measure, phase + (reverse ? .42f : 0), activity, liquid, reverse);
         }
     }

@@ -265,7 +265,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             u.MoveTo(.80f, .26f); u.LineTo(.42f, .26f); u.CubicTo(.33f, .26f, .33f, .59f, .42f, .59f); u.LineTo(.80f, .59f);
             float dh = Fraction(((live.Drives.FirstOrDefault()?.Temp ?? 40) - 30) / 40);
             if (!settings.TempGradient) dh = 0;
-            ChannelFlow(art, u, art.Height * .08f, Blend(Down, Hot, dh), .3f + 2f * Fraction(driveVisual.ReadFill + driveVisual.WriteFill), 5);
+            ChannelFlow(art, u, art.Height * .08f, Blend(Down, Hot, dh), .3f + 2f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))), 5);
         }
         int capacity = cardRows * 2;
         if (count > capacity) Label($"+{count - capacity} more", b.Right - 10, b.Top + 19, 12, Muted, 80, Align.Right);
@@ -313,8 +313,8 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         var art = ArtBox("network.webp", new(b.Left + 8, b.Top + 27, split, b.Bottom - 7));
         if (settings.Animation && visual.Net is { } n)
         {
-            Flow(art, .34f, Down, Fraction(n.DownFill), false);
-            Flow(art, .70f, Up, Fraction(n.UpFill), true);
+            Flow(art, .34f, Down, Fraction(RealSidebar.TransferMotion(n.DownBytesPerSecond, n.DownFill)), false);
+            Flow(art, .70f, Up, Fraction(RealSidebar.TransferMotion(n.UpBytesPerSecond, n.UpFill)), true);
         }
 
         float left = split + 9, width = b.Right - left - 10;

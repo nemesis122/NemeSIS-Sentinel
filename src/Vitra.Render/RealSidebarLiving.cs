@@ -182,7 +182,7 @@ internal sealed partial class RealSidebar
         var net = visual.Net;
         LivingPart(Part(cpu), "cpu", ProcessorActivity(false), 0, HeatLevel(visual.Cpu?.Temp));
         LivingPart(Part(gpu), "gpu", ProcessorActivity(true), 0, HeatLevel(visual.Gpu?.Temp));
-        LivingPart(Part(drive), "drive", ToFull(d?.ReadFill ?? 0), ToFull(d?.WriteFill ?? 0), 0);
+        LivingPart(Part(drive), "drive", DriveLevel(d, false), DriveLevel(d, true), 0);
         LivingPart(Part(network), "network", NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0),
             NetworkLevel(net?.UpBytesPerSecond, net?.LinkBitsPerSecond, net?.UpFill ?? 0), 0);
     }
@@ -199,7 +199,7 @@ internal sealed partial class RealSidebar
         [
             (0, .40f, "cpu", ProcessorActivity(false), HeatLevel(visual.Cpu?.Temp)),
             (.40f, .64f, "gpu", ProcessorActivity(true), HeatLevel(visual.Gpu?.Temp)),
-            (.64f, .80f, "drive", ToFull(Math.Max(drive?.ReadFill ?? 0, drive?.WriteFill ?? 0)), DriveHeat()),
+            (.64f, .80f, "drive", Math.Max(DriveLevel(drive, false), DriveLevel(drive, true)), DriveHeat()),
             (.80f, 1, "network", NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0), 0)
         ];
         // The photograph still holds its own lettering under the label plates: tint and glow must not reveal it.

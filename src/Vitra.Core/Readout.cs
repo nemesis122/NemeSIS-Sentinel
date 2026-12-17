@@ -11,6 +11,9 @@ public sealed record DriveRow(string Key, string Letters, string Name, double? T
     public double? UsedPercent { get; init; }
     public double ReadFill { get; init; }
     public double WriteFill { get; init; }
+    /// <summary>The transfer itself, for designs whose motion follows it (bytes per second).</summary>
+    public double? ReadBytes { get; init; }
+    public double? WriteBytes { get; init; }
 }
 public sealed record NetRow(string Name, string? Down, double DownFill, string? Up, double UpFill, string? Link, string? Today)
 {
@@ -258,6 +261,7 @@ public sealed class ReadoutBuilder
                         Pct(used), Tone.Drive)
                     {
                         UsedPercent = used,
+                        ReadBytes = read, WriteBytes = write,
                         ReadFill = Scale(driveKey + ".read", read, 250 * 1024 * 1024),
                         WriteFill = Scale(driveKey + ".write", write, 180 * 1024 * 1024)
                     });
@@ -275,6 +279,7 @@ public sealed class ReadoutBuilder
                         Pct(d.UsedPercent), di++ % 2 == 0 ? Tone.Drive : Tone.Drive2)
                     {
                         UsedPercent = d.UsedPercent,
+                        ReadBytes = d.ReadBytesPerSecond, WriteBytes = d.WriteBytesPerSecond,
                         ReadFill = Scale(key + ".read", d.ReadBytesPerSecond, 250 * 1024 * 1024),
                         WriteFill = Scale(key + ".write", d.WriteBytesPerSecond, 180 * 1024 * 1024)
                     });

@@ -269,7 +269,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         var well = new SKRect(area.Left + 9, area.Top + 29, area.Right - 9, area.Bottom - 8);
         if (well.Height < 13) return;
         var motionDrive = visual.Drives.FirstOrDefault();
-        float read = ToFull(motionDrive?.ReadFill ?? 0), write = ToFull(motionDrive?.WriteFill ?? 0);
+        float read = DriveLevel(motionDrive, false), write = DriveLevel(motionDrive, true);
         if (Instrument)
         {
             DrawInstrument(well, "drive", read, write);
@@ -563,7 +563,13 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         ink.Text(name, left, baseline, Fonts.LabelSemi, size, CaptionColour, maxWidth: width);
     }
     private float HeatLevel(double? temp) => settings.TempGradient ? Math.Max(Sweep, Unit(((temp ?? 40) - 40) / 55)) : 0;
-    private float NetworkLevel(double? bytes,double? bits,double fallback) => ToFull(bytes is > 0 && bits is > 0 ? bytes.Value*8/bits.Value : fallback);
+    // How much a drive or network part moves: by the transfer itself, not by its share of the link or of the fastest
+    // transfer seen, so an everyday download or copy shows. 1 MB/s is a gentle stir, 10 MB/s clearly busy, 50 MB/s full.
+    internal static double TransferMotion(double? bytes, double fallback) =>
+        bytes is double b && double.IsFinite(b) && b >= 0 ? Math.Log10(1 + b / 262144) / Math.Log10(1 + 52428800 / 262144.0) : fallback;
+    private float NetworkLevel(double? bytes,double? bits,double fallback) => ToFull(TransferMotion(bytes, fallback));
+    private float DriveLevel(DriveRow? drive, bool write) =>
+        ToFull(write ? TransferMotion(drive?.WriteBytes, drive?.WriteFill ?? 0) : TransferMotion(drive?.ReadBytes, drive?.ReadFill ?? 0));
     private float ToFull(double normal) => Unit(normal + (1-normal)*Sweep);
     private static float Unit(double value) => double.IsFinite(value) ? (float)Math.Clamp(value,0,1) : 0;
 }
