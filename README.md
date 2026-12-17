@@ -8,15 +8,15 @@
 
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [NemeSIS Sentinel 1.8.6 – Instrument Lab](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.8.6)
+**Download:** [NemeSIS Sentinel 1.8.7 – Living Water](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.8.7)
 
-![Three NemeSIS Instrument Lab sidebars](docs/images/instrument-lab-1.8.6.jpg)
+![Instrument Lab sidebars in chrome, brass and copper](docs/images/living-water-1.8.7.jpg)
 
 ![The right-click menu on a Glassworks sidebar](docs/images/golden-touch-1.8.4.jpg)
 
 ## Features
 
-- **NemeSIS Instrument Lab** – 21 full-sidebar designs on pure black: a cooling instrument for CPU and GPU each, glass core tubes, liquid-cooled RAM, NVMe and network lines. The coolant fills with the load, turns red with the heat, sloshes, splashes, boils over and freezes; data pulses run through the lines.
+- **NemeSIS Instrument Lab** – 21 full-sidebar designs on pure black: a cooling instrument for CPU and GPU each, glass core tubes, liquid-cooled RAM, NVMe and network lines. The coolant fills with the load, turns red with the heat, sloshes, splashes, boils over and freezes, flows through RAM and NVMe; the glass steams up when hot and gathers drops when cooler. Every design has its own metal – chrome, brass, copper or black chrome – or pick one for all under *Colours*.
 - **Light on memory** – only the last few designs you looked at keep their pictures in memory (about 670 MB after opening all designs instead of about 2.4 GB).
 - **Right-click menu** – right-click the sidebar: next or previous design, favourites with small previews, add a favourite, Surprise me, position, animation, hide for 10 minutes, settings and exit.
 - **Welcome on the first start** – three short steps: where Sentinel sits, your favourite styles and how lively it is. Skip keeps the standard settings.

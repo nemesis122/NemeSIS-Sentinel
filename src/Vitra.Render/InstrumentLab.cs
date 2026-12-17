@@ -118,9 +118,14 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         Label(name, b.Left + 54, b.Top + 19, 12, Muted, b.Width - 64);
 
         // narrow sidebars give the values more room than the picture
-        float leftWidth = b.Width * (b.Width < 330 ? .44f : .54f);
+        // the GPU pictures are wide and flat, so they get a little more width than the CPU
+        float leftWidth = b.Width * (b.Width < 330 ? (gpu ? .48f : .44f) : (gpu ? .60f : .54f));
         var picture = new SKRect(b.Left + 7, b.Top + 27, b.Left + leftWidth, b.Bottom - 7);
+        // the heat glow, steam and sparks stay inside this panel
+        canvas.Save();
+        canvas.ClipRect(new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1));
         DeviceArt(picture, gpu);
+        canvas.Restore();
 
         float detailsLeft = b.Left + leftWidth + 9;
         float detailsWidth = Math.Max(1, b.Right - detailsLeft - 9);
@@ -191,9 +196,9 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         const int columns = 16;
         int lines = (count + columns - 1) / columns;
         float cellHeight = Math.Max(0, b.Height - 28) / lines;
-        var tubeCold = LoadArt("core-cold.png");
-        var tubeHot = LoadArt("core-hot.png");
-        var tubeEmpty = LoadArt("core-dry.png");
+        var tubeCold = LoadArt(Metal("core-cold.png"));
+        var tubeHot = LoadArt(Metal("core-hot.png"));
+        var tubeEmpty = LoadArt(Metal("core-dry.png"));
         if (tubeCold == null || tubeHot == null || tubeEmpty == null) return true;
 
         for (int i = 0; i < count; i++)
@@ -212,7 +217,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             {
                 canvas.ClipRect(new SKRect(inside.Left, level, inside.Right, inside.Bottom), SKClipOperation.Intersect, true);
                 DrawImage(tubeCold, glass);
-                float mix = Heat(visual.Cpu?.Temp);
+                float mix = settings.TempGradient ? Heat(visual.Cpu?.Temp) : 0;   // colour by temperature off: the tubes stay cool-coloured
                 if (mix > 0) DrawImage(tubeHot, glass, (byte)(mix * 255));
                 if (settings.Animation) Bubbles(inside, level, mix, fill, i + 7, 3);
             }
@@ -232,7 +237,11 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         string ram = live.Ram is { } value ? $"{value.Value} {live.RamTotal} · {value.Fill * 100:0}%" : "—";
         Label(ram, b.Right - 10, b.Top + 19, 14, Light, b.Width - 80, Align.Right);
         var art = ArtBox("ram.webp", new(b.Left + 8, b.Top + 26, b.Right - 8, b.Bottom - 6));
-        if (settings.Animation && visual.Ram is { } v && v.Fill > 0) Flow(art, .37f, Down, Fraction(v.Fill), false);
+        {
+            using var tube = new SKPath(); tube.MoveTo(.09f, .27f); tube.LineTo(.91f, .27f);
+            float fill = visual.Ram is { } rv ? Fraction(rv.Fill) : .3f;
+            ChannelFlow(art, tube, art.Height * .09f, Down, .3f + 1.4f * fill, 3);
+        }
         return true;
     }
 
@@ -250,10 +259,13 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         float cardsTop = b.Bottom - 6 - cardRows * (card + 5) + 5;
         var art = ArtBox("nvme.webp", new(b.Left + 8, b.Top + 26, b.Right - 8, cardsTop - 6));
         var driveVisual = visual.Drives.FirstOrDefault();
-        if (settings.Animation && driveVisual != null)
+        if (driveVisual != null)
         {
-            Flow(art, .28f, Down, Fraction(driveVisual.ReadFill), false);
-            Flow(art, .71f, Up, Fraction(driveVisual.WriteFill), true);
+            using var u = new SKPath();
+            u.MoveTo(.80f, .26f); u.LineTo(.42f, .26f); u.CubicTo(.33f, .26f, .33f, .59f, .42f, .59f); u.LineTo(.80f, .59f);
+            float dh = Fraction(((live.Drives.FirstOrDefault()?.Temp ?? 40) - 30) / 40);
+            if (!settings.TempGradient) dh = 0;
+            ChannelFlow(art, u, art.Height * .08f, Blend(Down, Hot, dh), .3f + 2f * Fraction(driveVisual.ReadFill + driveVisual.WriteFill), 5);
         }
         int capacity = cardRows * 2;
         if (count > capacity) Label($"+{count - capacity} more", b.Right - 10, b.Top + 19, 12, Muted, 80, Align.Right);
@@ -392,6 +404,13 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             canvas.DrawRoundRect(SKRect.Create(fitted.Left + 3, fitted.Top + 2, 24, 15), 3, 3, tag);
             Label("IN", fitted.Left + 7, fitted.Top + 14, 11, Down, 20);
         }
+        if (chambers.Length == 0 && !gpu && Channels(variant) is { } channel)
+        {
+            // serpentine, ring and helix blocks: the coolant runs through the channels and takes the temperature colour
+            using (channel.Path)
+                ChannelFlow(fitted, channel.Path, fitted.Height * channel.Width, Blend(Down, Hot, heat), .3f + 1.6f * load, variant, Math.Min(1, heat * 1.1f));
+            return;
+        }
         if (chambers.Length == 0)
         {
             if (settings.Animation)
@@ -453,9 +472,12 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         Pulse(path, tint, .12f + .88f * load, false);
     }
 
+
     private void Lake(SKRect r, float heat, float load, int seed, double? temp, string key)
     {
         if (r.Width < 4 || r.Height < 4) return;
+        float rawHeat = heat;
+        if (!settings.TempGradient) heat = 0;   // colour by temperature off: the coolant keeps its colour
         float t = Clock + seed * .68f;
         // the same water as the other glass designs: it fills up at start, sloshes and splashes when the value jumps,
         // pulses on a load spike, boils over when hot, freezes when cold
@@ -466,8 +488,10 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         float level = r.Bottom - r.Height * (float)Math.Clamp(fill, 0, 1.02);
         float tilt = (float)Math.Clamp(velocity * .12, -.08, .08) * r.Height;
         float Surf(float f) => level + (f - .5f) * tilt
-            + (settings.Animation ? MathF.Sin(f * 8 - t * 3) * r.Height * (.018f + .07f * load) : 0);
+            + (settings.Animation ? MathF.Sin(f * 8 - t * 3) * r.Height * (.018f + .07f * load) * (.3f + 1.9f * rawHeat)
+                + MathF.Sin(f * 19 + t * 5.3f) * r.Height * .03f * rawHeat * rawHeat : 0);
         var shade = Blend(new SKColor(26, 140, 151), new SKColor(197, 53, 43), heat);
+        if (!settings.Colourful) shade = Blend(key.Contains('g') ? new SKColor(40, 110, 220) : new SKColor(214, 160, 60), new SKColor(197, 53, 43), heat);
         var glass = new SmartFx.Glass(r, level, new[] { (r.Left + 1, r.Right - 1) },
             Math.Clamp(Math.Min(r.Width, r.Height) / 80f, .35f, 1f), Blend(Down, Hot, heat));   // small chambers: small splashes
         using (var restore = new SKAutoCanvasRestore(canvas))
@@ -515,10 +539,109 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 }
             }
         }
+        GlassWeather(r, level, rawHeat, seed);
         // over the glass: splashes, the pour at start, steam, frost and sparks
         SmartFx.Outside(canvas, glass, state, kind, Clock, settings, seed);
         if (SmartFx.Booting(settings)) SmartFx.Pour(canvas, glass, Clock, settings, seed);
         Fx.Liquid(canvas, r, level, temp, load, Clock, settings, seed, steam: kind != SmartFx.Kind.Boil);
+    }
+
+    private void GlassWeather(SKRect r, float level, float heat, int seed)
+    {
+        float t = Clock;
+        // hot: the glass above the water steams up from the inside
+        float fog = settings.FxSteam ? Math.Clamp((heat - .45f) / .4f, 0, 1) : 0;
+        if (fog > 0 && level > r.Top + 2)
+        {
+            canvas.Save();
+            canvas.ClipRect(new SKRect(r.Left, r.Top, r.Right, level + 2));
+            using var mist = new SKPaint { IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, Math.Max(2, r.Height * .12f)) };
+            for (int i = 0; i < 7; i++)
+            {
+                float x = r.Left + r.Width * Frac(i * .37f + t * (.03f + .01f * i) + seed * .1f);
+                float y = r.Top + (level - r.Top) * (.35f + .4f * Frac(i * .61f));
+                mist.Color = SKColors.White.WithAlpha((byte)(70 * fog));
+                canvas.DrawOval(x, y, r.Width * .16f, (level - r.Top) * .45f, mist);
+            }
+            using var haze = new SKPaint { Color = SKColors.White.WithAlpha((byte)(40 * fog)) };
+            canvas.DrawRect(new SKRect(r.Left, r.Top, r.Right, level), haze);
+            canvas.Restore();
+        }
+        // cooler: drops of condensation run slowly down the outside of the glass
+        float wet = settings.FxFrost ? Math.Clamp((.6f - heat) / .3f, 0, 1) : 0;
+        if (wet > 0)
+        {
+            using var drop = new SKPaint { IsAntialias = true };
+            using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .5f, Color = SKColors.White.WithAlpha((byte)(150 * wet)) };
+            int n = Math.Clamp((int)(r.Width / 6), 4, 22);
+            for (int i = 0; i < n; i++)
+            {
+                float x = r.Left + r.Width * (.05f + .9f * Frac(i * .618f + seed * .13f));
+                bool runs = i % 3 == 0;
+                float y = r.Top + r.Height * (runs ? Frac(i * .29f + t * (.05f + .02f * (i % 4))) : Frac(i * .41f + .2f));
+                float rad = .7f + .5f * (i % 3);
+                using var shine = SKShader.CreateRadialGradient(new SKPoint(x - rad * .3f, y - rad * .3f), rad * 1.2f,
+                    new[] { SKColors.White.WithAlpha((byte)(200 * wet)), SKColors.White.WithAlpha((byte)(30 * wet)) }, SKShaderTileMode.Clamp);
+                drop.Shader = shine;
+                canvas.DrawCircle(x, y, rad, drop);
+                canvas.DrawCircle(x, y, rad, rim);
+                if (runs)
+                {
+                    using var trail = new SKPaint { IsAntialias = true, StrokeWidth = rad * .7f, Color = SKColors.White.WithAlpha((byte)(45 * wet)) };
+                    canvas.DrawLine(x, Math.Max(r.Top, y - r.Height * .18f), x, y - rad, trail);
+                }
+            }
+        }
+    }
+
+    private static (SKPath Path, float Width)? Channels(int variant)
+    {
+        var path = new SKPath();
+        switch (variant)
+        {
+            case 3:   // Triple Channel: a serpentine of four runs
+                path.MoveTo(.30f, .30f); path.LineTo(.86f, .30f); path.ArcTo(new SKRect(.81f, .30f, .91f, .45f), 270, 180, false);
+                path.LineTo(.36f, .45f); path.ArcTo(new SKRect(.31f, .45f, .41f, .60f), 270, -180, false);
+                path.LineTo(.86f, .60f); path.ArcTo(new SKRect(.81f, .60f, .91f, .75f), 270, 180, false);
+                path.LineTo(.30f, .75f);
+                return (path, .075f);
+            case 5:   // Ring Reactor: the ring of coolant around the CPU
+                path.AddOval(new SKRect(.245f, .19f, .755f, .88f));
+                return (path, .085f);
+            case 9:   // Helix Condenser: seven turns of glass tube
+                path.MoveTo(.27f, .82f);
+                for (int k = 0; k < 7; k++)
+                {
+                    float x = .27f + k * .083f;
+                    path.LineTo(x + .055f, .28f);
+                    path.LineTo(x + .083f, .82f);
+                }
+                return (path, .05f);
+        }
+        path.Dispose();
+        return null;
+    }
+
+    private void ChannelFlow(SKRect art, SKPath unit, float width, SKColor tint, float speed, int seed, float recolour = 0)
+    {
+        using var path = new SKPath();
+        unit.Transform(SKMatrix.CreateScaleTranslation(art.Width, art.Height, art.Left, art.Top), path);
+        if (recolour > 0)
+        {
+            // the water in the picture takes the colour of the temperature, keeping its light and shade
+            using var hue = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width * 1.15f, StrokeCap = SKStrokeCap.Round,
+                Color = tint.WithAlpha((byte)(255 * recolour)), BlendMode = SKBlendMode.Color };
+            canvas.DrawPath(path, hue);
+        }
+        using var body = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeCap = SKStrokeCap.Round, Color = tint.WithAlpha(70), BlendMode = SKBlendMode.Screen };
+        canvas.DrawPath(path, body);
+        if (!settings.Animation) return;
+        using var streak = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width * .55f, StrokeCap = SKStrokeCap.Round, BlendMode = SKBlendMode.Plus,
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, width * .25f) };
+        float len = new SKPathMeasure(path).Length;
+        streak.Color = tint.WithAlpha(150);
+        streak.PathEffect = SKPathEffect.CreateDash(new[] { len * .05f, len * .07f }, -(Clock * speed * len * .25f + seed * 13) % len);
+        canvas.DrawPath(path, streak);
     }
 
     private void Bubbles(SKRect r, float level, float heat, float load, int seed, int count)
@@ -563,9 +686,21 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         }
     }
 
+    public static readonly string[] Metals = { "chrome", "brass", "copper", "black" };
+
+    /// <summary>The shared parts in the chosen metal: each design its own in turn, or the one picked under Colours.</summary>
+    private string Metal(string key)
+    {
+        if (key.StartsWith("cpu-") || key.StartsWith("gpu-")) return key;
+        string metal = Array.IndexOf(Metals, settings.LabMetal) >= 0 ? settings.LabMetal : Metals[variant % Metals.Length];
+        if (metal == "chrome") return key;
+        int dot = key.LastIndexOf('.');
+        return key[..dot] + "-" + metal + key[dot..];
+    }
+
     private SKRect ArtBox(string key, SKRect bounds)
     {
-        var image = LoadArt(key);
+        var image = LoadArt(Metal(key));
         if (image == null || bounds.Width < 1 || bounds.Height < 1) return bounds;
         SKRect fitted = Fit(image, bounds);
         DrawImage(image, fitted);

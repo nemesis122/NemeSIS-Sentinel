@@ -40,6 +40,9 @@ public sealed class VitraSettings
     public string LowerPart { get; set; } = "auto";
     public string LowerFor(Design d) => LowerPart is "glass" or "rgb" or "3d" or "standard" ? LowerPart : d.Lower;
     public bool Colourful { get; set; } = true;
+    /// <summary>Metal of the shared parts (core tubes, RAM, NVMe, network) in the Instrument Lab designs:
+    /// "auto" gives every design its own (chrome, brass, copper, black chrome in turn), or one for all.</summary>
+    public string LabMetal { get; set; } = "auto";
     public string ValueColour { get; set; } = "#EEF3F8";
     public string LabelColour { get; set; } = "#9FB0C2";
     public bool History { get; set; }
@@ -182,7 +185,7 @@ public sealed class VitraSettings
     }
 
     public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; Fullscreen = d.Fullscreen; FullscreenLayout = d.FullscreenLayout; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; AlwaysAdmin = d.AlwaysAdmin; Essentials = d.Essentials; PhoneView = d.PhoneView; PhonePort = d.PhonePort; PhoneSmooth = d.PhoneSmooth; }
-    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; Background = d.Background; LiveBackground = d.LiveBackground; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
+    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; LabMetal = d.LabMetal; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; Background = d.Background; LiveBackground = d.LiveBackground; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
