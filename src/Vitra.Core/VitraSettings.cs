@@ -41,7 +41,8 @@ public sealed class VitraSettings
     public string LowerFor(Design d) => LowerPart is "glass" or "rgb" or "3d" or "standard" ? LowerPart : d.Lower;
     public bool Colourful { get; set; } = true;
     /// <summary>Metal of the shared parts (core tubes, RAM, NVMe, network) in the Instrument Lab designs:
-    /// "auto" gives every design its own (chrome, brass, copper, black chrome in turn), or one for all.</summary>
+    /// "auto" gives every design its own (chrome, brass, copper, black chrome in turn), or one for all.
+    /// The Glassworks Coolant plates take a picked metal too; with "auto" they stay as they were made.</summary>
     public string LabMetal { get; set; } = "auto";
     public string ValueColour { get; set; } = "#EEF3F8";
     public string LabelColour { get; set; } = "#9FB0C2";

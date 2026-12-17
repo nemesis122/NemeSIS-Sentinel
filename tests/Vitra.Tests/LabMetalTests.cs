@@ -53,3 +53,28 @@ public class LabColourSwitchTests
         Assert.NotEqual(Picture(true, true), Picture(true, false));
     }
 }
+
+[Xunit.Collection("Scene renderer")]
+public class CoolantMetalTests
+{
+    private static string Picture(string design, string metal)
+    {
+        var settings = new VitraSettings { Design = design, Animation = false, LabMetal = metal };
+        var readout = new ReadoutBuilder().Build(Profiles.Get("amd-nvidia", 1), settings);
+        using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+        lock (Scene.Gate) new Scene(surface.Canvas, readout, settings, 1.37f, null).Draw(380, 1080, "21:47");
+        using var image = surface.Snapshot();
+        return DesignThumbs.PixelHash(image);
+    }
+
+    /// <summary>A metal picked under Colours also tints the Coolant plates; Auto and Chrome keep them as they were made.</summary>
+    [Fact]
+    public void Coolant_plates_take_a_picked_metal()
+    {
+        const string id = "glassworks-coolant-socket-block";
+        Assert.Equal(Picture(id, "auto"), Picture(id, "chrome"));
+        Assert.NotEqual(Picture(id, "auto"), Picture(id, "brass"));
+        Assert.NotEqual(Picture(id, "copper"), Picture(id, "black"));
+        Assert.Equal(Picture("glassworks-micro-fin", "auto"), Picture("glassworks-micro-fin", "copper"));
+    }
+}

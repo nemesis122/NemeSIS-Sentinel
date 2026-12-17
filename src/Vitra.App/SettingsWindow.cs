@@ -477,7 +477,7 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Option("Labels", null, Swatches(s.LabelColour, c => { thumbs.Clear(); Change(v => v.LabelColour = c, true); })));
         p.Children.Add(Option("Colour by temperature", "Temperature liquids go from cold blue over green and orange to hot red", Toggle(s.TempGradient, v => { thumbs.Clear(); Change(x => x.TempGradient = v, true); })));
         p.Children.Add(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })));
-        p.Children.Add(Option("Metal (Instrument Lab)", "Auto: every design its own metal",
+        p.Children.Add(Option("Metal (Instrument Lab, Coolant)", "Auto: every Instrument Lab design its own metal, Coolant as it was made",
             Choice(new[] { ("Auto", "auto"), ("Chrome", "chrome"), ("Brass", "brass"), ("Copper", "copper"), ("Black chrome", "black") }, s.LabMetal, v => { thumbs.Clear(); Change(x => x.LabMetal = v, true); })));
         // Background colour and live background (from Lumen); the opacity slider on Position & Layout sets how strong they show.
         Control Wrap(string title, string hint, IEnumerable<Control> buttons)
