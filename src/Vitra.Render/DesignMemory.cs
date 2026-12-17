@@ -26,6 +26,7 @@ internal static class DesignMemory
         ReloadablePicture.ReleaseAll();
         IdleLife.ClearCache();
         HeroMotion.ClearCache();
+        InstrumentLab.ClearCache();
         SkiaSharp.SKGraphics.PurgeResourceCache();   // Skia's own copies of decoded pictures
         Releases++;
         Task.Run(() => { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); });

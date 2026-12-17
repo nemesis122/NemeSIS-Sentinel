@@ -10,7 +10,7 @@ public class FeatureTests
     [Fact]
     public void Glassworks_keeps_transfer_rates_anchored_in_the_headers()
     {
-        foreach (var design in Designs.All.Where(d => d.IsRealSidebar()))
+        foreach (var design in Designs.All.Where(d => d.IsRealSidebar() && !d.IsInstrumentLab()))
         foreach (var edge in Enum.GetValues<Edge>())
         {
             var settings = new VitraSettings { Design = design.Id, Edge = edge, Animation = false };
@@ -79,7 +79,7 @@ public class FeatureTests
     [Fact]
     public void Glassworks_shows_full_load_during_a_design_change()
     {
-        foreach (var design in Designs.All.Where(d => d.IsRealSidebar()))
+        foreach (var design in Designs.All.Where(d => d.IsRealSidebar() && !d.IsInstrumentLab()))
         foreach (var edge in new[] { Edge.Right, Edge.Top })
         {
             var settings = new VitraSettings { Design = design.Id, Edge = edge };
@@ -95,6 +95,32 @@ public class FeatureTests
             Assert.Contains(scene.Texts, t => t.Owner == "CPU" && t.Text.Contains("100%", StringComparison.Ordinal));
             Assert.Contains(scene.Texts, t => t.Owner == "GPU" && t.Text.Contains("100%", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public void Instrument_Lab_shows_all_twenty_one_designs_and_keeps_core_values_without_indices()
+    {
+        var catalogue = Designs.All.Where(d => d.IsInstrumentLab()).ToArray();
+        Assert.Equal(Enumerable.Range(0, 21).Select(i => $"instrument-lab-{i:00}"), catalogue.Select(d => d.Id));
+        var resources = typeof(Scene).Assembly.GetManifestResourceNames().ToHashSet(StringComparer.Ordinal);
+        foreach (int variant in Enumerable.Range(0, 21))
+            Assert.Contains($"instrument-lab/cpu-{variant:00}.webp", resources);
+        foreach (int variant in Enumerable.Range(11, 10))
+            Assert.Contains($"instrument-lab/gpu-{variant:00}.webp", resources);
+        var settings = new VitraSettings { Design = catalogue[0].Id, Edge = Edge.Right };
+        var readout = new ReadoutBuilder().Build(Profiles.Get("amd-nvidia", 1), settings);
+        Assert.Equal(16, readout.Cores.Count);
+        Assert.True(readout.Drives.Count >= 2);
+        using var surface = SKSurface.Create(new SKImageInfo(470, 1080));
+        var scene = new Scene(surface.Canvas, readout, settings, 1, null) { HeroReadout = ReadoutBlend.Sweep(readout, 1) };
+        scene.Draw(470, 1080, "21:47");
+        Assert.Contains(scene.Texts, t => t.Owner == "header" && t.Text == Designs.InstrumentLab);
+        var coreTexts = scene.Texts.Where(t => t.Owner == "lab-cores").ToArray();
+        var coreValues = coreTexts.Where(t => t.Text.TrimEnd('%').All(char.IsDigit))
+            .Select(t => t.Text.TrimEnd('%'));
+        Assert.Equal(readout.Cores.Select(value => $"{Math.Round(value):0}"), coreValues);
+        Assert.Contains(scene.Texts, t => t.Owner == "lab-cpu" && t.Text == "99%");
+        Assert.Contains(scene.Texts, t => t.Owner == "lab-gpu" && t.Text == "99%");
     }
 
     private static Readout Hot(double cpu, double gpu)

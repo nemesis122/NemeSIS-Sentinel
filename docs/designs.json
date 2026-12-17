@@ -415,6 +415,111 @@
     "group": "Glassworks Instruments"
   },
   {
+    "id": "instrument-lab-00",
+    "name": "00 \u00B7 Instrument Lab Original",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-01",
+    "name": "01 \u00B7 Ceramic Radiator",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-02",
+    "name": "02 \u00B7 Twin Reservoir",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-03",
+    "name": "03 \u00B7 Triple Channel",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-04",
+    "name": "04 \u00B7 Cascade Rack",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-05",
+    "name": "05 \u00B7 Ring Reactor",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-06",
+    "name": "06 \u00B7 Piston Block",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-07",
+    "name": "07 \u00B7 Hex Cell",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-08",
+    "name": "08 \u00B7 Immersion Drum",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-09",
+    "name": "09 \u00B7 Helix Condenser",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-10",
+    "name": "10 \u00B7 Valve Matrix",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-11",
+    "name": "11 \u00B7 Crossflow Split",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-12",
+    "name": "12 \u00B7 Helical Reservoir",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-13",
+    "name": "13 \u00B7 Finned Immersion",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-14",
+    "name": "14 \u00B7 Return Chamber",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-15",
+    "name": "15 \u00B7 Optical Sump",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-16",
+    "name": "16 \u00B7 Triple Overflow",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-17",
+    "name": "17 \u00B7 Glass Bellows",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-18",
+    "name": "18 \u00B7 Split Cooling Jacket",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-19",
+    "name": "19 \u00B7 Vapor Column",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
+    "id": "instrument-lab-20",
+    "name": "20 \u00B7 Cascade Bridge",
+    "group": "NemeSIS Instrument Lab"
+  },
+  {
     "id": "3d-piston-compressor",
     "name": "Piston Compressor",
     "group": "NemeSIS Mechanics"

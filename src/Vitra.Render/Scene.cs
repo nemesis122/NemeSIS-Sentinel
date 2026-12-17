@@ -107,6 +107,15 @@ public sealed class Scene
     {
         C.TotalMatrix.TryInvert(out baseInv);
         DesignMemory.Touch(design.Id);
+        if (design.IsInstrumentLab())
+        {
+            new InstrumentLab(C, ink, r, HeroReadout ?? r, set, design.GlassworksVariant, g.T).Draw(width, height);
+            ink.Owner = "header";
+            adminInHeader = ButtonOn;
+            HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
+            if (r.Alarm != null) AlarmFrame(width, height);
+            return;
+        }
         if (design.IsCoolantHardware() || design.IsGlassworksInstrument())
         {
             using var black = new SKPaint { Color = SKColors.Black };
@@ -550,8 +559,9 @@ public sealed class Scene
     private void HeaderBlock(SKRect b, string clock)
     {
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
-        bool glassworksTitle = design.Family is Designs.GlassworksCoolant or Designs.GlassworksInstruments;
-        string title = glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
+        bool instrumentTitle = design.IsInstrumentLab();
+        bool glassworksTitle = design.Family is Designs.GlassworksCoolant or Designs.GlassworksInstruments || instrumentTitle;
+        string title = instrumentTitle ? Designs.InstrumentLab : glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
         // Keep a clear gap to the clock: the longer Glassworks title shrinks on narrow sidebars.
         float titleWidth = glassworksTitle
             ? Math.Max(1, b.Width - 40 - (!adminInHeader && r.Alarm == null

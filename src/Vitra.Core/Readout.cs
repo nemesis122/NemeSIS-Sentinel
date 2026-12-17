@@ -8,6 +8,7 @@ public sealed record Hero(string Key, string Label, string Name, double? Temp, d
 public sealed record FanRow(string Key, string Label, double Rpm, double Fill, double? Percent = null);
 public sealed record DriveRow(string Key, string Letters, string Name, double? Temp, string Read, string Write, double Fill, Tone Tone)
 {
+    public double? UsedPercent { get; init; }
     public double ReadFill { get; init; }
     public double WriteFill { get; init; }
 }
@@ -134,6 +135,7 @@ public sealed class ReadoutBuilder
         }
         last = now;
 
+        bool instrumentLab = Designs.Get(set.Design).IsInstrumentLab();
         // CPU
         CpuInfo? c = s.Cpu;
         Hero? cpuHero = null; var cpuRows = new List<Row>(); IReadOnlyList<double> cores = Array.Empty<double>();
@@ -164,6 +166,12 @@ public sealed class ReadoutBuilder
             if (On("gpu.temp", "GPU", "Temperature", N(main.Temperature) + " °C", main.Temperature.HasValue))
                 gpuHero = new Hero("gpu.temp", "GPU", set.ShowHardwareNames ? main.Name : "", main.Temperature, Pct(main.Temperature, 100), Tone.Gpu);
             gpuRows.AddRange(GpuRows("gpu", "GPU", main, On));
+            if (instrumentLab)
+            {
+                double? voltage = GpuCoreVoltage(s.HardwareSensors, main.Id);
+                if (On("gpu.voltage", "GPU", "Voltage (core)", N(voltage, "0.000") + " V", voltage.HasValue))
+                    gpuRows.Add(new Row("gpu.voltage", "Volt", N(voltage, "0.000"), "V", Pct(voltage, 1.6), Tone.Volt));
+            }
         }
         var gpu2Rows = new List<Row>();
         if (second != null && On("gpu2", "Second GPU", second.Name, N(second.Temperature) + " °C"))
@@ -231,7 +239,7 @@ public sealed class ReadoutBuilder
 
         // Drives in system order (C: first).
         var drives = new List<DriveRow>();
-        if (Designs.Get(set.Design).IsRealSidebar())
+        if (Designs.Get(set.Design).IsRealSidebar() && !instrumentLab)
         {
             const string systemDrive = "C:";
             const string driveKey = "drive.c";
@@ -249,6 +257,7 @@ public sealed class ReadoutBuilder
                     drives.Add(new DriveRow(driveKey, systemDrive, name, disk?.Temperature, RateText(read), RateText(write),
                         Pct(used), Tone.Drive)
                     {
+                        UsedPercent = used,
                         ReadFill = Scale(driveKey + ".read", read, 250 * 1024 * 1024),
                         WriteFill = Scale(driveKey + ".write", write, 180 * 1024 * 1024)
                     });
@@ -265,6 +274,7 @@ public sealed class ReadoutBuilder
                     drives.Add(new DriveRow(key, letters, d.Name, d.Temperature, RateText(d.ReadBytesPerSecond), RateText(d.WriteBytesPerSecond),
                         Pct(d.UsedPercent), di++ % 2 == 0 ? Tone.Drive : Tone.Drive2)
                     {
+                        UsedPercent = d.UsedPercent,
                         ReadFill = Scale(key + ".read", d.ReadBytesPerSecond, 250 * 1024 * 1024),
                         WriteFill = Scale(key + ".write", d.WriteBytesPerSecond, 180 * 1024 * 1024)
                     });
@@ -309,6 +319,24 @@ public sealed class ReadoutBuilder
             Fans = Array.Empty<FanRow>(), AllFans = fans, Ram = ram, RamTotal = ramTotal, RamAvailableGb = ramAvailableGb, Drives = drives, Net = net, Board = board,
             Found = found, Limited = s.Access == SensorAccess.Limited,
         };
+    }
+
+    private static double? GpuCoreVoltage(IEnumerable<SensorNode> nodes, string id)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.IsGpu && string.Equals(node.Id, id, StringComparison.OrdinalIgnoreCase))
+            {
+                var voltage = node.All.FirstOrDefault(sensor =>
+                    sensor.Type == "Voltage" && sensor.Value is > 0 &&
+                    (sensor.Name.Equals("GPU Core", StringComparison.OrdinalIgnoreCase) ||
+                     sensor.Name.Equals("GPU Core Voltage", StringComparison.OrdinalIgnoreCase) ||
+                     sensor.Name.Equals("VDDC", StringComparison.OrdinalIgnoreCase)));
+                return voltage?.Value;
+            }
+            if (GpuCoreVoltage(node.Sub, id) is double childVoltage) return childVoltage;
+        }
+        return null;
     }
 
     private IEnumerable<Row> GpuRows(string p, string? section, GpuInfo g, Func<string, string, string, string, bool, bool> on)
