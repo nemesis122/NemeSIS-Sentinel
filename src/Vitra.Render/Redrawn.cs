@@ -1,4 +1,5 @@
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 
 namespace Vitra.Render;
 
@@ -56,8 +57,8 @@ internal static class Redrawn
         using (var arc = new SKPath()) { arc.AddArc(new SKRect(px - R - 1, py - R - 1, px + R + 1, py + R + 1), Ang(85), Ang(100) - Ang(85)); c.DrawPath(arc, S(red, 3.4f)); }
         SKPoint P(float r, float a) => new(px + r * MathF.Cos(a * MathF.PI / 180), py + r * MathF.Sin(a * MathF.PI / 180));
         for (int v = 20; v <= 100; v += 5) { bool mj = v % 20 == 0; c.DrawLine(P(R, Ang(v)), P(R - (mj ? 9 : 5), Ang(v)), S(v >= 85 ? red : amber, mj ? 1.6f : .9f)); }
-        foreach (int v in new[] { 20, 40, 60, 80, 100 }) { var p = P(R - 19, Ang(v)); c.DrawText(v.ToString(), p.X, p.Y + 3.5f, new SKPaint { IsAntialias = true, Typeface = Fonts.LabelBold, TextSize = 9.5f, TextAlign = SKTextAlign.Center, Color = v >= 100 ? red : amber }); }
-        c.DrawText("°C", face.Left + 14, face.Bottom - 8, new SKPaint { IsAntialias = true, Typeface = Fonts.LabelBold, TextSize = 10.5f, Color = A(amber, .85f) });
+        foreach (int v in new[] { 20, 40, 60, 80, 100 }) { var p = P(R - 19, Ang(v)); c.DrawText(v.ToString(), p.X, p.Y + 3.5f, K(new SKPaint { IsAntialias = true, Typeface = Fonts.LabelBold, TextSize = 9.5f, TextAlign = SKTextAlign.Center, Color = v >= 100 ? red : amber })); }
+        c.DrawText("°C", face.Left + 14, face.Bottom - 8, K(new SKPaint { IsAntialias = true, Typeface = Fonts.LabelBold, TextSize = 10.5f, Color = A(amber, .85f) }));
         // the needle: bright, with a soft glow and a little life in it
         float na = Ang(temp + (animate ? 1.2f * MathF.Sin(t * 6 + k * 2) * MathF.Sin(t * 1.7f + k) : 0));
         c.DrawLine(P(14, na), P(R - 3, na), Soft(A(new SKColor(0xFF, 0x9A, 0x40), .8f), 3, true));

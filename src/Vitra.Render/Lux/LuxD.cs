@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 /// <summary>The Luxury 3D heroes: metal, stone, carbon and gold instead of glass.</summary>
@@ -72,7 +73,7 @@ internal static partial class Lux
         c.Save(); c.Translate(1.5f, 3); c.DrawPath(fr, Soft(A(Black, .8f), 3)); c.Restore();
         c.DrawPath(fr, FillS(LG(0, yt, 0, yb, 0xFF2A2210, 0xFF120E06))); c.DrawPath(tp, FillS(LG(0, yt - dep, 0, yt, 0xFF3A3018, 0xFF221A0A))); c.DrawPath(fr, Str(A(C(0xFFD2A038), .4f), .6f)); c.DrawPath(tp, Str(A(C(0xFFD2A038), .4f), .6f));
         if (lit <= 0) return;
-        c.SaveLayer(new SKPaint { Color = White.WithAlpha((byte)(255 * lit)) });
+        c.SaveLayer(K(new SKPaint { Color = White.WithAlpha((byte)(255 * lit)) }));
         c.DrawPath(fr, FillS(LGP(x0, yt, x1, yb, new uint[] { 0xFFFFE89A, 0xFFE2AE34, 0xFFFFD86A, 0xFFA87418 }, new[] { 0f, .45f, .6f, 1f }))); c.DrawPath(tp, FillS(LG(x0, 0, x1, 0, 0xFFFFF8D0, 0xFFF4C858, 0xFFFFF0B0)));
         c.DrawLine(x0 + ins, yt, x1 - ins, yt, Str(A(White, .85f), .8f)); c.DrawLine(x0 + ins, yt, x0, yb, Str(A(White, .5f), .7f)); c.DrawLine(x1 - ins, yt, x1, yb, Str(A(C(0xFF5A3A08), .7f), .8f)); c.DrawLine(x0, yb, x1, yb, Str(A(C(0xFF5A3A08), .8f), 1));
         c.Restore();
@@ -128,7 +129,7 @@ internal static partial class Lux
         c.DrawRect(new SKRect(xl - 3, yT + 16, xr + 3, yB), FillS(LG(xl, 0, xr, 0, 0xFF2E3138, 0xFF1A1C20, 0xFF101114)));
         c.DrawRect(new SKRect(bl, yT + 16, br, yB), Fill(C(0xFF060708)));
         c.Save(); c.ClipRect(new SKRect(bl, yT + 16, br, yB), antialias: true);
-        c.DrawRect(new SKRect(bl, yT + 16, br, pc), new SKPaint { Shader = RGc(bx, yT + 18, 90, Mix(tc, White, .6f), A(tc, .85f), A(tc, .15f + .5f * f)), IsAntialias = true });
+        c.DrawRect(new SKRect(bl, yT + 16, br, pc), K(new SKPaint { Shader = RGc(bx, yT + 18, 90, Mix(tc, White, .6f), A(tc, .85f), A(tc, .15f + .5f * f)), IsAntialias = true }));
         // rod
         float crx = bx + 9 * MathF.Cos(Tm * 4 + cx), cry = yB + 6;
         using (var rod = Poly(Pt(bx - 4.5f, pc + 36), Pt(bx + 4.5f, pc + 36), Pt(crx + 7, cry), Pt(crx - 7, cry))) { c.DrawPath(rod, FillS(LG(bx - 7, 0, bx + 7, 0, 0xFF4E545C, 0xFFD8DCE2, 0xFF6A7078))); c.DrawLine(bx, pc + 44, crx, cry - 6, Str(A(Black, .35f), 2.4f)); }
@@ -170,7 +171,7 @@ internal static partial class Lux
         }
         Cr(cx - 46, 72, 19, -33, .8f); Cr(cx + 48, 80, 19, 31, .8f); Cr(cx, 152, 31, 1, 1); Cr(cx - 22, 110, 25, -15, .95f); Cr(cx + 25, 120, 25, 13, .95f); Cr(cx - 9, 54, 17, -7, 1); Cr(cx + 12, 46, 15, 11, 1);
         using (var rock = Poly(Pt(cx - 66, by + 12), Pt(cx - 54, by - 2), Pt(cx - 30, by - 6), Pt(cx - 8, by - 1), Pt(cx + 14, by - 7), Pt(cx + 40, by - 3), Pt(cx + 62, by + 3), Pt(cx + 68, by + 12)))
-        { c.DrawPath(rock, FillS(LG(0, by - 7, 0, by + 12, 0xFF3A3D44, 0xFF0C0D10))); c.DrawPath(rock, Str(A(White, .25f), .6f)); c.DrawPath(rock, new SKPaint { Shader = LGc(0, by - 7, 0, by + 6, A(tc, .55f), A(tc, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus }); }
+        { c.DrawPath(rock, FillS(LG(0, by - 7, 0, by + 12, 0xFF3A3D44, 0xFF0C0D10))); c.DrawPath(rock, Str(A(White, .25f), .6f)); c.DrawPath(rock, K(new SKPaint { Shader = LGc(0, by - 7, 0, by + 6, A(tc, .55f), A(tc, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus })); }
         Sparkle(c, cx + 1, by - 150, 3 + 5 * MathF.Abs(MathF.Sin(Tm * 2.8f + cx)));
         T(c, s.MainC, cx, 298, 23, Fonts.NumberBold, White);
     }
@@ -200,7 +201,7 @@ internal static partial class Lux
         c.DrawRect(new SKRect(bx + 3, y0, bx + 7, ym), Soft(A(tc, .9f), 4, true));
         c.DrawRect(bl, FillS(LGP(bl.Left, 0, bl.Right, 0, new uint[] { 0xFF6A7078, 0xFFDDE2E8, 0xFF9AA0A8, 0xFFC8CED6 }, new[] { 0f, .3f, .36f, 1f })));
         using (var hm = new SKPath()) { hm.MoveTo(bx + 5, y0); for (float y = y0; y <= ym + 3; y += 2) hm.LineTo(bx + 1.6f + 1.2f * MathF.Sin(y * .55f) + .6f * MathF.Sin(y * 1.3f), y); hm.LineTo(bx + 5, ym + 3); hm.Close(); c.DrawPath(hm, Fill(A(White, .8f))); }
-        c.DrawLine(bx + 4.7f, y0, bx + 4.7f, ym, Str(White, .6f)); c.DrawRect(bl, new SKPaint { Shader = LGc(0, y0, 0, ym, A(tc, .0f), A(tc, .28f)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        c.DrawLine(bx + 4.7f, y0, bx + 4.7f, ym, Str(White, .6f)); c.DrawRect(bl, K(new SKPaint { Shader = LGc(0, y0, 0, ym, A(tc, .0f), A(tc, .28f)), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
         // scabbard
         var sr = new SKRect(bx - 7, ym, bx + 7, 294);
         c.DrawRoundRect(sr, 3, 3, FillS(LGP(sr.Left, 0, sr.Right, 0, new uint[] { 0xFF000000, 0xFF4A4E57, 0xFF0C0D10, 0xFF000000 }, new[] { 0f, .28f, .5f, 1f })));

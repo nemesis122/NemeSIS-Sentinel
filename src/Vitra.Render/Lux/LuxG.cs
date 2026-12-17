@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 // Luxury 3D with liquid: glass held by chrome, brass, crystal and steel. Level and colour follow the temperature.
@@ -59,7 +60,7 @@ internal static partial class Lux
         c.DrawOval(new SKRect(cx - 46, py - 9, cx + 46, py + 9), FillS(LG(0, py - 9, 0, py + 9, 0xFF3A3E46, 0xFF101114)));
         c.DrawOval(new SKRect(cx - 46, py - 9, cx + 46, py + 9), Str(A(White, .35f), .7f));
         c.DrawOval(new SKRect(cx - 30, py - 6, cx + 30, py + 6), SoftStr(A(tc, .9f), 4, 4)); c.DrawOval(new SKRect(cx - 30, py - 6, cx + 30, py + 6), Str(Mix(tc, White, .5f), 1.4f));
-        using (var cone = Poly(Pt(cx - 30, py), Pt(cx + 30, py), Pt(cx + 24, cy + R - 6), Pt(cx - 24, cy + R - 6))) c.DrawPath(cone, new SKPaint { Shader = LGc(0, py, 0, cy + R - 8, A(tc, .32f), A(tc, .03f)), IsAntialias = true, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) });
+        using (var cone = Poly(Pt(cx - 30, py), Pt(cx + 30, py), Pt(cx + 24, cy + R - 6), Pt(cx - 24, cy + R - 6))) c.DrawPath(cone, K(new SKPaint { Shader = LGc(0, py, 0, cy + R - 8, A(tc, .32f), A(tc, .03f)), IsAntialias = true, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) }));
         float rot = -14 + (Tilt3D ? 5 * MathF.Sin(Tq * .9f + i) : 0), head = Tq * 60 + i * 150;
         ChromeRing(c, cx, cy + 2, 66, 15, rot, false); Orbit(c, cx, cy + 2, 66, 15, rot, tc, false, head, false);
         c.DrawCircle(cx, cy, R, FillS(RGP(cx, cy, R, new uint[] { 0xFF0A0C10, 0xFF10141A, 0xFF2A313B }, new[] { 0f, .8f, 1f })));

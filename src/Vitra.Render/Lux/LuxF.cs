@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 /// <summary>The Luxury 3D heroes: metal, stone, carbon and gold instead of glass.</summary>
@@ -15,7 +16,7 @@ internal static partial class Lux
             an.MoveTo(cx - 78, 224); an.QuadTo(cx - 56, 215, cx - 34, 214); an.LineTo(cx + 58, 214); an.LineTo(cx + 58, 227); an.LineTo(cx + 24, 231); an.QuadTo(cx + 12, 244, cx + 16, 258); an.LineTo(cx + 42, 270); an.LineTo(cx + 42, 288); an.LineTo(cx - 38, 288); an.LineTo(cx - 38, 270); an.LineTo(cx - 14, 258); an.QuadTo(cx - 10, 242, cx - 24, 233); an.LineTo(cx - 48, 231); an.QuadTo(cx - 66, 230, cx - 78, 224); an.Close();
             c.DrawPath(an, FillS(LGP(0, 214, 0, 288, new uint[] { 0xFF6A7078, 0xFF2A2D32, 0xFF101114, 0xFF1C1E22 }, new[] { 0f, .25f, .7f, 1f })));
             c.DrawPath(an, FillS(LGc(cx - 78, 0, cx + 58, 0, A(White, .16f), A(White, 0), A(Black, .3f))));
-            c.Save(); c.ClipPath(an, antialias: true); c.DrawOval(new SKRect(cx - 60, 204, cx + 64, 250), new SKPaint { Shader = RGc(cx + 2, 214, 62, A(bb, .85f * f * fl), A(bb, .25f * f), A(bb, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus }); c.Restore();
+            c.Save(); c.ClipPath(an, antialias: true); c.DrawOval(new SKRect(cx - 60, 204, cx + 64, 250), K(new SKPaint { Shader = RGc(cx + 2, 214, 62, A(bb, .85f * f * fl), A(bb, .25f * f), A(bb, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus })); c.Restore();
             c.DrawPath(an, Str(A(Black, .7f), .8f)); c.DrawLine(cx - 34, 214.5f, cx + 58, 214.5f, Str(A(White, .6f), .8f)); c.DrawLine(cx - 38, 270.5f, cx + 42, 270.5f, Str(A(White, .22f), .6f));
         }
         float x0 = cx - 36, x1 = cx + 36, yt = 198, yb = 213, dx = 12, dy = -7;
@@ -39,8 +40,8 @@ internal static partial class Lux
         using (var body = new SKPath()) { body.MoveTo(ox, cy - ry); body.LineTo(cx - 84, cy - ry + 12); body.LineTo(cx - 84, cy + ry - 12); body.LineTo(ox, cy + ry); body.ArcTo(new SKRect(ox - rx, cy - ry, ox + rx, cy + ry), 90, -180, false); body.Close();
             c.DrawPath(body, FillS(LGP(0, cy - ry, 0, cy + ry, new uint[] { 0xFF7A8088, 0xFFF0F2F4, 0xFFA8AEB6, 0xFF3A3F46, 0xFF15171A, 0xFF6A7078 }, new[] { 0f, .16f, .34f, .66f, .9f, 1f })));
             c.Save(); c.ClipPath(body, antialias: true);
-            c.DrawRect(new SKRect(cx - 90, cy - ry, ox + rx, cy + ry), new SKPaint { Shader = LGP(cx - 70, 0, ox + 30, 0, new uint[] { 0x00C8962C, 0x99E0A040, 0xAAB03CC0, 0xBB3A5CFF, 0x9930C0E0 }, new[] { 0f, .32f, .55f, .78f, 1f }), BlendMode = SKBlendMode.Overlay });
-            c.DrawRect(new SKRect(cx - 90, cy - ry, ox + rx, cy + ry), new SKPaint { Shader = LGP(cx - 70, 0, ox + 30, 0, new uint[] { 0x00C8962C, 0x55E0A040, 0x66B03CC0, 0x773A5CFF, 0x5530C0E0 }, new[] { 0f, .32f, .55f, .78f, 1f }) });
+            c.DrawRect(new SKRect(cx - 90, cy - ry, ox + rx, cy + ry), K(new SKPaint { Shader = LGP(cx - 70, 0, ox + 30, 0, new uint[] { 0x00C8962C, 0x99E0A040, 0xAAB03CC0, 0xBB3A5CFF, 0x9930C0E0 }, new[] { 0f, .32f, .55f, .78f, 1f }), BlendMode = SKBlendMode.Overlay }));
+            c.DrawRect(new SKRect(cx - 90, cy - ry, ox + rx, cy + ry), K(new SKPaint { Shader = LGP(cx - 70, 0, ox + 30, 0, new uint[] { 0x00C8962C, 0x55E0A040, 0x66B03CC0, 0x773A5CFF, 0x5530C0E0 }, new[] { 0f, .32f, .55f, .78f, 1f }) }));
             c.DrawRect(new SKRect(cx - 90, cy - ry, cx - 50, cy + ry), FillS(LGc(cx - 88, 0, cx - 50, 0, A(Black, .95f), A(Black, 0))));
             for (float y = cy - ry; y < cy + ry; y += .9f) c.DrawLine(cx - 90, y, ox + rx, y, Str(A(Hash((int)(y * 7)) > .5f ? White : Black, .05f), .5f));
             c.Restore(); }
@@ -51,7 +52,7 @@ internal static partial class Lux
         c.DrawOval(inn, FillS(LG(0, cy - ry, 0, cy + ry, 0xFF000000, 0xFF0C0D10))); c.DrawOval(inn, FillS(LGc(inn.Left, 0, inn.Right, 0, A(Mix(tc, White, .2f), .15f + .55f * f), A(tc, .08f), A(Black, 0))));
         c.Save(); using (var ip = new SKPath()) { ip.AddOval(inn); c.ClipPath(ip, antialias: true); }
         for (int k = 1; k <= 3; k++) c.DrawOval(new SKRect(inn.Left - k * 9, inn.Top + k * 7, inn.Right - k * 15, inn.Bottom - k * 7), Str(A(White, .07f), .7f));
-        c.DrawOval(new SKRect(ox - 48, cy - 40, ox + 14, cy + 40), new SKPaint { Shader = RGc(ox - 16, cy, 42, A(Mix(tc, White, .65f), (.3f + .7f * f) * fl), A(tc, (.25f + .6f * f) * fl), A(tc, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        c.DrawOval(new SKRect(ox - 48, cy - 40, ox + 14, cy + 40), K(new SKPaint { Shader = RGc(ox - 16, cy, 42, A(Mix(tc, White, .65f), (.3f + .7f * f) * fl), A(tc, (.25f + .6f * f) * fl), A(tc, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
         c.Restore();
         TOut(c, s.Main, ox + 4, cy + 9.5f, 27, Fonts.NumberBold, A(Black, .7f), 3.4f); T(c, s.Main, ox + 4, cy + 9.5f, 27, Fonts.NumberBold, White);
         LoadLine(c, s, cx, cy + ry + 30);
@@ -79,9 +80,9 @@ internal static partial class Lux
         c.DrawOval(new SKRect(cx - 44, dy0 - 16, cx + 44, dy0 + 26), Soft(A(tc, (.35f + .5f * f) * pu), 9, true));
         Box(dy0, 36, 18, 5, LG(cx - 36, dy0 - 10, cx + 36, dy0 + 10, 0xFF5A32A8, 0xFF2A6AC8, 0xFF30C0A8, 0xFFE0B040), 0xFF3A3F46, 0xFF15171A, 0xFF22252A, 0xFF08090A);
         c.Save(); using (var cl2 = Poly(Dia(dy0, 36, 18))) { c.ClipPath(cl2, antialias: true); for (int k = -8; k <= 8; k++) { float o = k * 4.5f; c.DrawLine(cx + o - 36, dy0 + o * .5f - 18, cx + o + 36, dy0 + o * .5f + 18, Str(A(White, .16f), .4f)); c.DrawLine(cx + o + 36, dy0 - o * .5f - 18, cx + o - 36, dy0 - o * .5f + 18, Str(A(Black, .2f), .4f)); }
-            c.DrawRect(new SKRect(cx - 36, dy0 - 18, cx + 36, dy0 + 18), new SKPaint { Color = A(tc, (.25f + .55f * f) * pu), BlendMode = SKBlendMode.Plus }); }
+            c.DrawRect(new SKRect(cx - 36, dy0 - 18, cx + 36, dy0 + 18), K(new SKPaint { Color = A(tc, (.25f + .55f * f) * pu), BlendMode = SKBlendMode.Plus })); }
         c.Restore();
-        using (var cone = Poly(Pt(cx - 30, dy0), Pt(cx + 30, dy0), Pt(cx + 44, 126), Pt(cx - 44, 126))) c.DrawPath(cone, new SKPaint { Shader = LGc(0, dy0, 0, 126, A(tc, .30f * pu), A(tc, .03f)), IsAntialias = true, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5) });
+        using (var cone = Poly(Pt(cx - 30, dy0), Pt(cx + 30, dy0), Pt(cx + 44, 126), Pt(cx - 44, 126))) c.DrawPath(cone, K(new SKPaint { Shader = LGc(0, dy0, 0, 126, A(tc, .30f * pu), A(tc, .03f)), IsAntialias = true, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5) }));
         Rise(c, cx, dy0 - 4, 130, 70, tc, 8, .7f, 17 + (int)cx);
         TGlow(c, s.Main, cx + 4, 166, 38, Fonts.NumberBold, tc, 7, .9f); T(c, s.Main, cx + 4, 166, 38, Fonts.NumberBold, Mix(tc, White, .7f));
         if (s.HasLoad) T(c, "LOAD  " + s.Load + " %", cx, 186, 10.8f, Fonts.LabelBold, A(White, .7f));

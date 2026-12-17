@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 /// <summary>The Luxury 3D heroes: metal, stone, carbon and gold instead of glass.</summary>
@@ -77,11 +78,11 @@ internal static partial class Lux
         for (int i = 1; i < st.Length; i++) if (t <= st[i].Item1) return Mix(C(st[i - 1].Item2), C(st[i].Item2), (t - st[i - 1].Item1) / (st[i].Item1 - st[i - 1].Item1));
         return C(st[^1].Item2);
     }
-    static SKPaint Fill(SKColor c) => new SKPaint { Color = c, IsAntialias = true };
-    static SKPaint FillS(SKShader s) => new SKPaint { Shader = s, IsAntialias = true };
-    static SKPaint Str(SKColor c, float w, bool round = false) => new SKPaint { Color = c, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = w, StrokeCap = round ? SKStrokeCap.Round : SKStrokeCap.Butt };
-    static SKPaint StrS(SKShader s, float w) => new SKPaint { Shader = s, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = w };
-    internal static SKPaint Soft(SKColor c, float blur, bool plus = false) => new SKPaint { Color = c, IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur), BlendMode = plus ? SKBlendMode.Plus : SKBlendMode.SrcOver };
+    static SKPaint Fill(SKColor c) => K(new SKPaint { Color = c, IsAntialias = true });
+    static SKPaint FillS(SKShader s) => K(new SKPaint { Shader = s, IsAntialias = true });
+    static SKPaint Str(SKColor c, float w, bool round = false) => K(new SKPaint { Color = c, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = w, StrokeCap = round ? SKStrokeCap.Round : SKStrokeCap.Butt });
+    static SKPaint StrS(SKShader s, float w) => K(new SKPaint { Shader = s, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = w });
+    internal static SKPaint Soft(SKColor c, float blur, bool plus = false) => K(new SKPaint { Color = c, IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur), BlendMode = plus ? SKBlendMode.Plus : SKBlendMode.SrcOver });
     static SKPaint SoftStr(SKColor c, float w, float blur, bool plus = true) { var p = Soft(c, blur, plus); p.Style = SKPaintStyle.Stroke; p.StrokeWidth = w; p.StrokeCap = SKStrokeCap.Round; return p; }
     static SKShader LG(float x0, float y0, float x1, float y1, params uint[] cols) => SKShader.CreateLinearGradient(new SKPoint(x0, y0), new SKPoint(x1, y1), Cs(cols), null, SKShaderTileMode.Clamp);
     static SKShader LGP(float x0, float y0, float x1, float y1, uint[] cols, float[] pos) => SKShader.CreateLinearGradient(new SKPoint(x0, y0), new SKPoint(x1, y1), Cs(cols), pos, SKShaderTileMode.Clamp);
@@ -91,9 +92,9 @@ internal static partial class Lux
     static SKShader RGc(float cx, float cy, float r, params SKColor[] cols) => SKShader.CreateRadialGradient(new SKPoint(cx, cy), r, cols, null, SKShaderTileMode.Clamp);
     static SKShader SW(float cx, float cy, float rot, uint[] cols) => SKShader.CreateSweepGradient(new SKPoint(cx, cy), Cs(cols), null, SKMatrix.CreateRotationDegrees(rot, cx, cy));
     static SKPoint Pol(float cx, float cy, float r, float deg) => new SKPoint(cx + r * Cos(deg), cy + r * Sin(deg));
-    static SKPath Poly(params SKPoint[] p) { var q = new SKPath(); q.MoveTo(p[0]); for (int i = 1; i < p.Length; i++) q.LineTo(p[i]); q.Close(); return q; }
+    static SKPath Poly(params SKPoint[] p) { var q = K(new SKPath()); q.MoveTo(p[0]); for (int i = 1; i < p.Length; i++) q.LineTo(p[i]); q.Close(); return q; }
     static SKPoint Pt(float x, float y) => new SKPoint(x, y);
-    static SKPath Arc(float cx, float cy, float rx, float ry, float start, float sweep) { var q = new SKPath(); q.AddArc(new SKRect(cx - rx, cy - ry, cx + rx, cy + ry), start, sweep); return q; }
+    static SKPath Arc(float cx, float cy, float rx, float ry, float start, float sweep) { var q = K(new SKPath()); q.AddArc(new SKRect(cx - rx, cy - ry, cx + rx, cy + ry), start, sweep); return q; }
 
     /// <summary>Text. It never gets smaller than the smallest readable size; small print is left out when the hero is drawn small.
     /// rec = false: a shadow, glow or outline of a text that is told about once already. raw: part of the picture (a digit on a wheel).</summary>
@@ -102,7 +103,7 @@ internal static partial class Lux
         if (string.IsNullOrEmpty(s)) return 0;
         if (!raw) { if (Compact && size < 12) return 0; size = MathF.Max(size, size >= 20 ? MinBig : MinU); }
         using var f = new SKFont(tf, size) { Subpixel = true, Edging = SKFontEdging.Antialias };
-        var p = custom ?? new SKPaint { Color = col, IsAntialias = true, Shader = sh };
+        var p = custom ?? K(new SKPaint { Color = col, IsAntialias = true, Shader = sh });
         float w = Measure(s, tf, size); float xx = al == 0 ? x - w / 2 : al > 0 ? x - w : x;
         if (TextGate.Hidden(c, new SKRect(xx, y - size * .72f, xx + w, y + size * .1f))) return w;
         c.DrawText(s, xx, y, f, p);
@@ -291,7 +292,7 @@ internal static partial class Lux
         if (style == "carbon")
         {
             barCarbon ??= Carbon(); c.Save(); using (var cp = RectPath(B, rad)) c.ClipPath(cp, antialias: true);
-            c.DrawRect(B, new SKPaint { Shader = barCarbon, Color = A(White, .7f) }); c.DrawRect(B, FillS(LG(B.Left, 0, B.Right, 0, 0xAA000000, 0x00000000, 0x22FFFFFF, 0x00000000, 0xCC000000))); c.Restore();
+            c.DrawRect(B, K(new SKPaint { Shader = barCarbon, Color = A(White, .7f) })); c.DrawRect(B, FillS(LG(B.Left, 0, B.Right, 0, 0xAA000000, 0x00000000, 0x22FFFFFF, 0x00000000, 0xCC000000))); c.Restore();
         }
         foreach (float by in new[] { B.Top + 9, B.Bottom - 9 }) { c.DrawLine(B.Left + 1, by, B.Right - 1, by, Str(A(Black, .45f), 1.2f)); c.DrawLine(B.Left + 1, by + 1, B.Right - 1, by + 1, Str(A(White, .35f), .6f)); }
         float ww = Math.Min(6.5f, B.Width * .19f); var W = new SKRect(mx - ww, B.Top + 15, mx + ww, B.Bottom - 15); if (W.Height < 8) return;
@@ -346,7 +347,7 @@ internal static partial class Lux
         c.DrawOval(new SKRect(cx - 50, py - 11, cx + 50, py + 11), Str(A(White, .3f), .7f));
         c.DrawOval(new SKRect(cx - 37, py - 8, cx + 37, py + 8), SoftStr(A(tc, .9f), 4, 4)); c.DrawOval(new SKRect(cx - 37, py - 8, cx + 37, py + 8), Str(Mix(tc, White, .5f), 1.5f));
         c.DrawOval(new SKRect(cx - 24, py - 5, cx + 24, py + 5), Soft(A(Black, .75f), 3));
-        if (top < py - 4) using (var cone = Poly(Pt(cx - 37, py), Pt(cx + 37, py), Pt(cx + 26, top), Pt(cx - 26, top))) c.DrawPath(cone, new SKPaint { Shader = LGc(0, py, 0, top, A(tc, .30f), A(tc, .02f)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        if (top < py - 4) using (var cone = Poly(Pt(cx - 37, py), Pt(cx + 37, py), Pt(cx + 26, top), Pt(cx - 26, top))) c.DrawPath(cone, K(new SKPaint { Shader = LGc(0, py, 0, top, A(tc, .30f), A(tc, .02f)), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
         for (int k = 0; k < 10 && motes && top < py - 4; k++)
         {
             float pp = (t * (.5f + .3f * Hash(k + 3)) + Hash(k + 20)) % 1, ex = cx + (Hash(k + 70) - .5f) * 62 * (1 - .35f * pp), ey = py - pp * (py - top), al = MathF.Sin(PI * pp) * .9f;

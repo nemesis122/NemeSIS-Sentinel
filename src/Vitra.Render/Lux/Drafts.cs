@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 using Vitra.Core;
 namespace Vitra.Render;
 
@@ -93,7 +94,7 @@ internal static class Drafts
     // draw the object once into a picture, then use it twice: the mirror image on the floor and the object
     RealCanvas = rc; obj(); RealCanvas = null; using var pic = rec.EndRecording();
     c.Save(); c.ClipRect(new SKRect(cx - 90, fy, cx + 90, fy + 60));
-    c.SaveLayer(new SKPaint { ImageFilter = SKImageFilter.CreateBlur(1.5f, 1.5f), Color = SKColors.White.WithAlpha(90) });
+    c.SaveLayer(K(new SKPaint { ImageFilter = SKImageFilter.CreateBlur(1.5f, 1.5f), Color = SKColors.White.WithAlpha(90) }));
     c.Translate(0, 2 * fy); c.Scale(1, -1); c.DrawPicture(pic); c.Restore();
     using (var fade = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, fy), new SKPoint(0, fy + 50), new[] { new SKColor(12, 13, 17, 0), new SKColor(12, 13, 17, 255) }, null, SKShaderTileMode.Clamp) }) c.DrawRect(cx - 90, fy, 180, 60, fade);
     c.Restore();
@@ -289,7 +290,7 @@ internal static class Drafts
                 ThickGlass(c, r, 22, () =>
                 {
                     c.SaveLayer();
-                    c.SaveLayer(new SKPaint { ColorFilter = SKColorFilter.CreateColorMatrix(new float[] { 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 30, -14 }) });
+                    c.SaveLayer(K(new SKPaint { ColorFilter = SKColorFilter.CreateColorMatrix(new float[] { 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 30, -14 }) }));
                     using (var bp = new SKPaint { IsAntialias = true, Color = SKColors.White, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 8) })
                     {
                         c.DrawRect(r.Left, r.Bottom - 30 - 60 * L, r.Width, 120, bp);

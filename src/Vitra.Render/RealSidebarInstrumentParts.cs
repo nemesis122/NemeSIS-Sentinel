@@ -5,8 +5,12 @@ namespace Vitra.Render;
 internal sealed partial class RealSidebar
 {
     private enum Motion { Spin, Slide, Swing, Liquid, Scope, Ray, Pulse, Tank }
+    /// <summary>A moving part. A swinging part turns about its hub (PX, PY, in the picture's fractions; the middle of its
+    /// window when not given); with Reach set, only the circle of that radius (a fraction of the picture height)
+    /// around the hub turns, so a needle moves without its dial. With Cut, only the bright part itself turns: it is lifted
+    /// off its dark backdrop, so a pendulum, beam, lever or vane moves without dragging the wall behind it along.</summary>
     private readonly record struct MovingPart(Motion Kind, string Part, float X, float Y,
-        float Width, float Height, float Level = .44f)
+        float Width, float Height, float Level = .44f, float PX = -1, float PY = -1, float Reach = 0, bool Cut = false)
     {
         public SKRect Bounds(Artwork art) => SKRect.Intersect(art.Region,
             art.Box(X - Width / 2, Y - Height / 2, X + Width / 2, Y + Height / 2));
@@ -18,11 +22,11 @@ internal sealed partial class RealSidebar
     {
         ["gravimeter"] =
         [
-            new(Motion.Swing, "cpu", .5f, .46f, .19f, .83f),
-            new(Motion.Swing, "gpu", .5f, .38f, .87f, .23f),
+            new(Motion.Swing, "cpu", .5f, .46f, .19f, .83f, PX: .5f, PY: .02f, Cut: true),
+            new(Motion.Swing, "gpu", .5f, .38f, .87f, .23f, PX: .5f, PY: .12f, Cut: true),
             new(Motion.Slide, "drive", .5f, .54f, .24f, .56f),
-            new(Motion.Swing, "network", .28f, .51f, .28f, .58f),
-            new(Motion.Swing, "network", .76f, .51f, .28f, .58f),
+            new(Motion.Swing, "network", .27f, .48f, .30f, .70f, PX: .215f, PY: .62f, Cut: true),
+            new(Motion.Swing, "network", .77f, .48f, .30f, .70f, PX: .72f, PY: .62f, Cut: true),
         ],
         ["diffraction-lab"] =
         [
@@ -57,15 +61,20 @@ internal sealed partial class RealSidebar
         ],
         ["thermal-vane"] =
         [
-            new(Motion.Swing, "cpu", .25f, .52f, .28f, .6f),
-            new(Motion.Swing, "cpu", .75f, .52f, .26f, .6f),
+            // every vane flaps about its own hinge
+            new(Motion.Swing, "cpu", .25f, .27f, .29f, .30f, PX: .36f, PY: .33f, Cut: true),
+            new(Motion.Swing, "cpu", .25f, .52f, .29f, .22f, PX: .36f, PY: .58f, Cut: true),
+            new(Motion.Swing, "cpu", .25f, .75f, .29f, .26f, PX: .36f, PY: .82f, Cut: true),
+            new(Motion.Swing, "cpu", .75f, .27f, .29f, .30f, PX: .64f, PY: .33f, Cut: true),
+            new(Motion.Swing, "cpu", .75f, .52f, .29f, .22f, PX: .64f, PY: .58f, Cut: true),
+            new(Motion.Swing, "cpu", .75f, .75f, .29f, .26f, PX: .64f, PY: .82f, Cut: true),
             new(Motion.Slide, "gpu", .52f, .44f, .76f, .37f),
-            new(Motion.Swing, "network", .26f, .48f, .26f, .53f),
-            new(Motion.Swing, "network", .72f, .48f, .28f, .53f),
+            new(Motion.Swing, "network", .26f, .48f, .26f, .53f, PX: .26f, PY: .25f, Cut: true),
+            new(Motion.Swing, "network", .72f, .48f, .28f, .53f, PX: .72f, PY: .25f, Cut: true),
         ],
         ["rack-blade"] =
         [
-            new(Motion.Spin, "gpu", .77f, .51f, .24f, .77f),
+            new(Motion.Spin, "gpu", 0.759f, 0.467f, .24f, .77f),
             new(Motion.Pulse, "cpu", .51f, .55f, .34f, .57f),
             new(Motion.Pulse, "drive", .58f, .58f, .66f, .53f),
             new(Motion.Pulse, "network", .54f, .56f, .75f, .59f),
@@ -79,11 +88,11 @@ internal sealed partial class RealSidebar
         ],
         ["rack-manometer"] =
         [
-            new(Motion.Swing, "cpu", .69f, .44f, .27f, .5f),
+            new(Motion.Swing, "cpu", .69f, .44f, .27f, .5f, PX: .648f, PY: .475f, Reach: .075f),
             new(Motion.Liquid, "gpu", .25f, .58f, .32f, .42f),
             new(Motion.Liquid, "gpu", .75f, .58f, .3f, .42f),
-            new(Motion.Swing, "network", .25f, .47f, .24f, .81f),
-            new(Motion.Swing, "network", .76f, .47f, .24f, .81f),
+            new(Motion.Swing, "network", .25f, .47f, .24f, .81f, PX: .218f, PY: .56f, Reach: .3f),
+            new(Motion.Swing, "network", .76f, .47f, .24f, .81f, PX: .762f, PY: .56f, Reach: .3f),
         ],
         ["server-flow-cell"] =
         [
@@ -97,15 +106,15 @@ internal sealed partial class RealSidebar
         [
             new(Motion.Liquid, "cpu", .16f, .61f, .21f, .51f),
             new(Motion.Liquid, "cpu", .83f, .61f, .22f, .5f),
-            new(Motion.Spin, "drive", .53f, .52f, .25f, .74f),
+            new(Motion.Spin, "drive", 0.501f, 0.493f, .25f, .74f),
             new(Motion.Liquid, "network", .38f, .53f, .13f, .63f),
             new(Motion.Liquid, "network", .59f, .53f, .12f, .63f),
         ],
         ["flow-meter-rack"] =
         [
-            new(Motion.Spin, "cpu", .514f, .58f, .18f, .58f),
+            new(Motion.Spin, "cpu", 0.515f, 0.552f, .18f, .58f),
             new(Motion.Tank, "cpu", .176f, .53f, .1f, .57f, .83f),
-            new(Motion.Spin, "gpu", .26f, .47f, .14f, .65f),
+            new(Motion.Spin, "gpu", 0.264f, 0.445f, .14f, .65f),
             new(Motion.Tank, "gpu", .6f, .55f, .48f, .46f, .47f),
             new(Motion.Pulse, "drive", .57f, .54f, .56f, .44f),
             new(Motion.Spin, "network", .32f, .5f, .14f, .63f),
@@ -134,7 +143,7 @@ internal sealed partial class RealSidebar
         ],
         ["return-loop"] =
         [
-            new(Motion.Spin, "cpu", .52f, .72f, .23f, .36f),
+            new(Motion.Spin, "cpu", 0.499f, 0.728f, .23f, .36f),
             new(Motion.Liquid, "gpu", .27f, .59f, .29f, .45f),
             new(Motion.Liquid, "gpu", .72f, .59f, .29f, .45f),
             new(Motion.Liquid, "drive", .24f, .61f, .15f, .45f),
@@ -143,19 +152,20 @@ internal sealed partial class RealSidebar
         ["damped-rotor"] =
         [
             new(Motion.Spin, "cpu", .5f, .51f, .59f, .77f),
-            new(Motion.Spin, "gpu", .32f, .52f, .33f, .68f),
-            new(Motion.Spin, "gpu", .67f, .52f, .33f, .68f),
+            // the gyroscopes rock in their housing (a full turn would spin the whole gimbal upside down)
+            new(Motion.Swing, "gpu", .32f, .52f, .33f, .68f, PX: .326f, PY: .52f, Reach: .31f),
+            new(Motion.Swing, "gpu", .67f, .52f, .33f, .68f, PX: .676f, PY: .52f, Reach: .31f),
             new(Motion.Slide, "drive", .46f, .56f, .27f, .54f),
-            new(Motion.Spin, "network", .18f, .52f, .28f, .71f),
-            new(Motion.Spin, "network", .81f, .52f, .28f, .71f),
+            new(Motion.Spin, "network", 0.176f, 0.502f, .28f, .71f),
+            new(Motion.Spin, "network", 0.823f, 0.502f, .28f, .71f),
         ],
         ["diffusion-gauge"] =
         [
             new(Motion.Liquid, "cpu", .31f, .61f, .31f, .46f),
-            new(Motion.Swing, "cpu", .79f, .48f, .27f, .76f),
+            new(Motion.Swing, "cpu", .79f, .48f, .27f, .76f, PX: .80f, PY: .50f, Reach: .3f),
             new(Motion.Liquid, "drive", .61f, .6f, .21f, .44f),
-            new(Motion.Swing, "network", .31f, .49f, .21f, .72f),
-            new(Motion.Swing, "network", .69f, .49f, .21f, .72f),
+            new(Motion.Swing, "network", .31f, .49f, .21f, .72f, PX: .303f, PY: .46f, Reach: .3f),
+            new(Motion.Swing, "network", .69f, .49f, .21f, .72f, PX: .70f, PY: .46f, Reach: .3f),
         ],
         ["bandwidth-comb"] =
         [
@@ -166,8 +176,8 @@ internal sealed partial class RealSidebar
         ],
         ["polar-duplex"] =
         [
-            new(Motion.Spin, "gpu", .35f, .52f, .3f, .69f),
-            new(Motion.Spin, "gpu", .65f, .52f, .3f, .69f),
+            new(Motion.Spin, "gpu", .322f, .465f, .3f, .69f),
+            new(Motion.Spin, "gpu", .678f, .448f, .3f, .69f),
             new(Motion.Pulse, "network", .52f, .54f, .84f, .52f),
             new(Motion.Pulse, "cpu", .61f, .53f, .6f, .45f),
             new(Motion.Pulse, "drive", .72f, .55f, .52f, .48f),
@@ -184,10 +194,10 @@ internal sealed partial class RealSidebar
             new(Motion.Spin, "cpu", .3f, .47f, .25f, .72f),
             new(Motion.Spin, "cpu", .71f, .47f, .24f, .72f),
             new(Motion.Liquid, "gpu", .51f, .51f, .62f, .32f),
-            new(Motion.Spin, "network", .27f, .51f, .24f, .68f),
-            new(Motion.Spin, "network", .73f, .51f, .24f, .68f),
-            new(Motion.Swing, "drive", .37f, .52f, .18f, .47f),
-            new(Motion.Swing, "drive", .68f, .52f, .18f, .47f),
+            new(Motion.Spin, "network", 0.292f, 0.456f, .24f, .68f),
+            new(Motion.Spin, "network", 0.723f, 0.443f, .24f, .68f),
+            new(Motion.Swing, "drive", .37f, .52f, .18f, .47f, PX: .36f, PY: .46f, Reach: .22f),
+            new(Motion.Swing, "drive", .68f, .52f, .18f, .47f, PX: .62f, PY: .46f, Reach: .22f),
         ],
         ["capillary-bridge"] =
         [
@@ -282,7 +292,7 @@ internal sealed partial class RealSidebar
             {
                 case Motion.Spin: SpinInstrument(art, bounds, partKey, activity, reverse); break;
                 case Motion.Slide: MoveInstrument(art, bounds, partKey, activity, rotate: false); break;
-                case Motion.Swing: MoveInstrument(art, bounds, partKey, activity, rotate: true); break;
+                case Motion.Swing: MoveInstrument(art, bounds, partKey, activity, rotate: true, moving); break;
                 case Motion.Liquid: InstrumentLiquid(art, bounds, moving.Level, partKey, color, activity); break;
                 case Motion.Tank: DrawInstrumentTank(bounds, moving.Level, partKey, color, activity, thermal); break;
                 case Motion.Scope: InstrumentScope(bounds, partKey, color, activity); break;

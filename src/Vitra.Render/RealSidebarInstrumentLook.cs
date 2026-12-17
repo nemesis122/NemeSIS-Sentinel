@@ -47,6 +47,7 @@ internal sealed partial class RealSidebar
     private void DrawCathodeScreen(Artwork art)
     {
         var screen = art.Box(.07f, .05f, .93f, .58f);
+        if (!instrumentWell.IsEmpty) screen = SKRect.Intersect(screen, SKRect.Inflate(instrumentWell, -3, -3));
         if (screen.Height < 9) return;
         var drive = live.Drives.FirstOrDefault();
         string[] fields = [Temperature(drive?.Temp), $"R {drive?.Read ?? "—"}", $"W {drive?.Write ?? "—"}"];

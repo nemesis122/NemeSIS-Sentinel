@@ -1,4 +1,5 @@
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 
 namespace Vitra.Render;
 
@@ -99,14 +100,14 @@ public static class NewIdeas
     {
         if (inApp)
         {   // in the sidebar: through the Luxury 3D text, so it never gets too small and the layout check sees it
-            Lux.Text(c, val, cx + 1.5f, y + 2, 27, Fonts.Exo, A(Black, .8f), 0, new SKPaint { IsAntialias = true, Color = A(Black, .8f), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) }, false);
+            Lux.Text(c, val, cx + 1.5f, y + 2, 27, Fonts.Exo, A(Black, .8f), 0, K(new SKPaint { IsAntialias = true, Color = A(Black, .8f), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) }), false);
             Lux.Text(c, val, cx, y, 27, Fonts.Exo, White);
             Lux.Text(c, name, cx, y + 16, 11, Fonts.Label, new SKColor(0xB4, 0xBC, 0xC8));
             return;
         }
-        c.DrawText(val, cx + 1.5f, y + 2, new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 27, TextAlign = SKTextAlign.Center, Color = A(Black, .8f), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) });
-        c.DrawText(val, cx, y, new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 27, TextAlign = SKTextAlign.Center, Color = White });
-        if (!string.IsNullOrEmpty(name)) c.DrawText(name, cx, y + 16, new SKPaint { IsAntialias = true, Typeface = Fonts.Label, TextSize = 11, TextAlign = SKTextAlign.Center, Color = new SKColor(0xB4, 0xBC, 0xC8) });
+        c.DrawText(val, cx + 1.5f, y + 2, K(new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 27, TextAlign = SKTextAlign.Center, Color = A(Black, .8f), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) }));
+        c.DrawText(val, cx, y, K(new SKPaint { IsAntialias = true, Typeface = Fonts.Exo, TextSize = 27, TextAlign = SKTextAlign.Center, Color = White }));
+        if (!string.IsNullOrEmpty(name)) c.DrawText(name, cx, y + 16, K(new SKPaint { IsAntialias = true, Typeface = Fonts.Label, TextSize = 11, TextAlign = SKTextAlign.Center, Color = new SKColor(0xB4, 0xBC, 0xC8) }));
     }
 
     public static void Draw(SKCanvas c, int id, float T, double ct, double gt, double cl, double gl)
@@ -118,7 +119,7 @@ public static class NewIdeas
         {
             float tc = (float)(k == 0 ? ct : gt);
             c.DrawCircle((k == 0 ? 100 : 280) - 70, 80, 4, F(k == 0 ? new SKColor(0xFF, 0xB0, 0x3A) : new SKColor(0x3A, 0xE0, 0x8A)));
-            c.DrawText(k == 0 ? "CPU" : "GPU", (k == 0 ? 100 : 280) - 60, 85, new SKPaint { IsAntialias = true, Typeface = Fonts.LabelSemi, TextSize = 13, Color = k == 0 ? new SKColor(0xFF, 0x8A, 0x3A) : new SKColor(0x5A, 0xA8, 0xFF) });
+            c.DrawText(k == 0 ? "CPU" : "GPU", (k == 0 ? 100 : 280) - 60, 85, K(new SKPaint { IsAntialias = true, Typeface = Fonts.LabelSemi, TextSize = 13, Color = k == 0 ? new SKColor(0xFF, 0x8A, 0x3A) : new SKColor(0x5A, 0xA8, 0xFF) }));
             Side(c, id, k == 0 ? 100 : 280, k, T, (float)(k == 0 ? cl : gl), tc, TempCol(tc), $"{Math.Round(tc)}°", k == 0 ? "AMD Ryzen 9 7950X" : "NVIDIA GeForce RTX 4080");
         }
         c.Restore();
@@ -213,8 +214,8 @@ public static class NewIdeas
             using var p = new SKPath(); float x = r.Left + 10 + crk * 20 + 6 * H(crk + k * 3), y = r.Top - 2; p.MoveTo(x, y);
             var pts = new List<SKPoint> { new(x, y) };
             for (int s = 0; s < 9; s++) { x += (H(s * 7 + crk * 13 + k) - .5f) * 22; x = Math.Clamp(x, r.Left + 4, r.Right - 4); y += 18 + 6 * H(s + crk); p.LineTo(x, y); pts.Add(new(x, y)); }
-            c.DrawPath(p, new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 6, Color = A(gold, .35f + .35f * L), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) });
-            c.DrawPath(p, new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f, Shader = V(r.Top, r.Bottom, new SKColor(0xFF, 0xF0, 0xB0), gold, Mix(gold, Black, .3f)) });
+            c.DrawPath(p, K(new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 6, Color = A(gold, .35f + .35f * L), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) }));
+            c.DrawPath(p, K(new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f, Shader = V(r.Top, r.Bottom, new SKColor(0xFF, 0xF0, 0xB0), gold, Mix(gold, Black, .3f)) }));
             // drops of bright gold flowing down the crack
             for (int d = 0; d < 2; d++)
             {
@@ -303,7 +304,7 @@ public static class NewIdeas
         Liquid(c, glass, lvl, col, T, k * 7, .6f + L);
         // the tap: a chrome column on the right, a curved spout over the glass
         c.DrawRoundRect(new SKRect(cx + 38, 120, cx + 52, 272), 4, 4, FS(Chrome(cx + 38, cx + 52)));
-        using (var spout = new SKPath()) { spout.MoveTo(cx + 45, 128); spout.CubicTo(cx + 45, 96, cx - 8, 96, cx - 8, 128); c.DrawPath(spout, new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 10, StrokeCap = SKStrokeCap.Round, Shader = V(96, 130, new SKColor(0xF0, 0xF3, 0xF8), new SKColor(0x50, 0x55, 0x60), new SKColor(0xC0, 0xC6, 0xD0)) }); }
+        using (var spout = new SKPath()) { spout.MoveTo(cx + 45, 128); spout.CubicTo(cx + 45, 96, cx - 8, 96, cx - 8, 128); c.DrawPath(spout, K(new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 10, StrokeCap = SKStrokeCap.Round, Shader = V(96, 130, new SKColor(0xF0, 0xF3, 0xF8), new SKColor(0x50, 0x55, 0x60), new SKColor(0xC0, 0xC6, 0xD0)) })); }
         c.DrawRoundRect(new SKRect(cx + 34, 112, cx + 56, 120), 2, 2, FS(Chrome(cx + 34, cx + 56)));
         // the stream: width with the load, a steady fall of light down it
         float sw = 1.5f + 4.5f * L;
@@ -563,7 +564,7 @@ public static class NewIdeas
         c.DrawRect(cx - 40, lvl, 80, bot - lvl, FS(V(lvl, bot, Mix(col, White, .2f), Mix(col, Black, .4f))));
         c.DrawRect(cx - 40, lvl - 1.5f, 80, 3, Soft(A(Mix(col, White, .6f), .9f), 1.5f));
         // a glowing thread spiralling up through the glass, faster with the load
-        using (var th = new SKPath()) { for (int i = 0; i <= 60; i++) { float u = i / 60f, y = bot - (bot - top) * u, w = (4 + 26 * MathF.Pow(1 - u, .8f)) * .7f, x = cx + 6 * MathF.Sin((1 - u) * 7 + 1) + w * MathF.Sin(u * 14 - T * (1.5f + 3 * L)); if (i == 0) th.MoveTo(x, y); else th.LineTo(x, y); } c.DrawPath(th, S(A(Mix(col, White, .5f), .8f), 1.6f)); c.DrawPath(th, new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 5, Color = A(col, .4f), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) }); }
+        using (var th = new SKPath()) { for (int i = 0; i <= 60; i++) { float u = i / 60f, y = bot - (bot - top) * u, w = (4 + 26 * MathF.Pow(1 - u, .8f)) * .7f, x = cx + 6 * MathF.Sin((1 - u) * 7 + 1) + w * MathF.Sin(u * 14 - T * (1.5f + 3 * L)); if (i == 0) th.MoveTo(x, y); else th.LineTo(x, y); } c.DrawPath(th, S(A(Mix(col, White, .5f), .8f), 1.6f)); c.DrawPath(th, K(new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 5, Color = A(col, .4f), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3) })); }
         c.Restore();
         Glass(c, sp, 1.1f);
     }
@@ -600,7 +601,7 @@ public static class NewIdeas
         {
             float a = T * (.35f + .9f * L) * (i % 2 == 0 ? 1 : -1) + i * .9f, rr = 12 + 26 * H(i * 3 + k);
             var p = new SKPoint(cx + MathF.Cos(a) * rr, cy + MathF.Sin(a * 1.3f) * rr * .7f);
-            c.DrawCircle(p, 16 + 10 * H(i), new SKPaint { IsAntialias = true, Color = A(i % 3 == 0 ? Mix(col, White, .5f) : col, .45f), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 9) });
+            c.DrawCircle(p, 16 + 10 * H(i), K(new SKPaint { IsAntialias = true, Color = A(i % 3 == 0 ? Mix(col, White, .5f) : col, .45f), BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 9) }));
         }
         c.Restore();
         c.DrawCircle(cx, cy, r, S(A(White, .45f), 1.2f));

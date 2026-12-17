@@ -37,28 +37,61 @@ internal sealed partial class RealSidebar
         float InstrumentWeight(string part)
         {
             var image = InstrumentImage(part);
-            return 37 + Math.Clamp((width - 18) * image.Height / image.Width, 58, 244);
+            var content = ContentBox(part, image);
+            return 37 + Math.Clamp((width - 18) * content.Height / content.Width, 58, 244);
         }
     }
 
+    private static readonly ConcurrentDictionary<string, SKRect> InstrumentContent = new();
+    // the well of the instrument being drawn: the zoomed picture may reach past it, its texts may not
+    private SKRect instrumentWell;
+    /// <summary>The part of the picture that holds the instrument (its black studio backdrop left out).</summary>
+    private SKRect ContentBox(string part, SKImage image) => InstrumentContent.GetOrAdd($"{InstrumentTheme}/{part}", _ =>
+    {
+        using var bmp = SKBitmap.FromImage(image);
+        int w = bmp.Width, h = bmp.Height; var px = bmp.Pixels;
+        int top = -1, bottom = -1, left = w, right = -1;
+        for (int y = 0; y < h; y++)
+        {
+            int lit = 0, l = -1, r = -1;
+            for (int x = 0; x < w; x++) { var c = px[y * w + x]; if (c.Red + c.Green + c.Blue > 110) { lit++; if (l < 0) l = x; r = x; } }
+            if (lit > w * .02f) { if (top < 0) top = y; bottom = y + 1; left = Math.Min(left, l); right = Math.Max(right, r + 1); }
+        }
+        if (top < 0) return SKRect.Create(0, 0, w, h);
+        float pad = Math.Max(w, h) * .02f;
+        return new SKRect(Math.Max(0, left - pad), Math.Max(0, top - pad), Math.Min(w, right + pad), Math.Min(h, bottom + pad));
+    });
+
+    /// <summary>The instrument fills its well: cut to its own size, then zoomed up to 30 % (sides cropped) to fill the height.
+    /// The artwork keeps the whole picture's frame, so the moving parts stay where they belong.</summary>
     private void DrawInstrument(SKRect well, string part, float load, float? other = null, float heat = 0)
     {
         var image = InstrumentImage(part);
-        float scale = Math.Min(well.Width / image.Width, well.Height / image.Height);
-        var frame = SKRect.Create(well.MidX - image.Width * scale / 2, well.MidY - image.Height * scale / 2,
-            image.Width * scale, image.Height * scale);
+        var src = ContentBox(part, image);
+        float scale = Math.Min(well.Width / src.Width, well.Height / src.Height);
+        float zoom = Math.Min(1.3f, well.Height / (src.Height * scale));
+        scale *= Math.Max(1, zoom);
+        float cx = well.MidX, cy = well.MidY;
+        var frame = SKRect.Create(cx - (src.MidX) * scale, cy - (src.MidY) * scale, image.Width * scale, image.Height * scale);
         var art = new Artwork(image, frame);
+        instrumentWell = well;
+        var shown = SKRect.Intersect(frame, well);
         // Same finish as Glassworks Coolant: studio backdrop crushed to black, outer edge softened.
         using (var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = BackdropToBlack })
         using (new SKAutoCanvasRestore(canvas))
         {
-            canvas.SaveLayer(frame, null);
+            canvas.ClipRect(well);
+            canvas.SaveLayer(shown, null);
             canvas.DrawImage(image, frame, paint);
-            FeatherEdges(frame, Math.Min(frame.Width, frame.Height) * .06f);
+            FeatherEdges(shown, Math.Min(shown.Width, shown.Height) * .06f);
         }
         if (art.Region.Width < 12 || art.Region.Height < 8) return;
-        try { AnimateInstrument(art, part, load, other, heat); LivingPart(art, part, load, other ?? 0, heat); }
-        finally { if (part is "cpu" or "gpu") BankMist(art.Region, well, BankHeat(heat), load); }
+        using (new SKAutoCanvasRestore(canvas))
+        {
+            canvas.ClipRect(well);
+            try { AnimateInstrument(art, part, load, other, heat); LivingPart(art, part, load, other ?? 0, heat); }
+            finally { if (part is "cpu" or "gpu") BankMist(art.Region, well, BankHeat(heat), load); }
+        }
     }
 
     private void AnimateInstrument(Artwork art, string part, float load, float? other, float heat)
@@ -99,14 +132,47 @@ internal sealed partial class RealSidebar
         VesselBubbles(new SKRect(glass.Left, baseline + 2, glass.Right, glass.Bottom), tint, load, 16);
     }
 
-    private void MoveInstrument(Artwork art, SKRect part, string key, float load, bool rotate)
+    // bright metal against the dark studio wall: coverage rises with brightness
+    private static readonly SKColorFilter PartErase = SKColorFilter.CreateColorMatrix(new float[]
+        { 0, 0, 0, 0, .025f, 0, 0, 0, 0, .025f, 0, 0, 0, 0, .03f, 1.1f, 2.1f, .4f, 0, -.32f });
+    private static readonly SKColorFilter PartLift = SKColorFilter.CreateColorMatrix(new float[]
+        { 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1.1f, 2.1f, .4f, 0, -.32f });
+
+    private void MoveInstrument(Artwork art, SKRect part, string key, float load, bool rotate, MovingPart? moving = null)
     {
         float phase = Phase.Of(key + ":mechanism", time, .39f + .54f * load);
         float swing = MathF.Sin(MathF.Tau * phase);
         using var restore = new SKAutoCanvasRestore(canvas);
-        using var outline = new SKRoundRect(part, 2, 2);
-        canvas.ClipRoundRect(outline, antialias: true);
-        if (rotate) canvas.RotateDegrees(swing * (9 + 13 * load), part.MidX, part.MidY);
+        var hub = moving is { PX: >= 0 } m ? art.Box(m.PX, m.PY, m.PX, m.PY).Location : new SKPoint(part.MidX, part.MidY);
+        float angle = swing * (9 + 13 * load) * (moving is { Cut: true } ? .55f : 1);
+        if (rotate && moving is { Cut: true })
+        {
+            // the part at rest is covered with the dark backdrop, then drawn again turned about its hub
+            canvas.ClipRect(SKRect.Inflate(part, part.Width * .35f, part.Height * .35f));
+            using (new SKAutoCanvasRestore(canvas))
+            {
+                canvas.ClipRect(part);
+                using var erase = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium, ColorFilter = PartErase };
+                canvas.DrawImage(art.Image, art.Region, erase);
+            }
+            canvas.RotateDegrees(angle, hub.X, hub.Y);
+            canvas.ClipRect(part, antialias: true);
+            using var lift = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium, ColorFilter = PartLift };
+            canvas.DrawImage(art.Image, art.Region, lift);
+            return;
+        }
+        if (moving is { Reach: > 0 } r)
+        {
+            using var reach = new SKPath();
+            reach.AddCircle(hub.X, hub.Y, r.Reach * art.Region.Height);
+            canvas.ClipPath(reach, antialias: true);
+        }
+        else
+        {
+            using var outline = new SKRoundRect(part, 2, 2);
+            canvas.ClipRoundRect(outline, antialias: true);
+        }
+        if (rotate) canvas.RotateDegrees(angle, hub.X, hub.Y);
         else canvas.Translate(Math.Min(part.Width * .15f, 5 + 8 * load) * swing, 0);
         using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium };
         canvas.DrawImage(art.Image, art.Region, paint);

@@ -16,6 +16,9 @@ Rules for anyone working on this project, people and AI tools alike.
 - Website (`docs/`, GitHub Pages): after `write`, also run `dotnet run -c Release --project tools/Vitra.Thumbs -- site`
   so the gallery shows every design with its current preview; `check` reports a gallery that is out of date.
   The site is published only with the owner's go, like a release.
+- Moving parts: the checks above see still pictures only. After changing a moving part (fan, needle, pendulum, slider)
+  or the picture it sits on, render the design in motion and look at several frames: a fan must turn about its hub,
+  a needle about its pivot, and nothing may leave a double image behind.
 - Exe: `dotnet publish src/Vitra.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none`
 
 ## Designs

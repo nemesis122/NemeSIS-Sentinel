@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 /// <summary>The Luxury 3D heroes: metal, stone, carbon and gold instead of glass.</summary>
@@ -111,7 +112,7 @@ internal static partial class Lux
         c.DrawOval(new SKRect(cx - 50, py - 11, cx + 50, py + 11), Str(A(White, .3f), .7f));
         c.DrawOval(new SKRect(cx - 37, py - 8, cx + 37, py + 8), SoftStr(A(tc, .9f), 4, 4)); c.DrawOval(new SKRect(cx - 37, py - 8, cx + 37, py + 8), Str(Mix(tc, White, .5f), 1.5f));
         c.DrawOval(new SKRect(cx - 24, py - 5, cx + 24, py + 5), Soft(A(Black, .75f), 3));
-        using (var cone = Poly(Pt(cx - 37, py), Pt(cx + 37, py), Pt(cx + 26, cy + R - 4), Pt(cx - 26, cy + R - 4))) c.DrawPath(cone, new SKPaint { Shader = LGc(0, py, 0, cy + R - 6, A(tc, .30f), A(tc, .02f)), IsAntialias = true, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) });
+        using (var cone = Poly(Pt(cx - 37, py), Pt(cx + 37, py), Pt(cx + 26, cy + R - 4), Pt(cx - 26, cy + R - 4))) c.DrawPath(cone, K(new SKPaint { Shader = LGc(0, py, 0, cy + R - 6, A(tc, .30f), A(tc, .02f)), IsAntialias = true, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4) }));
         for (int k = 0; k < 10 && Sparks; k++)
         {
             float pp = (Tq * (.5f + .3f * Hash(k + 3)) + Hash(k + 20)) % 1, ex = cx + (Hash(k + 70) - .5f) * 62 * (1 - .35f * pp), ey = py - pp * (py - cy - R + 2), al = MathF.Sin(PI * pp) * .9f;
@@ -174,7 +175,7 @@ internal static partial class Lux
         float rc = 29;
         { float hb = MathF.Pow(.5f + .5f * MathF.Sin(Tm * (3 + 4 * Hot(s))), 3); c.DrawCircle(cx, cy, rc + 6 + 7 * hb, Soft(A(tc, .5f + .4f * hb), 9, true)); }
         c.DrawCircle(cx, cy, rc, FillS(RGP(cx - 8, cy - 10, rc * 1.5f, new uint[] { 0xFF5A606A, 0xFF191B20, 0xFF030304 }, new[] { 0f, .5f, 1f })));
-        c.DrawCircle(cx, cy, rc, new SKPaint { Shader = RGc(cx, cy + 6, rc, A(tc, .75f), A(tc, .28f), A(tc, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        c.DrawCircle(cx, cy, rc, K(new SKPaint { Shader = RGc(cx, cy + 6, rc, A(tc, .75f), A(tc, .28f), A(tc, 0)), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
         c.DrawCircle(cx, cy, rc, StrS(LGc(0, cy - rc, 0, cy + rc, A(White, .6f), A(White, .05f), A(tc, .8f)), 1.1f));
         Glare(c, cx, cy, rc, .22f);
         Ring(57, ryB, -22, sB >= 0 ? 0 : 180, true, 5); Ring(rxC, 57, 18, sC >= 0 ? 270 : 90, true, 5);

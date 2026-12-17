@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 /// <summary>The Luxury 3D heroes: metal, stone, carbon and gold instead of glass.</summary>
@@ -25,7 +26,7 @@ internal static partial class Lux
         float ra = 21 + 6 * s.Load / 100f;
         c.DrawCircle(cx, cy, G - 5, Fill(C(0xFF0A0B0E)));
         for (int k = 0; k < 7; k++) { float a = k * 360f / 7 + 12 + Tm * 6; c.DrawLine(Pol(cx, cy, ra, a), Pol(cx, cy, G - 5, a + 58), Str(A(White, .16f), .7f)); }
-        using (var hp = new SKPath()) { for (int k = 0; k < 7; k++) { var q = Pol(cx, cy, ra, k * 360f / 7 + 12 + Tm * 6); if (k == 0) hp.MoveTo(q); else hp.LineTo(q); } hp.Close(); c.DrawPath(hp, Fill(C(0xFF010102))); c.DrawPath(hp, Str(A(White, .28f), .7f)); c.DrawPath(hp, new SKPaint { Shader = RGc(cx, cy, ra, A(tc, .32f), A(tc, .05f)), IsAntialias = true, BlendMode = SKBlendMode.Plus }); }
+        using (var hp = new SKPath()) { for (int k = 0; k < 7; k++) { var q = Pol(cx, cy, ra, k * 360f / 7 + 12 + Tm * 6); if (k == 0) hp.MoveTo(q); else hp.LineTo(q); } hp.Close(); c.DrawPath(hp, Fill(C(0xFF010102))); c.DrawPath(hp, Str(A(White, .28f), .7f)); c.DrawPath(hp, K(new SKPaint { Shader = RGc(cx, cy, ra, A(tc, .32f), A(tc, .05f)), IsAntialias = true, BlendMode = SKBlendMode.Plus })); }
         c.DrawOval(new SKRect(cx - 46, cy - 48, cx + 26, cy + 24), SoftStr(A(C(0xFF8A4CFF), .5f), 5, 3)); c.DrawOval(new SKRect(cx - 20, cy - 18, cx + 36, cy + 38), SoftStr(A(C(0xFF30D0A0), .38f), 4, 3)); c.DrawOval(new SKRect(cx - 16, cy - 15, cx + 20, cy + 21), SoftStr(A(C(0xFFFFB040), .30f), 3, 2.5f));
         c.Save(); c.RotateDegrees(-28, cx, cy); c.DrawRoundRect(new SKRect(cx - 19, cy - 37, cx - 3, cy - 25), 3, 3, Soft(A(White, .62f), 1.6f)); c.DrawRoundRect(new SKRect(cx + 1, cy - 36, cx + 8, cy - 27), 2, 2, Soft(A(White, .3f), 1.4f)); c.Restore();
         c.Restore();
@@ -46,7 +47,7 @@ internal static partial class Lux
         float rd = 50;
         c.DrawCircle(cx, cy, rd, FillS(SW(cx, cy, rot, Steel))); c.DrawCircle(cx, cy, rd, Fill(A(C(0xFF101114), .72f)));
         for (float q = 24; q < rd; q += 1.5f) c.DrawCircle(cx, cy, q, Str(A(Black, .08f), .4f));
-        c.DrawCircle(cx, cy, rd, new SKPaint { Shader = RGc(cx, cy, rd, A(tc, .06f + .5f * heat), A(Mix(tc, White, .3f * heat), .12f + .8f * heat), A(tc, .06f + .6f * heat)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        c.DrawCircle(cx, cy, rd, K(new SKPaint { Shader = RGc(cx, cy, rd, A(tc, .06f + .5f * heat), A(Mix(tc, White, .3f * heat), .12f + .8f * heat), A(tc, .06f + .6f * heat)), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
         c.DrawCircle(cx, cy, rd + 3, Soft(A(tc, .5f * heat), 7, true));
         for (int k = 0; k < 48; k++) { var p = Pol(cx, cy, 28 + (k % 3) * 8, rot + k * 7.5f); c.DrawCircle(p, 1.25f, Fill(A(Black, .85f))); }
         c.DrawCircle(cx, cy, rd, Str(A(Black, .7f), .8f)); c.DrawCircle(cx, cy, 23, FillS(LG(0, cy - 23, 0, cy + 23, 0xFF4A4F57, 0xFF15171A)));
@@ -90,7 +91,7 @@ internal static partial class Lux
         c.DrawCircle(cx, cy, rc, FillS(RGP(cx, cy, rc, new uint[] { 0xFF030304, 0xFF30333A, 0xFF17191C }, new[] { .3f, .82f, 1f })));
         c.DrawCircle(cx, cy, rc, FillS(SW(cx, cy, -50 + Tm * 3, new uint[] { 0x00FFFFFF, 0x26FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x1CFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF })));
         for (float q = 28; q < rc; q += 4.5f) c.DrawCircle(cx, cy, q, Str(A(White, .055f), .6f));
-        c.DrawCircle(cx, cy, rc, new SKPaint { Shader = RGc(cx, cy, rc, A(tc, .0f), A(tc, .0f), A(tc, .11f)), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+        c.DrawCircle(cx, cy, rc, K(new SKPaint { Shader = RGc(cx, cy, rc, A(tc, .0f), A(tc, .0f), A(tc, .11f)), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
         float rcap = 24 + ex * .6f;
         c.DrawCircle(cx + 1, cy + 3, rcap, Soft(A(Black, .85f), 3));
         c.DrawCircle(cx, cy, rcap, FillS(RGP(cx - 7, cy - 9, rcap * 1.4f, new uint[] { 0xFF7A8088, 0xFF22252A, 0xFF050506 }, new[] { 0f, .5f, 1f }))); c.DrawCircle(cx, cy, rcap, Str(A(White, .22f), .7f));

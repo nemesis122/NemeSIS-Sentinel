@@ -51,6 +51,19 @@ internal sealed partial class RealSidebar
         return 760 - cut - sourceTop;
     }
 
+    /// <summary>The picture rows of the CPU, GPU, drive and network panels (below each title, above the next),
+    /// in the art space after the cut, plus where that art starts.</summary>
+    internal static (List<(float Top, float Bottom)> Bands, float SourceTop)? PanelBands(int variant)
+    {
+        if (variant < 1 || variant > ReferenceLayouts.Length) return null;
+        var l = ReferenceLayouts[variant - 1];
+        var (cutTop, cutBottom) = variant switch { 6 => (514, 576), 8 => (536, 601), _ => (760, 760) };
+        float C(float v) => v >= cutBottom ? v - (cutBottom - cutTop) : Math.Min(v, cutTop);
+        float end = C(760) - 10;
+        var bands = new List<(float, float)> { (C(l.CpuY + 9), C(l.CountY - 22)), (C(l.GpuY + 9), C(l.DriveY - 22)), (C(l.DriveY + 9), C(l.NetworkY - 22)), (C(l.NetworkY + 9), end) };
+        return (bands.Where(b => b.Item2 - b.Item1 > 20).ToList(), Math.Clamp(l.ClockY + 10, 40, 44));
+    }
+
     public bool DrawReference(float width, float height, float bodyTop)
     {
         if (CoolantBank || Variant < 1 || settings.Horizontal || width <= 0 || height <= bodyTop) return false;

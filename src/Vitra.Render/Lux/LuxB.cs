@@ -1,5 +1,6 @@
 #nullable disable
 using SkiaSharp;
+using static Vitra.Render.FrameKeep;
 namespace Vitra.Render;
 
 /// <summary>The Luxury 3D heroes: metal, stone, carbon and gold instead of glass.</summary>
@@ -66,11 +67,11 @@ internal static partial class Lux
             c.DrawPath(w, FillS(LG(0, -ro, 0, 0, 0xFF1C170C, 0xFF0C0A06))); c.DrawPath(w, Str(A(C(0xFFD2A038), .55f), .7f));
             if (amt > 0)
             {
-                c.SaveLayer(new SKPaint { Color = White.WithAlpha((byte)(255 * amt)) });
+                c.SaveLayer(K(new SKPaint { Color = White.WithAlpha((byte)(255 * amt)) }));
                 c.DrawPath(w, Soft(A(C(0xFFFFC850), .35f), 5, true));
                 c.DrawPath(w, FillS(RGP(0, 0, ro, new uint[] { 0xFF7A5210, 0xFFC8962C, 0xFFFFF0B4, 0xFFE0AE3C, 0xFF9A6C18 }, new[] { .40f, .55f, .74f, .9f, 1f })));
                 c.DrawLine(Pol(0, 0, ri, a0), Pol(0, 0, ro, a0), Str(A(White, .75f), .8f)); c.DrawLine(Pol(0, 0, ri, a1), Pol(0, 0, ro, a1), Str(A(C(0xFF3A2606), .8f), .9f));
-                float bo = Hot(s) * (.5f + .5f * MathF.Sin(Tm * 6 - i * .5f)); if (bo > .02f) c.DrawPath(w, new SKPaint { Color = A(C(0xFFFFE0A0), .45f * bo), IsAntialias = true, BlendMode = SKBlendMode.Plus });
+                float bo = Hot(s) * (.5f + .5f * MathF.Sin(Tm * 6 - i * .5f)); if (bo > .02f) c.DrawPath(w, K(new SKPaint { Color = A(C(0xFFFFE0A0), .45f * bo), IsAntialias = true, BlendMode = SKBlendMode.Plus }));
                 c.Restore();
             }
         }
@@ -143,7 +144,7 @@ internal static partial class Lux
     {
         var tc = s.Tc; float cy = 188, R = 70, rb = R - 11, rh = 25, f = Math.Clamp(s.TempF / 100f, 0, 1);
         c.DrawCircle(cx + 2, cy + 8, R, Soft(A(Black, .95f), 9));
-        { float h0 = Hot(s); if (h0 > 0) for (int k = 0; k < 2; k++) { float pp = (Tm * 1.3f + k * .5f) % 1; c.DrawCircle(cx, cy, R + 2 + 20 * pp, new SKPaint { Color = A(tc, .7f * h0 * (1 - pp)), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f) }); } }
+        { float h0 = Hot(s); if (h0 > 0) for (int k = 0; k < 2; k++) { float pp = (Tm * 1.3f + k * .5f) % 1; c.DrawCircle(cx, cy, R + 2 + 20 * pp, K(new SKPaint { Color = A(tc, .7f * h0 * (1 - pp)), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.2f, BlendMode = SKBlendMode.Plus, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f) })); } }
         c.DrawCircle(cx, cy, R, FillS(LG(0, cy - R, 0, cy + R, 0xFF9AA0A8, 0xFF3A3E45, 0xFF0C0D10)));
         c.DrawCircle(cx, cy, R, Str(A(Black, .7f), 1)); c.DrawCircle(cx, cy, R - 1, StrS(LGc(0, cy - R, 0, cy, A(White, .6f), A(White, 0)), .8f));
         c.DrawCircle(cx, cy, R - 7.5f, FillS(LG(0, cy - R, 0, cy + R, 0xFF030304, 0xFF1C1E22, 0xFF6A7078)));

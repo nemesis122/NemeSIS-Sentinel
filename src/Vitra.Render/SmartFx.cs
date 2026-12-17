@@ -258,6 +258,6 @@ public static class SmartFx
         const float big = 100000;
         using var above = SKImageFilter.CreateDisplacementMapEffect(SKColorChannel.R, SKColorChannel.G, 7 * scale * k, map, null, new SKRect(-big, -big, big, y0));
         using var below = SKImageFilter.CreateOffset(0, 0, null, new SKRect(-big, y0, big, big));
-        return new SKPaint { ImageFilter = SKImageFilter.CreateMerge(new[] { above, below }) };
+        return FrameKeep.K(new SKPaint { ImageFilter = SKImageFilter.CreateMerge(new[] { above, below }) });
     }
 }

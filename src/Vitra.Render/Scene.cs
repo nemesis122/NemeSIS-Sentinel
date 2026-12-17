@@ -105,6 +105,13 @@ public sealed class Scene
     // ---------------------------------------------------------------- public entry
     public void Draw(float width, float height, string clock)
     {
+        FrameKeep.Begin();
+        try { DrawFrame(width, height, clock); }
+        finally { FrameKeep.End(); }
+    }
+
+    private void DrawFrame(float width, float height, string clock)
+    {
         C.TotalMatrix.TryInvert(out baseInv);
         DesignMemory.Touch(design.Id);
         if (design.IsInstrumentLab())
