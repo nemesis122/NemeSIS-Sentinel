@@ -6,8 +6,8 @@ namespace Vitra.Render;
 
 internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Readout visual, VitraSettings settings, int variant, float time)
 {
-    private static readonly SKColor Background = new(9, 13, 12);
-    private static readonly SKColor Panel = new(16, 23, 21);
+    private static readonly SKColor Background = new(0, 0, 0);
+    private static readonly SKColor Panel = new(0, 0, 0);
     private static readonly SKColor Edge = new(67, 72, 60);
     private static readonly SKColor Gold = new(209, 182, 136);
     private static readonly SKColor Light = new(242, 232, 212);
@@ -572,9 +572,18 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         return fitted;
     }
 
+    // pulls the dark grey around each picture down to black, so no picture shows as a box on the black panels
+    private static readonly SKColorFilter BlackLevel = SKColorFilter.CreateColorMatrix(new float[]
+    {
+        1.12f, 0, 0, 0, -.075f,
+        0, 1.12f, 0, 0, -.075f,
+        0, 0, 1.12f, 0, -.075f,
+        0, 0, 0, 1, 0
+    });
+
     private void DrawImage(SKImage image, SKRect b, byte alpha = 255)
     {
-        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha(alpha) };
+        using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha(alpha), ColorFilter = BlackLevel };
         canvas.DrawImage(image, b, paint);
     }
 

@@ -233,6 +233,8 @@ public sealed class SettingsWindow : Window
 
     private static Control Pad(Control c, double right, double left) { c.Margin = new Thickness(left, 0, right, 0); return c; }
 
+    private const double CardWidth = 216;
+
     private Control DesignCard(Design d)
     {
         bool selected = s.Design == d.Id, star = s.Favourites.Contains(d.Id);
@@ -242,11 +244,13 @@ public sealed class SettingsWindow : Window
         var starBtn = new Button { Content = "★", Foreground = star ? Brush("#FFC940") : Brush("#3A434E"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(4, 0), FontSize = 16 };
         starBtn.Click += (_, e) => { e.Handled = true; Change(v => { if (!v.Favourites.Remove(d.Id)) v.Favourites.Add(d.Id); }, true); };
         var name = new DockPanel { Margin = new Thickness(10, 8, 6, 8) };
-        DockPanel.SetDock(starBtn, Dock.Right); name.Children.Add(starBtn); name.Children.Add(Text(d.Name, 13, Ink));
+        var label = Text(d.Name, 13, Ink); label.TextTrimming = TextTrimming.CharacterEllipsis; ToolTip.SetTip(label, d.Name);
+        DockPanel.SetDock(starBtn, Dock.Right); name.Children.Add(starBtn); name.Children.Add(label);
         var content = new StackPanel { Children = { new Border { ClipToBounds = true, CornerRadius = new CornerRadius(12, 12, 0, 0), Child = picture }, name } };
         var card = new Button
         {
-            Content = content, Padding = new Thickness(0), Margin = new Thickness(0, 0, 12, 12), Background = Card, CornerRadius = new CornerRadius(12),
+            // every card the same width, so the cards line up in columns whatever the length of the name
+            Content = content, Width = CardWidth, Padding = new Thickness(0), Margin = new Thickness(0, 0, 12, 12), Background = Card, CornerRadius = new CornerRadius(12),
             BorderBrush = selected ? GoldB : Edge, BorderThickness = new Thickness(selected ? 2 : 1)
         };
         Avalonia.Automation.AutomationProperties.SetAutomationId(card, d.Id);
