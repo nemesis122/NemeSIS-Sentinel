@@ -7,6 +7,9 @@ namespace Vitra.Render;
 /// with an inflow from the top fitting and natural bubbles. The photo's glass reflections and fittings stay on top.</summary>
 internal sealed partial class RealSidebar
 {
+    /// <summary>A hash of a name that is the same on every start (string.GetHashCode changes from run to run).</summary>
+    private static int Stable(string s) { unchecked { int h = 17; foreach (char c in s) h = h * 31 + c; return h & 0x7fffffff; } }
+
     private float instrumentHeat;
 
     private static SKColor ChamberShade(float heat)
@@ -67,7 +70,7 @@ internal sealed partial class RealSidebar
         };
         var shade = ChamberShade(heat);
         load = Math.Clamp(load, 0, 1);
-        int seed = (key.GetHashCode() & 0x3ff) + 7;
+        int seed = (Stable(key) & 0x3ff) + 7;
 
         // the same water as Sovereign: fills up at start, sloshes and splashes when the value jumps, pulses on a load
         // spike, boils over when hot, freezes when cold
@@ -229,7 +232,7 @@ internal sealed partial class RealSidebar
         using var fill = new SKPaint { IsAntialias = true };
         using var glint = new SKPaint { IsAntialias = true };
         var light = Palette.Mix(shade, SKColors.White, .75);
-        int seed = key.GetHashCode() & 0xffff;
+        int seed = Stable(key) & 0xffff;
         for (int i = 0; i < count; i++)
         {
             float h1 = Fraction(MathF.Sin((seed + i) * 12.9898f) * 43758.55f);

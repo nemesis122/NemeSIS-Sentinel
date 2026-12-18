@@ -132,9 +132,10 @@ public class FeatureTests
             if (design.Id is ClassicTankFlow.Dark or ClassicTankFlow.Chrome)
             {
                 // 22/23 Classic Tank Dark and Chrome: their own renderer and pictures
-                foreach (var part in new[] { "cpu", "ram", "nvme", "network", "core" })
-                    foreach (var tone in new[] { "", "-full", "-amber", "-ruby" })
-                        Assert.Contains($"classicflow/{part}{tone}.webp", resources);
+                foreach (var finish in new[] { "dark", "chrome" })
+                    foreach (var part in new[] { "cpu", "ram", "nvme", "network", "core" })
+                        foreach (var tone in new[] { "", "-full", "-amber", "-ruby" })
+                            Assert.Contains($"classicflow/{finish}-{part}{tone}.webp", resources);
                 Assert.Contains("classicflow/geom.json", resources);
                 continue;
             }

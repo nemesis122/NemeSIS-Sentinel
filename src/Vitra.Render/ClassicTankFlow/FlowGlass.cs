@@ -29,12 +29,15 @@ internal sealed partial class FlowGlass
         using var file=Open("geom.json");
         using var root=JsonDocument.Parse(file);
         var result=new Dictionary<string,Plate>();
+        foreach(var finish in new[]{"dark","chrome"})
         foreach(var item in root.RootElement.EnumerateObject())
         {
             var k=item.Name;var j=item.Value;var a=j.GetProperty("inner");
             SKPoint Port(string key)=>j.TryGetProperty(key,out var point)?new SKPoint(point[0].GetSingle(),point[1].GetSingle()):default;
-            result.Add(k,new Plate {
-                Dry=LoadImage(k),Ice=LoadImage(k+"-full"),Amber=LoadImage(k+"-amber"),Ruby=LoadImage(k+"-ruby"),
+            // each finish has its own photographed set; the glass, the pipes and their places are the same in both
+            var f=finish+"-"+k;
+            result.Add(f,new Plate {
+                Dry=LoadImage(f),Ice=LoadImage(f+"-full"),Amber=LoadImage(f+"-amber"),Ruby=LoadImage(f+"-ruby"),
                 Box=SKRect.Create(a[0].GetSingle(),a[1].GetSingle(),a[2].GetSingle(),a[3].GetSingle()),
                 Radius=j.GetProperty("radiusPx").GetSingle(),Feed=Port("inlet"),Drain=Port("outlet")
             });
@@ -56,9 +59,10 @@ internal sealed partial class FlowGlass
     readonly Ink ink;
     readonly bool chrome,animated,bubbles,slosh;
     readonly float t;
+    readonly VitraSettings cfg;
     public FlowGlass(SKCanvas canvas,Ink ink,bool chrome,VitraSettings cfg,float seconds)
     {
-        this.canvas=canvas;this.ink=ink;this.chrome=chrome;
+        this.canvas=canvas;this.ink=ink;this.chrome=chrome;this.cfg=cfg;
         animated=cfg.Animation&&cfg.FxHeroMotion;
         bubbles=animated&&cfg.SmartBubbles;slosh=animated&&cfg.FxSlosh;
         t=animated&&float.IsFinite(seconds)?seconds:0;
@@ -76,10 +80,10 @@ internal sealed partial class FlowGlass
     {
         p.Style=SKPaintStyle.Stroke;p.StrokeWidth=width;p.Color=color;
     }
-    public void Draw(string name,SKRect bounds,double? reading,double heat,int seed,double activity=0)
+    public void Draw(string name,SKRect bounds,double? reading,double heat,int seed,double activity=0,double? temp=null)
     {
         if(bounds.Width<=0||bounds.Height<=0)return;
-        Plate source=Plates.Value[name];
+        Plate source=Plates.Value[(chrome?"chrome-":"dark-")+name];
         float s=MathF.Min(bounds.Width/source.Dry.Width,bounds.Height/source.Dry.Height);
         float w=source.Dry.Width*s,h=source.Dry.Height*s;
         var dst=SKRect.Create(bounds.MidX-w*.5f,bounds.MidY-h*.5f,w,h);
@@ -92,7 +96,7 @@ internal sealed partial class FlowGlass
         float f=Fraction(reading??0);
         using var outer=new SKAutoCanvasRestore(canvas);
         canvas.ClipRect(dst);
-        using var p=new SKPaint{IsAntialias=true,FilterQuality=SKFilterQuality.Medium,ColorFilter=chrome?ChromeFinish:DarkFinish};
+        using var p=new SKPaint{IsAntialias=true,FilterQuality=SKFilterQuality.Medium};
         canvas.DrawImage(source.Dry,dst,p);p.ColorFilter=null;
         using(var clip=new SKAutoCanvasRestore(canvas))
         {
@@ -107,9 +111,13 @@ internal sealed partial class FlowGlass
             {
                 Water(source,dst,box,p,f,hot,seed,flow,feed,drain,isTank);
                 if(isTank)ScaleMarks(box);
+                // cold: frost and condensation on the inside of the glass; very busy: sparks
+                if(name=="cpu")Fx.Liquid(canvas,box,box.Bottom-box.Height*f,temp,f,t,cfg,seed,frost:true,steam:false);
             }
         }
-        if(isTank)Plumbing(dst,box,feed,drain,color,known,seed);
+        // hot: steam rising from the surface (above the water, inside the tank)
+        if(name=="cpu"&&known)Fx.Liquid(canvas,box,box.Bottom-box.Height*f,temp,0,t,cfg,seed,frost:false,steam:true);
+        // the inlet elbow, its nozzle and the drain are in the pictures; the jet and the water are drawn live
     }
     void ScaleMarks(SKRect b)
     {

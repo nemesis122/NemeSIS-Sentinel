@@ -81,16 +81,21 @@ public sealed class ClassicTankFlow
     }
     static string Num(double? n)=>n is double v&&double.IsFinite(v)?v.ToString("0",CultureInfo.InvariantCulture):"—";
     static string Pct(double? n)=>n is double v&&double.IsFinite(v)?Num(Math.Clamp(v,0,1)*100)+" %":"—";
-    double Heat(double? temp)
+    // The same colour rules as every NemeSIS Crystal design: ice blue, amber from about 65 °C, ruby from about 85 °C
+    // (processors and cores 55-95 °C, drives 35-65 °C, RAM 60-95 % use, network 30-90 % of the link).
+    // 0 is ice blue, .5 amber, 1 ruby.
+    double Heat(double? value,double cold=55,double hot=95)
     {
         if(!cfg.TempGradient)return 0;
-        var k=temp is double a&&double.IsFinite(a)?Math.Clamp((a-cfg.WarnTemp+13)/22,0,1):0;
+        static double Smooth(double a,double b,double x){var t=Math.Clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+        var h=value is double v&&double.IsFinite(v)?Math.Clamp((v-cold)/(hot-cold),0,1):0;
+        var k=.5*Smooth(.2,.5,h)+.5*Smooth(.6,.9,h);
         return Math.Max(k,levels.DesignSweepAmount);
     }
-    void Tank(string name,float x,float y,float width,float height,double? fill,double heat,int seed,double activity=0)
+    void Tank(string name,float x,float y,float width,float height,double? fill,double heat,int seed,double activity=0,double? temp=null)
     {
         var area=new SKRect(X(x-width*.5f),Y(y-height*.5f),X(x+width*.5f),Y(y+height*.5f));
-        glass.Draw(name,area,fill,heat,seed,activity);
+        glass.Draw(name,area,fill,heat,seed,activity,temp);
     }
     void Processor(bool gpu)
     {
@@ -109,7 +114,7 @@ public sealed class ClassicTankFlow
             Rule(82,14,82,32);
             Text(model,92,23,16.5f,K,334,Align.Left,White,true);
         }
-        Tank("cpu",128,135,223,188,level,Heat((gpu?levels.Gpu:levels.Cpu)?.Temp),gpu?3:0,level??0);
+        Tank("cpu",128,135,223,188,level,Heat((gpu?levels.Gpu:levels.Cpu)?.Temp),gpu?3:0,level??0,(gpu?levels.Gpu:levels.Cpu)?.Temp);
         float left=291,right=387;
         bool labels=rect.Height>=141;
         float baseline=labels?94:86;
@@ -132,7 +137,7 @@ public sealed class ClassicTankFlow
     {
         int n=live.Cores.Count;
         Text("CORES",22,22,21,I,142);
-        Text(n==0?"—":n+" cores",425,22,16,K,220,Align.Right);
+        Text(n==0?"—":n+(live.CoresAreThreads?(n==1?" thread":" threads"):(n==1?" core":" cores")),425,22,16,K,220,Align.Right);
         if(n==0)
         {
             Tank("ram",224,130,390,140,null,0,1);
@@ -150,7 +155,7 @@ public sealed class ClassicTankFlow
             float x=18+step*(col+.5f),top=42+row*rowHeight;
             double v=i<levels.Cores.Count?levels.Cores[i]:live.Cores[i];
             float height=Math.Max(3,rowHeight-bottom-3);
-            Tank("core",x,top+height*.5f,Math.Min(step*.80f,32),height,v*.01,Heat(null),i+1);
+            Tank("core",x,top+height*.5f,Math.Min(step*.80f,32),height,v*.01,Heat(levels.Cpu?.Temp),i+1);
             if(values)CoreNumber(Num(Math.Clamp(live.Cores[i],0,100)),x,top+rowHeight-bottom*.48f,step,col);
         }
     }
@@ -191,7 +196,7 @@ public sealed class ClassicTankFlow
         string amount=live.Ram==null?"—":(live.Ram.Value+" "+live.RamTotal).TrimEnd();
         Text(amount,342,23,18,M,231,Align.Right);
         Text(Pct(live.Ram?.Fill),427,23,19,B,78,Align.Right);
-        Tank("ram",224,97,407,104,levels.Ram?.Fill,Heat(null),21,levels.Ram?.Fill??0);
+        Tank("ram",224,97,407,104,levels.Ram?.Fill,Heat(levels.Ram?.Fill,.6,.95),21,levels.Ram?.Fill??0);
     }
     void Disks()
     {
@@ -202,7 +207,7 @@ public sealed class ClassicTankFlow
         {
             var d=live.Drives[i];var level=levels.Drives.FirstOrDefault(v=>v.Key==d.Key)??d;
             float x=count==2?121+206*i:224;
-            Tank("nvme",x,96,194,100,level.Fill,Heat(level.Temp),22+i,Math.Max(level.ReadFill,level.WriteFill));
+            Tank("nvme",x,96,194,100,level.Fill,Heat(level.Temp,35,65),22+i,Math.Max(level.ReadFill,level.WriteFill));
             string drive=d.Letters.Trim();
             if(drive.Length>2&&drive[1]==':')drive=drive[..2];
             Text(drive.Length>0?drive:"—",x-85,164,16.5f,B,33,Align.Left,White,true);
@@ -223,7 +228,7 @@ public sealed class ClassicTankFlow
             var net=levels.Net;
             string? value=i==0?live.Net?.Down:live.Net?.Up;
             double? f=value==null||value=="—"||net==null?null:i==0?net.DownFill:net.UpFill;
-            Tank("network",(18+end)*.5f,y,end-18,50,f,0,i);
+            Tank("network",(18+end)*.5f,y,end-18,50,f,Heat(f,.3,.9),i);
             float sign=i==0?1:-1;
             float ax=end+13;
             using var p=new SKPaint{IsAntialias=true,Color=White,StrokeWidth=Math.Clamp(1.75f*scale,1.15f,2.2f),StrokeCap=SKStrokeCap.Round};

@@ -530,6 +530,121 @@
     "group": "NemeSIS Sovereign"
   },
   {
+    "id": "crystal-01",
+    "name": "01 \u00B7 Classic Tank",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-02",
+    "name": "02 \u00B7 Knurled Cylinder",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-03",
+    "name": "03 \u00B7 Laboratory",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-04",
+    "name": "04 \u00B7 Pure Glass",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-05",
+    "name": "05 \u00B7 Porthole",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-06",
+    "name": "06 \u00B7 Dual Cylinder",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-07",
+    "name": "07 \u00B7 Octagon",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-08",
+    "name": "08 \u00B7 Capsule",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-09",
+    "name": "09 \u00B7 Twin Tube",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-10",
+    "name": "10 \u00B7 Flat Glass",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-11",
+    "name": "11 \u00B7 Hexagon",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-12",
+    "name": "12 \u00B7 Sphere",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-13",
+    "name": "13 \u00B7 Lab Flask",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-14",
+    "name": "14 \u00B7 Prism",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-15",
+    "name": "15 \u00B7 Spiral Coil",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-16",
+    "name": "16 \u00B7 Hourglass",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-17",
+    "name": "17 \u00B7 Dumbbell",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-18",
+    "name": "18 \u00B7 Cube",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-19",
+    "name": "19 \u00B7 Diamond",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-20",
+    "name": "20 \u00B7 U-Tube",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-21",
+    "name": "21 \u00B7 Crystal Edge",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-22",
+    "name": "22 \u00B7 Classic Tank Dark",
+    "group": "NemeSIS Crystal"
+  },
+  {
+    "id": "crystal-23",
+    "name": "23 \u00B7 Classic Tank Chrome",
+    "group": "NemeSIS Crystal"
+  },
+  {
     "id": "3d-piston-compressor",
     "name": "Piston Compressor",
     "group": "NemeSIS Mechanics"

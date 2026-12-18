@@ -10,6 +10,9 @@ namespace Vitra.Render;
 /// choose the vessel shapes and where the values sit. Ice-blue liquid, levels from the real readings.</summary>
 internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Readout visual, VitraSettings settings, int variant, float time)
 {
+    /// <summary>A hash of a name that is the same on every start (string.GetHashCode changes from run to run).</summary>
+    private static int Stable(string s) { unchecked { int h = 17; foreach (char c in s) h = h * 31 + c; return h & 0x7fffffff; } }
+
     private enum Shape { Tank, Knurl, Standing, Slab, Round, Octagon, Capsule, Pill, Flat, Core }
     private enum Fill { Up, Right }
 
@@ -993,6 +996,47 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
 
     /// <summary>The liquid inside the inner contour: ice blue, deeper and darker towards the bottom, a bright
     /// waterline, a gentle surface and a few small bubbles. Its level follows the reading, eased between updates.</summary>
+    private static float Frac(float x) => x - MathF.Floor(x);
+
+    /// <summary>Inside the coolant: light ripples drifting through it and bubbles rising to the surface, more of both when busy.</summary>
+    private void LiveWater(SKRect water, string k, float load, float heat)
+    {
+        if (water.Height < 6 || water.Width < 6) return;
+        int seed = k.Sum(c => c);
+        // light ripples: soft bright bands drifting slowly sideways
+        using (var band = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Screen, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, Math.Max(2, water.Width * .035f)) })
+        {
+            var tint = Palette.Mix(Reflection, new SKColor(255, 210, 150), Math.Clamp((heat - .2f) / .5f, 0, 1));
+            for (int i = 0; i < 3; i++)
+            {
+                float u = Frac(time * (.05f + .02f * i) + i * .37f + seed * .013f);
+                float x = water.Left - water.Width * .2f + u * water.Width * 1.4f, wdt = water.Width * (.08f + .04f * i);
+                band.Color = tint.WithAlpha((byte)(26 + 18 * load));
+                using var path = new SKPath();
+                path.MoveTo(x, water.Top); path.LineTo(x + wdt, water.Top); path.LineTo(x + wdt - water.Height * .35f, water.Bottom); path.LineTo(x - water.Height * .35f, water.Bottom); path.Close();
+                canvas.DrawPath(path, band);
+            }
+        }
+        // rising bubbles: they start at the bottom, wobble, grow a little and vanish at the surface
+        int n = (int)Math.Clamp(water.Width * water.Height / 700f * (.35f + load), 3, 34);
+        using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .7f };
+        using var dot = new SKPaint { IsAntialias = true };
+        for (int i = 0; i < n; i++)
+        {
+            float r1 = Frac(MathF.Sin(i * 12.9898f + seed) * 43758.55f), r2 = Frac(MathF.Sin(i * 78.233f + seed) * 12345.67f);
+            float speed = (.12f + .22f * r2) * (.6f + load);
+            float u = Frac(time * speed + r1);
+            float x = water.Left + water.Width * (.06f + .88f * r1) + MathF.Sin(time * 3 + i) * 1.6f * u;
+            float yb = water.Bottom - 2 - (water.Height - 4) * u;
+            float rad = Math.Clamp(water.Width * .006f, .7f, 1.6f) * (1 + .8f * r2) * (.7f + .5f * u);
+            byte a = (byte)(190 * MathF.Min(1, MathF.Min(u * 6, (1 - u) * 5)));
+            ring.Color = SKColors.White.WithAlpha(a);
+            canvas.DrawCircle(x, yb, rad, ring);
+            dot.Color = SKColors.White.WithAlpha((byte)(a * .8f));
+            canvas.DrawCircle(x - rad * .35f, yb - rad * .35f, rad * .3f, dot);
+        }
+    }
+
     private void Liquid(SKPath inner, SKRect box, float? level, string key, Fill dir, bool sparse = false, bool thin = false, SKImage? full = null, SKRect fullRect = default,
         SKImage? amber = null, SKImage? ruby = null, float heat = 0)
     {
@@ -1015,6 +1059,15 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 {
                     canvas.ClipRect(new SKRect(box.Left - 2, box.Top - 2, right, box.Bottom + 2), antialias: true);
                     DrawCoolant(full, amber, ruby, heat, fullRect);
+                    if (Animate && right - box.Left > 8)
+                    {
+                        // the coolant flows: a soft light runs along the column
+                        float u = Frac(time * (.25f + f * .5f) + key.Length * .17f);
+                        float x = box.Left + (right - box.Left) * u;
+                        using var flow = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Screen, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, Math.Max(2, box.Height * .4f)),
+                            Color = Reflection.WithAlpha((byte)(70 + 60 * f)) };
+                        canvas.DrawOval(x, box.MidY, Math.Max(6, box.Height * 1.4f), box.Height * .35f, flow);
+                    }
                 }
                 using var edgeGlow = new SKPaint { IsAntialias = true, Color = Surface.WithAlpha(150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2f) };
                 canvas.DrawRect(SKRect.Create(right - 1.5f, box.Top, 2, box.Height), edgeGlow);
@@ -1034,9 +1087,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             return;
         }
         float y = box.Bottom - box.Height * f;
-        // calm: 0.5 to 1.5 % of the height; while the level moves up to 4 %
-        float amp = Animate && settings.FxSlosh ? box.Height * Math.Min(.04f, .009f + (float)Math.Abs(velocity) * .05f) : 0;
-        float phase = Animate ? time * 1.3f + key.Length : 0;
+        // living water: always a visible wave, livelier the fuller (busier) the glass, and a real slosh while the level moves
+        float amp = Animate && settings.FxSlosh ? Math.Min(Math.Min(box.Height * Math.Min(.075f, .016f + f * .02f + (float)Math.Abs(velocity) * .09f), 9f), box.Width * .045f) : 0;
+        float phase = Animate ? time * (2.1f + f * 1.4f) + key.Length : 0;
         using var surface = new SKPath();
         const int steps = 40;
         for (int i = 0; i <= steps; i++)
@@ -1045,7 +1098,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             float x = box.Left + u * box.Width;
             float wall = Math.Min(x - box.Left, box.Right - x);
             float meniscus = Math.Min(2.4f, box.Height * .04f) * MathF.Exp(-wall / 3.2f);
-            float yy = y + amp * MathF.Sin(u * 7.5f + phase) * .6f + amp * MathF.Sin(u * 15f - phase * 1.4f) * .25f - meniscus;
+            float yy = y + amp * MathF.Sin(u * 7.5f + phase) * .55f + amp * MathF.Sin(u * 15f - phase * 1.4f) * .25f + amp * MathF.Sin(u * 3.1f - phase * .6f) * .3f - meniscus;
             if (i == 0) surface.MoveTo(x, yy); else surface.LineTo(x, yy);
         }
         using var body = new SKPath(surface);
@@ -1059,6 +1112,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             {
                 canvas.ClipPath(body, antialias: true);
                 DrawCoolant(full, amber, ruby, heat, fullRect);
+                // bubbles and light ripples in the larger glasses; the thin core vials keep only their calm wave
+                if (Animate && !sparse && box.Width >= 24) LiveWater(new SKRect(box.Left, y - amp, box.Right, box.Bottom), k, f, heat);
             }
             float lw = Math.Clamp((heat - .2f) / .3f, 0, 1), lh = Math.Clamp((heat - .6f) / .3f, 0, 1);
             var line = Palette.Mix(Palette.Mix(Surface, new SKColor(255, 196, 92), lw), new SKColor(255, 86, 72), lh);
@@ -1121,8 +1176,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     /// <summary>Few small bubbles, rising slowly (still when motion is off).</summary>
     private void Sparkles(SKRect area, string key, int count)
     {
-        if (area.Height < 3 || area.Width < 3 || !settings.SmartBubbles) return;
-        int seed = key.GetHashCode() & 0x7fff;
+        // the bubbles switch is for moving bubbles; a still picture (preview, motion off) always looks the same
+        if (area.Height < 3 || area.Width < 3 || (Animate && !settings.SmartBubbles)) return;
+        int seed = Stable(key) & 0x7fff;
         using var dot = new SKPaint { IsAntialias = true };
         for (int i = 0; i < count; i++)
         {
@@ -1141,7 +1197,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private void Glitter(SKRect area, string key, int count)
     {
         if (area.Height < 2 || area.Width < 2) return;
-        int seed = (key.GetHashCode() & 0x7fff) + 911;
+        int seed = (Stable(key) & 0x7fff) + 911;
         using var dot = new SKPaint { IsAntialias = true };
         for (int i = 0; i < count; i++)
         {
@@ -1320,7 +1376,30 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private SKImage? FullPart(string part) => Part(part == "core" ? "core-full" : part + "-full");
 
     /// <summary>The filled part in a warmer coolant colour ("amber", "ruby"), where Astra delivered it.</summary>
-    private SKImage? Coloured(string part, string colour) => Part($"{part}-{colour}");
+    private SKImage? Coloured(string part, string colour) => Part($"{part}-{colour}") ?? Tinted(part, colour);
+
+    private static readonly Dictionary<string, SKImage> Tints = new(StringComparer.Ordinal);
+
+    /// <summary>For the designs that have only the ice-blue filled picture so far (02-10): the same coolant recoloured to
+    /// amber or ruby by its brightness, so every design warms up the same way until its own pictures come.</summary>
+    private SKImage? Tinted(string part, string colour)
+    {
+        if (FullPart(part) is not { } ice) return null;
+        string key = $"{variant}:{part}:{colour}";
+        lock (Tints)
+        {
+            if (Tints.TryGetValue(key, out var done)) return done;
+            var (r, g, b, gain) = colour == "ruby" ? (1f, .15f, .11f, 1.9f) : (1f, .6f, .16f, 1.75f);
+            float[] Row(float c) => new[] { .15f * c * gain, .55f * c * gain, .3f * c * gain, 0, 0 };
+            var matrix = Row(r).Concat(Row(g)).Concat(Row(b)).Concat(new float[] { 0, 0, 0, 1, 0 }).ToArray();
+            using var surface = SKSurface.Create(new SKImageInfo(ice.Width, ice.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+            using (var paint = new SKPaint { ColorFilter = SKColorFilter.CreateColorMatrix(matrix) })
+                surface.Canvas.DrawImage(ice, 0, 0, paint);
+            var made = surface.Snapshot();
+            Tints[key] = made;
+            return made;
+        }
+    }
 
     private static readonly Dictionary<string, SKImage?> Waters = new(StringComparer.Ordinal);
 
@@ -1562,6 +1641,24 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                     new[] { .04f, .16f, .45f, .8f, .96f }, SKShaderTileMode.Clamp);
                 float inset = shape == "round" ? inner.Width * .22f : inner.Height * .12f;
                 canvas.DrawRoundRect(SKRect.Create(inner.Left + inset, sy - sh / 2, inner.Width - inset * 2, sh), sh / 2, sh / 2, streak);
+            }
+        }
+        // CPU and GPU: frost and condensation when cold, sparks when very busy (inside the glass), steam when hot
+        if (part is "cpu" or "gpu" && dir == Fill.Up && level is float lv && !flat)
+        {
+            bool gpuKey = key.StartsWith("gpu");
+            double? temp = (gpuKey ? (visual.Gpu ?? live.Gpu) : (visual.Cpu ?? live.Cpu))?.Temp;
+            float surface = inner.Bottom - inner.Height * Math.Clamp(lv, 0, 1);
+            int seed = key.Sum(c => c);
+            using (new SKAutoCanvasRestore(canvas))
+            {
+                canvas.ClipPath(path, antialias: true);
+                Fx.Liquid(canvas, inner, surface, temp, lv, time, settings, seed, frost: true, steam: false);
+            }
+            using (new SKAutoCanvasRestore(canvas))
+            {
+                canvas.ClipRect(shown);
+                Fx.Liquid(canvas, inner, surface, temp, 0, time, settings, seed, frost: false, steam: true);
             }
         }
         // spheres, coils, U-tubes (several openings over much of the height): the numbers would cross the glass
