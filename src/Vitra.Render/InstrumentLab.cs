@@ -276,7 +276,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 DrawImage(tubeCold, glass);
                 float mix = settings.TempGradient ? Heat(visual.Cpu?.Temp) : 0;   // colour by temperature off: the tubes stay cool-coloured
                 if (mix > 0) DrawImage(tubeHot, glass, (byte)(mix * 255));
-                if (settings.Animation) Bubbles(inside, level, mix, fill, i + 7, IsSovereign ? 5 : 3, IsSovereign);
+                if (settings.Animation) RealBubbles(inside, level, fill, i + 7, IsSovereign ? 4 : 3);
             }
             if (showValue)
             {
@@ -500,12 +500,6 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         var chambers = IsSovereign
             ? Geom is { } geom ? geom.GetProperty(gpu ? "gpu" : "cpu").EnumerateArray().Select(GeomBox).ToArray() : Array.Empty<SKRect>()
             : !gpu ? CpuChambers[variant] : dedicatedGpu ? DedicatedGpuChambers[variant - GpuStyles.Length] : GpuChambers[GpuStyles[variant]];
-        if (fitted.Width >= 110 && fitted.Height >= 43)
-        {
-            using var tag = new SKPaint { IsAntialias = true, Color = new SKColor(9, 20, 20, 235) };
-            canvas.DrawRoundRect(SKRect.Create(fitted.Left + 3, fitted.Top + 2, 24, 15), 3, 3, tag);
-            Label("IN", fitted.Left + 7, fitted.Top + 14, 11, Down, 20);
-        }
         if (chambers.Length == 0 && !gpu && Channels(variant) is { } channel)
         {
             // serpentine, ring and helix blocks: the coolant runs through the channels and takes the temperature colour
@@ -541,7 +535,8 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             SKPoint? Port(int i, string name) => ports.ValueKind == JsonValueKind.Array && ports.GetArrayLength() > i && ports[i].TryGetProperty(name, out var q)
                 ? Project(fitted, new SKPoint(q[0].GetSingle(), q[1].GetSingle())) : null;
             for (int i = 0; i < chambers.Length; i++)
-                Lake(Project(fitted, chambers[i]), heat, load, i + variant * 13, temp, $"lab{variant}{(gpu ? 'g' : 'c')}{i}", Port(i, "inlet"), Port(i, "outlet"));
+                Lake(Project(fitted, chambers[i]), heat, load, i + variant * 13, temp, $"lab{variant}{(gpu ? 'g' : 'c')}{i}", Port(i, "inlet"), Port(i, "outlet"),
+                    LoadArt(Metal(key)) is { } behindArt ? p => canvas.DrawImage(behindArt, fitted, p) : null);
         }
         if (IsSovereign) Glass(Metal(key), fitted);
         if (gpu || !settings.Animation) return;
@@ -585,7 +580,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         : heat < .65f ? Blend(new SKColor(235, 210, 150), new SKColor(255, 120, 34), (heat - .45f) / .2f)
         : Blend(new SKColor(255, 120, 34), new SKColor(232, 32, 24), (heat - .65f) / .35f);
 
-    private void Lake(SKRect r, float heat, float load, int seed, double? temp, string key, SKPoint? inlet = null, SKPoint? outlet = null)
+    private void Lake(SKRect r, float heat, float load, int seed, double? temp, string key, SKPoint? inlet = null, SKPoint? outlet = null, Action<SKPaint>? behind = null)
     {
         bool rich = IsSovereign;
         if (r.Width < 4 || r.Height < 4) return;
@@ -600,9 +595,11 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         var kind = SmartFx.Active(state, Clock, settings);
         float level = r.Bottom - r.Height * (float)Math.Clamp(fill, 0, 1.02);
         float tilt = (float)Math.Clamp(velocity * .12, -.08, .08) * r.Height;
+        // real water: calmer waves, and it climbs the glass at both walls (the meniscus)
         float Surf(float f) => level + (f - .5f) * tilt
-            + (settings.Animation ? MathF.Sin(f * 8 - t * 3) * r.Height * (.018f + .07f * load) * (.3f + 1.9f * rawHeat)
-                + MathF.Sin(f * 19 + t * 5.3f) * r.Height * .03f * rawHeat * rawHeat : 0);
+            + (settings.Animation ? MathF.Sin(f * 8 - t * 3) * r.Height * (.018f + .07f * load) * (.3f + 1.9f * rawHeat) * .6f
+                + MathF.Sin(f * 19 + t * 5.3f) * r.Height * .03f * rawHeat * rawHeat * .6f : 0)
+            - r.Height * .045f * (MathF.Exp(-f / .03f) + MathF.Exp(-(1 - f) / .03f));
         var shade = Blend(new SKColor(26, 140, 151), new SKColor(197, 53, 43), heat);
         if (!settings.Colourful) shade = Blend(key.Contains('g') ? new SKColor(40, 110, 220) : new SKColor(214, 160, 60), new SKColor(197, 53, 43), heat);
         else if (rich) shade = RichShade(heat);
@@ -614,9 +611,9 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             cavity.AddRoundRect(r, Math.Min(5, r.Width * .09f), Math.Min(5, r.Height * .12f));
             canvas.ClipPath(cavity, SKClipOperation.Intersect, true);
             using var crest = new SKPath();
-            for (int i = 0; i <= 24; i++)
+            for (int i = 0; i <= 64; i++)
             {
-                float f = i / 24f;
+                float f = i / 64f;
                 float x = r.Left + r.Width * f;
                 if (i == 0) crest.MoveTo(x, Surf(f)); else crest.LineTo(x, Surf(f));
             }
@@ -624,11 +621,35 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             liquid.LineTo(r.Right, r.Bottom);
             liquid.LineTo(r.Left, r.Bottom);
             liquid.Close();
+            if (behind != null && settings.Animation)
+            {
+                // light bends through the water: the chamber floor behind it wavers with the surface
+                canvas.Save();
+                canvas.ClipPath(liquid, SKClipOperation.Intersect, true);
+                using var noise = SKShader.CreatePerlinNoiseFractalNoise(.045f, .06f, 2, seed)
+                    .WithLocalMatrix(SKMatrix.CreateTranslation(-Clock * 9, -Clock * 4));
+                using var noisePaint = new SKPaint { Shader = noise };
+                using var noiseFilter = SKImageFilter.CreatePaint(noisePaint);
+                using var bend = SKImageFilter.CreateDisplacementMapEffect(SKColorChannel.R, SKColorChannel.G, 5 + 4 * load, noiseFilter, null);
+                using var bp = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = BlackLevel, ImageFilter = bend };
+                behind(bp);
+                canvas.Restore();
+            }
+            // clear at the top, deeper and darker towards the floor; the hotter, the stronger the colour so hot and cold read at a glance
+            float strong = rich ? .25f + .75f * heat : .2f + .6f * heat;
             using var gradient = SKShader.CreateLinearGradient(new SKPoint(r.Left, level), new SKPoint(r.Left, r.Bottom),
-                rich ? new[] { shade.WithAlpha(170), shade.WithAlpha(225), Blend(shade, SKColors.Black, .35f).WithAlpha(215) }
-                     : new[] { shade.WithAlpha(133), shade.WithAlpha(201), shade.WithAlpha(125) }, null, SKShaderTileMode.Clamp);
+                new[] { shade.WithAlpha((byte)(85 + 70 * strong)), shade.WithAlpha((byte)(150 + 60 * strong)), Blend(shade, SKColors.Black, .5f - .2f * strong).WithAlpha(215) },
+                new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp);
             using (var fillPaint = new SKPaint { IsAntialias = true, Shader = gradient }) canvas.DrawPath(liquid, fillPaint);
-            using var shine = new SKPaint { IsAntialias = true, Color = Blend(Down, Hot, heat).WithAlpha(173), Style = SKPaintStyle.Stroke, StrokeWidth = .8f };
+            {
+                // just under the surface the light reflects back down: a soft silver band
+                using var under = new SKPath(crest);
+                under.Offset(0, 2.5f);
+                using var sheen = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3.5f, Color = SKColors.White.WithAlpha(55),
+                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.6f) };
+                canvas.DrawPath(under, sheen);
+            }
+            using var shine = new SKPaint { IsAntialias = true, Color = SKColors.White.WithAlpha(210), Style = SKPaintStyle.Stroke, StrokeWidth = .6f };
             canvas.DrawPath(crest, shine);
             if (kind is SmartFx.Kind.Pulse or SmartFx.Kind.Freeze or SmartFx.Kind.Boil)
             {
@@ -640,7 +661,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             if (settings.Animation)
             {
                 var (count, _) = SmartFx.BubbleScale(load, settings);
-                Bubbles(r, level, heat, load, seed, rich ? Math.Clamp((int)(r.Width / 5 * count * (.6f + load)), 6, 60) : Math.Clamp((int)(r.Width / 8 * count), 3, 26), rich);
+                RealBubbles(r, level, load, seed, rich ? Math.Clamp((int)(r.Width / 7 * count * (.5f + load)), 5, 45) : Math.Clamp((int)(r.Width / 9 * count * (.5f + load)), 3, 30));
                 if (rich) Stream(r, level, Surf, shade, load, seed, inlet, outlet, velocity);
                 else if (load >= .02f)
                 {
@@ -695,7 +716,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 float x = r.Left + r.Width * (.05f + .9f * Frac(i * .618f + seed * .13f));
                 bool runs = i % 3 == 0;
                 float y = r.Top + r.Height * (runs ? Frac(i * .29f + t * (.05f + .02f * (i % 4))) : Frac(i * .41f + .2f));
-                float rad = .7f + .5f * (i % 3);
+                float rad = (.7f + .5f * (i % 3)) * .6f;
                 using var shine = SKShader.CreateRadialGradient(new SKPoint(x - rad * .3f, y - rad * .3f), rad * 1.2f,
                     new[] { SKColors.White.WithAlpha((byte)(200 * wet)), SKColors.White.WithAlpha((byte)(30 * wet)) }, SKShaderTileMode.Clamp);
                 drop.Shader = shine;
@@ -784,6 +805,32 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         canvas.DrawPath(path, streak);
     }
 
+    /// <summary>Real bubbles: small, a bright rim and a clear middle, growing a little as they rise and wobbling.</summary>
+    private void RealBubbles(SKRect r, float level, float load, int seed, int count)
+    {
+        using var paint = new SKPaint { IsAntialias = true };
+        for (int i = 0; i < count; i++)
+        {
+            float speed = .18f + .55f * load + .04f * (i % 5);
+            float progress = Frac(Clock * speed + (i + seed) * .618f);
+            float x = r.Left + r.Width * (.06f + .88f * Frac((i + seed) * .3819f)) + MathF.Sin(Clock * 5 + i * 1.3f) * 1.4f * progress;
+            float y = r.Bottom - 2 - progress * (r.Bottom - 2 - level);
+            float rad = (.45f + .3f * (i % 4)) * (.75f + .5f * progress) * (.8f + .5f * load);
+            Bubble(paint, x, y, rad, MathF.Sin(MathF.Min(1, progress * 1.15f) * MathF.PI));
+        }
+    }
+
+    private void Bubble(SKPaint paint, float x, float y, float rad, float a)
+    {
+        using var rim = SKShader.CreateRadialGradient(new SKPoint(x, y), rad,
+            new[] { SKColors.White.WithAlpha(0), SKColors.White.WithAlpha((byte)(40 * a)), SKColors.White.WithAlpha((byte)(200 * a)) }, new[] { 0f, .6f, 1f }, SKShaderTileMode.Clamp);
+        paint.Shader = rim;
+        canvas.DrawCircle(x, y, rad, paint);
+        paint.Shader = null;
+        paint.Color = SKColors.White.WithAlpha((byte)(230 * a));
+        canvas.DrawCircle(x - rad * .35f, y - rad * .35f, Math.Max(.35f, rad * .22f), paint);
+    }
+
     /// <summary>Sovereign tubes: bubbles ride the current through the glass, faster under load.</summary>
     private void TubeLife(SKPath path, float width, float speed, int seed)
     {
@@ -801,33 +848,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             var p = new SKPoint(at.X - tangent.Y * side, at.Y + tangent.X * side);
             float radius = width * (.07f + .06f * (i % 3));
             float fadeEnds = Math.Min(1, Math.Min(d, len - d) / (width * 2));
-            ring.Color = SKColors.White.WithAlpha((byte)(170 * fadeEnds));
-            canvas.DrawCircle(p, radius, ring);
-            core.Color = SKColors.White.WithAlpha((byte)(70 * fadeEnds));
-            canvas.DrawCircle(p.X - radius * .3f, p.Y - radius * .3f, radius * .35f, core);
-        }
-    }
-
-    private void Bubbles(SKRect r, float level, float heat, float load, int seed, int count, bool rich = false)
-    {
-        using var bubble = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = rich ? .8f : .63f };
-        using var core = new SKPaint { IsAntialias = true };
-        for (int i = 0; i < count; i++)
-        {
-            float speed = rich ? .25f + .9f * load + .05f * (i % 5) : .21f + .37f * load + .022f * (i % 4);
-            float progress = Frac(Clock * speed + (i + seed) * .618f);
-            float wobble = rich ? MathF.Sin(Clock * 6 + i * 1.7f) * (1 + 2.5f * load) * progress : 0;
-            float x = r.Left + r.Width * (.08f + .84f * Frac((i + seed) * .3819f)) + wobble;
-            float y = r.Bottom - progress * (r.Bottom - level);
-            byte alpha = (byte)(38 + MathF.Sin(progress * MathF.PI) * (rich ? 170 : 106));
-            float radius = rich ? (.6f + .45f * (i % 4)) * (.7f + 1.1f * load) * (.6f + .6f * progress) : .55f + .24f * (i % 4);
-            bubble.Color = (rich ? SKColors.White : Blend(Down, Hot, heat)).WithAlpha(alpha);
-            canvas.DrawCircle(x, y, radius, bubble);
-            if (rich)
-            {
-                core.Color = SKColors.White.WithAlpha((byte)(alpha / 3));
-                canvas.DrawCircle(x - radius * .3f, y - radius * .3f, radius * .35f, core);
-            }
+            Bubble(core, p.X, p.Y, radius, fadeEnds);
         }
     }
 
@@ -838,6 +859,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         float pour = Math.Clamp(.15f + load + (float)Math.Max(0, velocity) * 3, 0, 1.4f);
         if (inlet is { } a)
         {
+            do {
             bool fromLeft = a.X < r.MidX;
             bool fromTop = a.Y <= r.Top + r.Height * .08f && a.X > r.Left + 2 && a.X < r.Right - 2;   // the inlet sits in the lid: it pours straight down
             float x0 = fromTop ? a.X : fromLeft ? r.Left + 1 : r.Right - 1;
@@ -851,8 +873,9 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             if (y1 > y0 + 2)
                 jet.CubicTo(x0 + (x1 - x0) * .55f, y0, x1, y0 + (y1 - y0) * .25f, x1, y1);
             else jet.LineTo(x1, y0);     // inlet below the surface: a current under water
-            float width = 1.2f + 4.2f * pour;
-            using var body = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = width, Color = shade.WithAlpha((byte)(y1 > y0 + 2 ? 200 : 110)) };
+            if (y1 <= y0 + 2) break;     // under water the inflow shows only as the moving bubbles
+            float width = (1.2f + 4.2f * pour) * .7f;
+            using var body = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = width, Color = shade.WithAlpha(120) };
             canvas.DrawPath(jet, body);
             body.StrokeWidth = Math.Max(.6f, width * .3f);
             body.Color = SKColors.White.WithAlpha(120);
@@ -888,6 +911,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                     canvas.DrawCircle(bx, by, .45f + .4f * Frac(k * .5f), spray);
                 }
             }
+                    } while (false);
         }
         if (outlet is { } o)
         {
@@ -903,7 +927,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 {
                     float rad = 2.5f + k * (2 + 2.5f * drain);
                     float start = (t * (140 + 220 * drain) + k * 70) % 360;
-                    swirl.Color = SKColors.White.WithAlpha((byte)(110 - k * 22));
+                    swirl.Color = SKColors.White.WithAlpha((byte)(40 - k * 8));
                     using var arc = new SKPath();
                     arc.AddArc(new SKRect(ox - rad + (toLeft ? rad : -rad), oy - rad * .6f, ox + rad + (toLeft ? rad : -rad), oy + rad * .6f), start, 200);
                     canvas.DrawPath(arc, swirl);
