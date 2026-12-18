@@ -19,7 +19,7 @@ internal sealed partial class RealSidebar
         var drive = visual.Drives.FirstOrDefault();
         var hot = HotImages.GetOrAdd(Variant, _ => CreateHotImage(image));
         using var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium };
-        foreach (var (part, heat) in new[] { ("cpu", CoolantHeat(visual.Cpu?.Temp)), ("gpu", CoolantHeat(visual.Gpu?.Temp)), ("drive", CoolantHeat(drive?.Temp)) })
+        foreach (var (part, heat) in new[] { ("cpu", CoolantHeat(visual.Cpu?.Temp)), ("gpu", CoolantHeat(visual.Gpu?.Temp)), ("drive", DriveWarm()), ("network", NetWarm()) })
         {
             if (heat <= .01f) continue;
             var crop = ConceptCrop(part, Variant, image);

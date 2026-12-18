@@ -172,6 +172,33 @@ internal sealed partial class RealSidebar
 
     private float DriveHeat() => settings.TempGradient ? Math.Max(Sweep * .9f, Unit(((live.Drives.FirstOrDefault()?.Temp ?? 35) - 38) / 32)) : 0;
 
+    // hot and cold where temperature says little: busy reading or writing warms the drive water (the hotter of rate and
+    // temperature wins), busy traffic warms the network water; quiet stays ice blue
+    private static float Busy(double motion) => Unit(((float)motion - .3f) / .5f);
+    private static readonly ConcurrentDictionary<SKImage, SKImage> WarmCache = new();
+
+    /// <summary>Drive and network: every blue or cyan pixel of the part (coolant, glass, LEDs) turns orange-red, as strong as it is warm.</summary>
+    private void WarmPart(Artwork art, float warm)
+    {
+        if (!settings.TempGradient || warm < .02f) return;
+        var hot = WarmCache.GetOrAdd(art.Image, CreateHotImage);
+        float t = warm * warm * (3 - 2 * warm);
+        using var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium, Color = SKColors.White.WithAlpha((byte)(255 * t * palette.Opacity)) };
+        canvas.DrawImage(hot, art.Region, paint);
+    }
+    private float DriveWarm()
+    {
+        if (!settings.TempGradient) return 0;
+        var d = visual.Drives.FirstOrDefault();
+        float rate = d == null ? 0 : Busy(Math.Max(TransferMotion(d.ReadBytes, d.ReadFill), TransferMotion(d.WriteBytes, d.WriteFill)));
+        return Math.Max(Math.Max(Sweep * .9f, Unit(((d?.Temp ?? 35) - 40) / 25)), rate);
+    }
+    private float NetWarm()
+    {
+        if (!settings.TempGradient || visual.Net is not { } n) return 0;
+        return Math.Max(Sweep * .9f, Busy(Math.Max(TransferMotion(n.DownBytesPerSecond, n.DownFill), TransferMotion(n.UpBytesPerSecond, n.UpFill))));
+    }
+
     /// <summary>Glassworks hardware pictures (23 onwards): each part gets the same life as Coolant and Instruments.</summary>
     private void LivingHardware(SKImage image, SKRect cpu, SKRect gpu, SKRect drive, SKRect network)
     {
@@ -199,8 +226,8 @@ internal sealed partial class RealSidebar
         [
             (0, .40f, "cpu", ProcessorActivity(false), HeatLevel(visual.Cpu?.Temp)),
             (.40f, .64f, "gpu", ProcessorActivity(true), HeatLevel(visual.Gpu?.Temp)),
-            (.64f, .80f, "drive", Math.Max(DriveLevel(drive, false), DriveLevel(drive, true)), DriveHeat()),
-            (.80f, 1, "network", NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0), 0)
+            (.64f, .80f, "drive", Math.Max(DriveLevel(drive, false), DriveLevel(drive, true)), DriveWarm()),
+            (.80f, 1, "network", NetworkLevel(net?.DownBytesPerSecond, net?.LinkBitsPerSecond, net?.DownFill ?? 0), NetWarm())
         ];
         // The photograph still holds its own lettering under the label plates: tint and glow must not reveal it.
         using var labels = new SKAutoCanvasRestore(canvas);
@@ -210,6 +237,7 @@ internal sealed partial class RealSidebar
         {
             using var restore = new SKAutoCanvasRestore(canvas);
             canvas.ClipRect(new SKRect(target.Left, target.Top + h * band.From, target.Right, target.Top + h * band.To));
+            if (band.Part is "drive" or "network") WarmPart(art, band.Heat);
             LivingTint(art, band.Heat);
             LivingLiquid(art, $"{design.Id}:{band.Part}:ref", band.Load);
         }
@@ -244,7 +272,8 @@ internal sealed partial class RealSidebar
                 break;
             case "drive":
                 if (settings.TempGradient) LivingNand(art, key);
-                LivingTint(art, DriveHeat());
+                WarmPart(art, DriveWarm());
+                LivingTint(art, DriveWarm());
                 if (!CoolantBank) LivingLiquid(art, key, Math.Max(load, other));
                 LivingData(art, key, load, other);
                 var drv = BodyInfos.GetOrAdd(art.Image, MeasureBody);
@@ -252,6 +281,8 @@ internal sealed partial class RealSidebar
                 if (settings.FxGlow) LivingGlint(art, key, .6f);
                 break;
             case "network":
+                WarmPart(art, NetWarm());
+                LivingTint(art, NetWarm());
                 if (!CoolantBank) LivingLiquid(art, key, Math.Max(load, other));
                 LivingPackets(art, key, load, other);
                 var net = BodyInfos.GetOrAdd(art.Image, MeasureBody);

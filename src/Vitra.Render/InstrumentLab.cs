@@ -110,6 +110,10 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
     }
 
     private float Clock => settings.Animation ? time : 0;
+
+    // hot and cold where there is no or little temperature: busy traffic warms the water, quiet stays ice blue
+    private static float Warm(double motion) => Math.Clamp(((float)motion - .45f) / .5f, 0, 1);
+    private float RamWarm => !settings.TempGradient || visual.Ram is not { } rv ? 0 : Math.Clamp(((float)rv.Fill - .75f) / .2f, 0, 1);
     private float CpuLoad => Load(visual.CpuRows, "cpu.load");
     private float GpuLoad => Load(visual.GpuRows, "gpu.load");
 
@@ -294,7 +298,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             using var tube = IsSovereign && Geom is { } g ? GeomPath(g.GetProperty("ram")[0]) : new SKPath();
             if (!IsSovereign) { tube.MoveTo(.09f, .27f); tube.LineTo(.91f, .27f); }
             float fill = visual.Ram is { } rv ? Fraction(rv.Fill) : .3f;
-            ChannelFlow(art, tube, art.Height * (IsSovereign ? GeomThickness("ram", 0, .1f) * .9f : .09f), IsSovereign ? RichShade(.08f + .25f * fill) : Down, .3f + 1.4f * fill, 3, 0, IsSovereign ? fill : null);
+            ChannelFlow(art, tube, art.Height * (IsSovereign ? GeomThickness("ram", 0, .1f) * .9f : .09f), IsSovereign ? RichShade(Math.Max(.08f + .25f * fill, RamWarm)) : Blend(Down, Hot, RamWarm), .3f + 1.4f * fill, 3, IsSovereign ? 0 : RamWarm * .85f, IsSovereign ? fill : null);
             if (IsSovereign) Glass(Metal("ram.webp"), art);
         }
         return true;
@@ -318,9 +322,11 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         {
             using var u = IsSovereign && Geom is { } g ? GeomPath(g.GetProperty("nvme")[0]) : new SKPath();
             if (!IsSovereign) { u.MoveTo(.80f, .26f); u.LineTo(.42f, .26f); u.CubicTo(.33f, .26f, .33f, .59f, .42f, .59f); u.LineTo(.80f, .59f); }
-            float dh = Fraction(((live.Drives.FirstOrDefault()?.Temp ?? 40) - 30) / 40);
+            // read and write rate or temperature, whichever is hotter
+            float dh = Math.Max(Fraction(((live.Drives.FirstOrDefault()?.Temp ?? 40) - 40) / 25),
+                Warm(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))));
             if (!settings.TempGradient) dh = 0;
-            ChannelFlow(art, u, art.Height * (IsSovereign ? GeomThickness("nvme", 0, .1f) * .9f : .08f), IsSovereign ? RichShade(dh) : Blend(Down, Hot, dh), .3f + 2f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))), 5, 0, IsSovereign ? .12f + .88f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))) : null);
+            ChannelFlow(art, u, art.Height * (IsSovereign ? GeomThickness("nvme", 0, .1f) * .9f : .08f), IsSovereign ? RichShade(dh) : Blend(Down, Hot, dh), .3f + 2f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))), 5, IsSovereign ? 0 : dh * .85f, IsSovereign ? .12f + .88f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))) : null);
             if (IsSovereign) Glass(Metal("nvme.webp"), art);
         }
         int capacity = cardRows * 2;
@@ -380,14 +386,18 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 var tubes = Geom is { } g ? g.GetProperty("network") : default;
                 using var downTube = tubes.ValueKind == JsonValueKind.Array ? GeomPath(tubes[0]) : new SKPath();
                 using var upTube = tubes.ValueKind == JsonValueKind.Array && tubes.GetArrayLength() > 1 ? GeomPath(tubes[1]) : new SKPath();
-                ChannelFlow(art, downTube, art.Height * GeomThickness("network", 0, .08f) * .85f, RichShade(.12f), .3f + 1.6f * down, 8, 0, .1f + .9f * down);
-                ChannelFlow(art, upTube, art.Height * GeomThickness("network", 1, .08f) * .85f, RichShade(.62f), .3f + 1.6f * up, 9, 0, .1f + .9f * up);
+                ChannelFlow(art, downTube, art.Height * GeomThickness("network", 0, .08f) * .85f, RichShade(.1f + .9f * (settings.TempGradient ? Warm(down) : 0)), .3f + 1.6f * down, 8, 0, .1f + .9f * down);
+                ChannelFlow(art, upTube, art.Height * GeomThickness("network", 1, .08f) * .85f, RichShade(.2f + .8f * (settings.TempGradient ? Warm(up) : 0)), .3f + 1.6f * up, 9, 0, .1f + .9f * up);
                 Glass(Metal("network.webp"), art);
             }
             else
             {
-                Flow(art, .34f, Down, down, false);
-                Flow(art, .70f, Up, up, true);
+                // the water in the picture warms with the traffic
+                float wd = settings.TempGradient ? Warm(down) : 0, wu = settings.TempGradient ? Warm(up) : 0;
+                Recolour(art, .34f, Blend(Down, Hot, wd), wd);
+                Recolour(art, .70f, Blend(Up, Hot, wu), wu);
+                Flow(art, .34f, Blend(Down, Hot, wd), down, false);
+                Flow(art, .70f, Blend(Up, Hot, wu), up, true);
             }
         }
         if (onTop)
@@ -921,6 +931,15 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 canvas.DrawCircle(ox + (toLeft ? 2 : -2), oy + phase * Math.Max(2, level - oy), 1 + drain, drip);
             }
         }
+    }
+
+    private void Recolour(SKRect r, float y, SKColor tint, float amount)
+    {
+        if (amount < .02f) return;
+        using var hue = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = r.Height * .2f, StrokeCap = SKStrokeCap.Round,
+            Color = tint.WithAlpha((byte)(230 * amount)), BlendMode = SKBlendMode.Color };
+        float mid = r.Top + r.Height * y;
+        canvas.DrawLine(r.Left + r.Width * .18f, mid, r.Right - r.Width * .16f, mid, hue);
     }
 
     private void Flow(SKRect r, float y, SKColor tint, float load, bool reverse)
