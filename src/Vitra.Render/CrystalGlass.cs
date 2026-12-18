@@ -808,7 +808,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
 
     /// <summary>The liquid inside the inner contour: ice blue, deeper and darker towards the bottom, a bright
     /// waterline, a gentle surface and a few small bubbles. Its level follows the reading, eased between updates.</summary>
-    private void Liquid(SKPath inner, SKRect box, float? level, string key, Fill dir, bool sparse = false, bool thin = false, SKImage? full = null, SKRect fullRect = default)
+    private void Liquid(SKPath inner, SKRect box, float? level, string key, Fill dir, bool sparse = false, bool thin = false, SKImage? full = null, SKRect fullRect = default,
+        SKImage? amber = null, SKImage? ruby = null, float heat = 0)
     {
         if (level is not float target) return;
         string k = $"crystal{variant}:{key}";
@@ -828,7 +829,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 using (new SKAutoCanvasRestore(canvas))
                 {
                     canvas.ClipRect(new SKRect(box.Left - 2, box.Top - 2, right, box.Bottom + 2), antialias: true);
-                    canvas.DrawImage(full, fullRect, ArtPaint);
+                    DrawCoolant(full, amber, ruby, heat, fullRect);
                 }
                 using var edgeGlow = new SKPaint { IsAntialias = true, Color = Surface.WithAlpha(150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2f) };
                 canvas.DrawRect(SKRect.Create(right - 1.5f, box.Top, 2, box.Height), edgeGlow);
@@ -872,11 +873,13 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             using (new SKAutoCanvasRestore(canvas))
             {
                 canvas.ClipPath(body, antialias: true);
-                canvas.DrawImage(full, fullRect, ArtPaint);
+                DrawCoolant(full, amber, ruby, heat, fullRect);
             }
-            using (var glowFull = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Surface.WithAlpha(200), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.6f) })
+            var line = heat <= 0 ? Surface : heat < .5f ? Palette.Mix(Surface, new SKColor(255, 196, 92), heat * 2) : Palette.Mix(new SKColor(255, 196, 92), new SKColor(255, 86, 72), (heat - .5f) * 2);
+            if (amber == null) line = Surface;
+            using (var glowFull = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = line.WithAlpha(200), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.6f) })
                 canvas.DrawPath(surface, glowFull);
-            using (var lineFull = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = box.Height > 40 ? 1.3f : 1f, Color = Surface.WithAlpha(235) })
+            using (var lineFull = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = box.Height > 40 ? 1.3f : 1f, Color = line.WithAlpha(235) })
                 canvas.DrawPath(surface, lineFull);
             Sparkles(new SKRect(box.Left, y + 2, box.Right, box.Bottom), k, sparse ? 2 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 900, 2, 12));
             return;
@@ -913,6 +916,18 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             canvas.DrawPath(surface, line);
         Sparkles(new SKRect(box.Left, y + 2, box.Right, box.Bottom), k, sparse ? 3 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 500, 3, 22));
         Glitter(new SKRect(box.Left + 1, y + 2, box.Right - 1, box.Bottom - 1), k, sparse ? 7 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 38, 10, 320));
+    }
+
+    /// <summary>The coolant picture: ice blue, with amber and then ruby faded in over it as the part warms up.</summary>
+    private void DrawCoolant(SKImage full, SKImage? amber, SKImage? ruby, float heat, SKRect rect)
+    {
+        canvas.DrawImage(full, rect, ArtPaint);
+        if (amber != null && heat > 0)
+            using (var p = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(255 * Math.Clamp(heat * 2, 0, 1))) })
+                canvas.DrawImage(amber, rect, p);
+        if (ruby != null && heat > .5f)
+            using (var p = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha((byte)(255 * Math.Clamp((heat - .5f) * 2, 0, 1))) })
+                canvas.DrawImage(ruby, rect, p);
     }
 
     /// <summary>Few small bubbles, rising slowly (still when motion is off).</summary>
@@ -1096,8 +1111,26 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         }
     }
 
+    /// <summary>How warm a vessel's coolant shows (0 ice blue, .5 amber, 1 ruby), from the readings behind it:
+    /// temperature for processors, cores and drives, use for the memory, the share of the link for the network.</summary>
+    private float HeatFor(string key)
+    {
+        if (!settings.TempGradient) return 0;
+        static float Ramp(double? v, double cold, double hot) => v is double x ? (float)Math.Clamp((x - cold) / (hot - cold), 0, 1) : 0;
+        if (key.StartsWith("cpu") || key.StartsWith("core")) return Ramp((visual.Cpu ?? live.Cpu)?.Temp, 50, 90);
+        if (key.StartsWith("gpu")) return Ramp((visual.Gpu ?? live.Gpu)?.Temp, 50, 90);
+        if (key.StartsWith("drive") && int.TryParse(key[5..], out int i) && i < live.Drives.Count) return Ramp(live.Drives[i].Temp, 35, 65);
+        if (key == "ram") return Ramp((visual.Ram ?? live.Ram)?.Fill, .6, .95);
+        if (key is "down" or "up" && (visual.Net ?? live.Net) is { } n && n.LinkBitsPerSecond is double l && l > 0)
+            return Ramp((key == "down" ? n.DownBytesPerSecond : n.UpBytesPerSecond) * 8 / l, .3, .9);
+        return 0;
+    }
+
     /// <summary>The same part completely filled with coolant (Astra's picture), or null where there is none yet.</summary>
     private SKImage? FullPart(string part) => Part(part == "core" ? "core-full" : part + "-full");
+
+    /// <summary>The filled part in a warmer coolant colour ("amber", "ruby"), where Astra delivered it.</summary>
+    private SKImage? Coloured(string part, string colour) => Part($"{part}-{colour}");
 
     private static readonly Dictionary<string, SKImage?> Waters = new(StringComparer.Ordinal);
 
@@ -1205,13 +1238,15 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             using var stripPath = new SKPath();
             stripPath.AddRoundRect(strip, strip.Height / 2, strip.Height / 2);
             var own = FullPart(part);
-            Liquid(stripPath, strip, level, key, Fill.Right, thin: true, full: own ?? BorrowedWater(strip), fullRect: own != null ? fr : strip);
+            Liquid(stripPath, strip, level, key, Fill.Right, thin: true, full: own ?? BorrowedWater(strip), fullRect: own != null ? fr : strip,
+                amber: own != null ? Coloured(part, "amber") : null, ruby: own != null ? Coloured(part, "ruby") : null, heat: HeatFor(key));
             FlatScale(inner, strip);
         }
         else
         {
             var own = FullPart(part);
-            Liquid(path, inner, level, key, dir, sparse: part == "core", full: own ?? BorrowedWater(inner), fullRect: own != null ? fr : inner);
+            Liquid(path, inner, level, key, dir, sparse: part == "core", full: own ?? BorrowedWater(inner), fullRect: own != null ? fr : inner,
+                amber: own != null ? Coloured(part, "amber") : null, ruby: own != null ? Coloured(part, "ruby") : null, heat: HeatFor(key));
         }
         using (new SKAutoCanvasRestore(canvas))
         {
