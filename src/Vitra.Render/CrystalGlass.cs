@@ -1099,6 +1099,41 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     /// <summary>The same part completely filled with coolant (Astra's picture), or null where there is none yet.</summary>
     private SKImage? FullPart(string part) => Part(part == "core" ? "core-full" : part + "-full");
 
+    private static readonly Dictionary<string, SKImage?> Waters = new(StringComparer.Ordinal);
+
+    /// <summary>Design 01's filled coolant, cut to the inside of one of its glasses: the water for the designs whose
+    /// own filled pictures have not come yet. The glass of 01 whose inside is closest in shape is used.</summary>
+    private static SKImage? BorrowedWater(SKRect inner)
+    {
+        float aspect = inner.Width / Math.Max(1, inner.Height);
+        string best = "cpu"; float score = float.MaxValue;
+        foreach (var p in new[] { "cpu", "ram", "nvme", "network", "core" })
+        {
+            float a = p switch { "cpu" => 1.12f, "ram" => 5.86f, "nvme" => 2.16f, "network" => 20f, _ => .093f };
+            float d = MathF.Abs(MathF.Log(aspect / a));
+            if (d < score) { score = d; best = p; }
+        }
+        lock (Waters)
+        {
+            if (Waters.TryGetValue(best, out var cached)) return cached;
+            SKImage? water = null;
+            using var stream = typeof(CrystalGlass).Assembly.GetManifestResourceStream($"crystal/01-{best}-full.webp");
+            using var gs = typeof(CrystalGlass).Assembly.GetManifestResourceStream("crystal/01-geom.json");
+            if (stream != null && gs != null)
+            {
+                using var data = SKData.Create(stream);
+                using var image = SKImage.FromEncodedData(data);
+                var i = JsonDocument.Parse(gs).RootElement.GetProperty(best).GetProperty("inner");
+                // a little inside the glass, so none of 01's walls come along
+                var box = SKRectI.Round(SKRect.Create((i[0].GetSingle() + i[2].GetSingle() * .03f) * image.Width, (i[1].GetSingle() + i[3].GetSingle() * .03f) * image.Height,
+                    i[2].GetSingle() * .94f * image.Width, i[3].GetSingle() * .94f * image.Height));
+                water = image?.Subset(box)?.ToRasterImage();
+            }
+            Waters[best] = water;
+            return water;
+        }
+    }
+
     /// <summary>Where the liquid goes inside a part (fractions of its picture) and the shape of that space.</summary>
     private (SKRect Inner, string Shape, (float From, float To)[] Cuts)? PartGeom(string part)
     {
@@ -1169,11 +1204,15 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             var strip = new SKRect(inner.Left + inner.Height * .35f, inner.Top + inner.Height * .6f, inner.Right - inner.Height * .35f, inner.Bottom - inner.Height * .18f);
             using var stripPath = new SKPath();
             stripPath.AddRoundRect(strip, strip.Height / 2, strip.Height / 2);
-            Liquid(stripPath, strip, level, key, Fill.Right, thin: true, full: FullPart(part), fullRect: fr);
+            var own = FullPart(part);
+            Liquid(stripPath, strip, level, key, Fill.Right, thin: true, full: own ?? BorrowedWater(strip), fullRect: own != null ? fr : strip);
             FlatScale(inner, strip);
         }
         else
-            Liquid(path, inner, level, key, dir, sparse: part == "core", full: FullPart(part), fullRect: fr);
+        {
+            var own = FullPart(part);
+            Liquid(path, inner, level, key, dir, sparse: part == "core", full: own ?? BorrowedWater(inner), fullRect: own != null ? fr : inner);
+        }
         using (new SKAutoCanvasRestore(canvas))
         {
             canvas.ClipPath(path, antialias: true);
