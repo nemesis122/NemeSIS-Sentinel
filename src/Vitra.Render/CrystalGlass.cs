@@ -224,7 +224,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             case 2:
             {
                 // values on top, a wide knurled tube across the panel below
-                float tube = Math.Min(area.Height * .48f, area.Width * .2f);
+                float tube = Math.Min(area.Height * .58f, area.Width / Aspect("cpu", 4.4f));
                 var vessel = new SKRect(area.Left, area.Bottom - tube, area.Right, area.Bottom);
                 TwoValues(p, new SKRect(area.Left, area.Top, area.Right, vessel.Top - 4), true);
                 Vessel(Shape.Knurl, vessel, p.Load, key, scale: false, part: "cpu");
@@ -241,7 +241,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             case 8:
             {
                 // capsule across the panel, "62 °C | 47 %" above it, clock and power below
-                float line = Math.Clamp(area.Height * .2f, 16, 22);
+                float line = Math.Clamp(area.Height * .17f, 15, 20);
                 var top = new SKRect(area.Left, area.Top, area.Right, area.Top + line + 4);
                 var bottom = new SKRect(area.Left, area.Bottom - line, area.Right, area.Bottom);
                 var vessel = new SKRect(area.Left, top.Bottom + 2, area.Right, bottom.Top - 2);
@@ -273,7 +273,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 float valuesH = big + 18;
                 float infoH = 20;
                 var scales = new SKRect(area.Left + 6, area.Top + valuesH + 4, area.Right - 6, area.Bottom - infoH - 4);
-                float each = Math.Min(scales.Height / 2 - 3, 34);
+                float each = Math.Min(scales.Height / 2 - 3, scales.Width / Aspect("cpu", 7.7f));
                 TwoValues(p, new SKRect(area.Left, area.Top, area.Right, area.Top + valuesH), false, onlyBig: true);
                 Vessel(Shape.Flat, SKRect.Create(scales.Left, scales.MidY - each - 3, scales.Width, each), p.TempFill, key + "t", scale: true, part: "cpu");
                 Vessel(Shape.Flat, SKRect.Create(scales.Left, scales.MidY + 3, scales.Width, each), p.Load, key + "l", scale: true, part: "cpu");
@@ -285,7 +285,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 // a vessel on one side, the values on the other (Octagon: vessel right, values left)
                 bool right = variant == 7;
                 var shape = Shapes.Processor;
-                float share = shape == Shape.Standing ? .34f : .54f;
+                float share = shape == Shape.Standing ? .36f : .55f;
                 float vw = Math.Min(area.Width * share, area.Height * Aspect("cpu", shape == Shape.Standing ? .6f : 1.1f));
                 var vessel = right ? new SKRect(area.Right - vw, area.Top, area.Right, area.Bottom) : new SKRect(area.Left, area.Top, area.Left + vw, area.Bottom);
                 if (shape == Shape.Round)
@@ -319,9 +319,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             var p = Device(gpu);
             var col = SKRect.Create(b.Left + i * half, b.Top, half, b.Height);
             Title(gpu ? "GPU" : "CPU", p.Name, col.Left + 10, b.Top + 22, col.Width - 18, false, small: true);
-            float valuesH = Math.Clamp(col.Height * .27f, 62, 80);
+            float valuesH = Math.Clamp(col.Height * .25f, 60, 74);
             var tubeArea = new SKRect(col.Left + 8, b.Top + 30, col.Right - 8, b.Bottom - valuesH);
-            float tw = Math.Min(tubeArea.Width * .62f, tubeArea.Height * Aspect("cpu", .55f));
+            float tw = Math.Min(tubeArea.Width * .8f, tubeArea.Height * Aspect("cpu", .55f));
             Vessel(Shape.Standing, SKRect.Create(tubeArea.MidX - tw / 2, tubeArea.Top, tw, tubeArea.Height), p.Load, gpu ? "gpu" : "cpu", scale: true, part: "cpu");
             var values = new SKRect(col.Left + 6, tubeArea.Bottom + 4, col.Right - 6, b.Bottom - 4);
             TwoValues(p, values, true, compact: true);
@@ -413,7 +413,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 float dd = Math.Min(vesselBox.Width, vesselBox.Height);
                 vesselBox = SKRect.Create(vesselBox.MidX - dd / 2, vesselBox.Top, dd, dd);
             }
-            Vessel(shape, vesselBox, fill, $"drive{i}", scale: vesselBox.Height >= 46, part: "nvme");
+            Vessel(shape, vesselBox, fill, $"drive{i}", scale: !labelsInside && vesselBox.Height >= 40, part: "nvme");
             string line = $"{d.Letters}  {temp}  |  {used}";
             if (labelsInside)
                 Text($"{d.Letters}  {temp}   {used}", vesselBox.MidX, vesselBox.MidY + 7, 15, White, vesselBox.Width - 20, Align.Center, Fonts.LabelSemi, halo: true);
@@ -446,6 +446,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         float tubeH = Math.Min(28, (area.Height - 6) / 2);
         if (variant == 4)
         {
+            tubeH = Math.Min((area.Height - 6) / 2, area.Width / Aspect("network", 7.7f));
             var top = SKRect.Create(area.Left, area.Top, area.Width, tubeH);
             var bottom = SKRect.Create(area.Left, area.Top + tubeH + 6, area.Width, tubeH);
             Vessel(Shape.Slab, top, down ?? 0, "down", scale: false, dir: Fill.Right, part: "network");
@@ -521,8 +522,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private void SideValues(Proc p, SKRect r, bool splitInfo)
     {
         float colW = r.Width / 2;
-        float big = Math.Clamp(r.Height * .2f, 15, 28);
-        big = Math.Min(big, big * (colW - 10) / Math.Max(1, Math.Max(Ink.Measure(p.Temp, Fonts.LabelSemi, big), Ink.Measure("100 %", Fonts.LabelSemi, big))));
+        float big = Math.Clamp(r.Height * .2f, 17, 28);
+        big = Math.Min(big, big * (colW - 6) / Math.Max(1, Math.Max(Ink.Measure(p.Temp, Fonts.LabelSemi, big), Ink.Measure("100 %", Fonts.LabelSemi, big))));
         big = Math.Max(14, big);
         float y = r.Top + Math.Max(big + 4, r.Height * .3f);
         Text(p.Temp, r.Left, y, big, White, colW - 4, Align.Left, Fonts.LabelSemi);
@@ -618,7 +619,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         part ??= shape == Shape.Core ? "core" : null;
         if (part != null && Part(part) is { } art && PartGeom(part) is { } geom)
         {
-            ArtVessel(art, geom.Inner, geom.Shape, r, level, key, scale, dir, part);
+            ArtVessel(art, geom.Inner, geom.Shape, geom.Cuts, r, level, key, scale, dir, part);
             return;
         }
         if (shape is Shape.Round) { float d = Math.Min(r.Width, r.Height); r = SKRect.Create(r.MidX - d / 2, r.MidY - d / 2, d, d); }
@@ -815,6 +816,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             using var glow = new SKPaint { IsAntialias = true, Color = Ice.WithAlpha(110), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.2f) };
             canvas.DrawCircle(col.Right - 1.5f, col.MidY, Math.Min(col.Height * .5f, 4), glow);
             if (!thin) Sparkles(col, k, sparse ? 2 : (int)Math.Clamp(col.Width / 22, 2, 8));
+            Glitter(col, k, (int)Math.Clamp(col.Width * col.Height / 70, 2, 60));
             return;
         }
         float y = box.Bottom - box.Height * f;
@@ -837,7 +839,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         body.LineTo(box.Left, box.Bottom + 1);
         body.Close();
         paint.Shader = SKShader.CreateLinearGradient(new(0, y), new(0, box.Bottom),
-            new[] { LitLiquid.WithAlpha(205), MidLiquid.WithAlpha(215), DeepLiquid.WithAlpha(235) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp);
+            new[] { Palette.Mix(LitLiquid, Surface, .3).WithAlpha(225), LitLiquid.WithAlpha(215), Palette.Mix(LitLiquid, MidLiquid, .6).WithAlpha(225), DeepLiquid.WithAlpha(235) },
+            new[] { 0f, .3f, .7f, 1f }, SKShaderTileMode.Clamp);
         canvas.DrawPath(body, paint);
         // light bent through the bottom of the glass: soft moving caustics near the floor
         if (box.Bottom - y > 10)
@@ -861,11 +864,12 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         canvas.DrawPath(body, paint);
         paint.Shader = null;
         // the bright waterline with a soft glow just under it
-        using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Surface.WithAlpha(90), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.8f) })
+        using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Surface.WithAlpha(190), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.4f) })
             canvas.DrawPath(surface, glow);
         using (var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = box.Height > 40 ? 1.3f : 1f, Color = Surface.WithAlpha(230) })
             canvas.DrawPath(surface, line);
-        Sparkles(new SKRect(box.Left, y + 2, box.Right, box.Bottom), k, sparse ? 2 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 500, 3, 22));
+        Sparkles(new SKRect(box.Left, y + 2, box.Right, box.Bottom), k, sparse ? 3 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 500, 3, 22));
+        Glitter(new SKRect(box.Left + 1, y + 2, box.Right - 1, box.Bottom - 1), k, sparse ? 4 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 90, 6, 140));
     }
 
     /// <summary>Few small bubbles, rising slowly (still when motion is off).</summary>
@@ -884,6 +888,23 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             float fade = Math.Clamp(rise * 6, 0, 1) * Math.Clamp((1 - rise) * 6, 0, 1);
             dot.Color = Reflection.WithAlpha((byte)((60 + 140 * h3) * fade));
             canvas.DrawCircle(x, y, rad, dot);
+        }
+    }
+
+    /// <summary>Fine specks of light in the coolant that twinkle slowly, like the reflections in lit liquid.</summary>
+    private void Glitter(SKRect area, string key, int count)
+    {
+        if (area.Height < 2 || area.Width < 2) return;
+        int seed = (key.GetHashCode() & 0x7fff) + 911;
+        using var dot = new SKPaint { IsAntialias = true };
+        for (int i = 0; i < count; i++)
+        {
+            float h1 = Hash(seed + i * 5), h2 = Hash(seed + i * 9 + 3), h3 = Hash(seed + i * 13 + 7);
+            float twinkle = Animate ? .55f + .45f * MathF.Sin(time * (1.2f + h3 * 2.4f) + i * 1.7f) : .8f;
+            float drift = Animate ? (time * (.008f + .012f * h3)) % 1f : 0;
+            float x = area.Left + h1 * area.Width, y = area.Top + ((h2 - drift) % 1f + 1) % 1f * area.Height;
+            dot.Color = Reflection.WithAlpha((byte)(90 + 140 * h3 * twinkle));
+            canvas.DrawCircle(x, y, .35f + .55f * h3 * h3, dot);
         }
     }
 
@@ -965,7 +986,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         if (box.Height < 22) return;
         box = SKRect.Inflate(box, 0, -Math.Min(6, box.Height * .06f));
         using var tick = new SKPaint { IsAntialias = true, Color = new SKColor(225, 232, 236, 200), StrokeWidth = 1 };
-        bool numbers = box.Height >= 62 && box.Width >= 50;
+        bool numbers = box.Height >= 34 && box.Width >= 40;
         float size = 10;
         for (int i = 0; i <= 20; i++)
         {
@@ -974,7 +995,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             if (!major && box.Height < 50) continue;
             tick.StrokeWidth = major ? 1.1f : .7f;
             canvas.DrawLine(x, y, x + (major ? 6 : 3.5f), y, tick);
-            if (major && numbers && (i % 10 == 0 || box.Height >= 90))
+            if (major && numbers && (i % 10 == 0 || box.Height >= 66))
                 ink.Text((i * 5).ToString(CultureInfo.InvariantCulture), x + 9, y + size * .36f, Fonts.Label, size, new SKColor(228, 234, 238), Align.Left);
         }
         tick.StrokeWidth = .9f;
@@ -985,14 +1006,14 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private void FlatScale(SKRect r, SKRect liquid)
     {
         using var tick = new SKPaint { IsAntialias = true, Color = new SKColor(225, 232, 236, 200), StrokeWidth = 1 };
-        bool numbers = r.Height >= 26 && liquid.Width >= 160;
+        bool numbers = r.Height >= 15 && liquid.Width >= 120;
         for (int i = 0; i <= 20; i++)
         {
             float x = liquid.Left + 2 + (liquid.Width - 4) * i / 20f;
             bool major = i % 5 == 0;
             canvas.DrawLine(x, liquid.Top - (major ? 5 : 2.5f), x, liquid.Top - 1, tick);
             if (major && numbers)
-                ink.Text((i * 5).ToString(CultureInfo.InvariantCulture), x, r.Top + r.Height * .44f, Fonts.Label, 10, new SKColor(232, 238, 240), Align.Center);
+                ink.Text((i * 5).ToString(CultureInfo.InvariantCulture), x, Math.Max(r.Top + 9, liquid.Top - 6.5f), Fonts.Label, 10, new SKColor(232, 238, 240), Align.Center);
         }
     }
 
@@ -1026,7 +1047,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     }
 
     /// <summary>Where the liquid goes inside a part (fractions of its picture) and the shape of that space.</summary>
-    private (SKRect Inner, string Shape)? PartGeom(string part)
+    private (SKRect Inner, string Shape, (float From, float To)[] Cuts)? PartGeom(string part)
     {
         int set = part == "core" ? 1 : variant;
         JsonElement? geom;
@@ -1041,7 +1062,11 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         }
         if (geom is not { } g || !g.TryGetProperty(part, out var p) || !p.TryGetProperty("inner", out var i) || i.GetArrayLength() < 4) return null;
         var box = SKRect.Create(i[0].GetSingle(), i[1].GetSingle(), i[2].GetSingle(), i[3].GetSingle());
-        return (box, p.TryGetProperty("shape", out var sh) ? sh.GetString() ?? "rect" : "rect");
+        // metal bands across the glass (the Capsule's knurled rings): no liquid in front of them
+        var cuts = p.TryGetProperty("cut", out var c) && c.ValueKind == JsonValueKind.Array
+            ? c.EnumerateArray().Where(x => x.GetArrayLength() == 2).Select(x => (x[0].GetSingle(), x[1].GetSingle())).ToArray()
+            : Array.Empty<(float, float)>();
+        return (box, p.TryGetProperty("shape", out var sh) ? sh.GetString() ?? "rect" : "rect", cuts);
     }
 
     /// <summary>The inside of a part's glass as drawn in r (where values sit inside the glass), or null.</summary>
@@ -1063,7 +1088,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
 
     /// <summary>A photographed part: the empty glass, the live liquid inside its inner contour, then the glass's own
     /// reflections and edges again on top, so the liquid sits behind the glass.</summary>
-    private SKRect ArtVessel(SKImage art, SKRect inner01, string shape, SKRect r, float? level, string key, bool scale, Fill dir, string part)
+    private SKRect ArtVessel(SKImage art, SKRect inner01, string shape, (float From, float To)[] cuts, SKRect r, float? level, string key, bool scale, Fill dir, string part)
     {
         var fr = Fit(r, art.Width / (float)art.Height);
         canvas.DrawImage(art, fr, ArtPaint);
@@ -1076,6 +1101,13 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             case "capsule": path.AddRoundRect(inner, m / 2, m / 2); break;
             case "octagon": using (var o = Octagon(inner, m * .2f)) path.AddPath(o); break;
             default: path.AddRoundRect(inner, m * .06f, m * .06f); break;
+        }
+        foreach (var (from, to) in cuts)
+        {
+            using var band = new SKPath();
+            band.AddRect(new SKRect(fr.Left + from * fr.Width, fr.Top, fr.Left + to * fr.Width, fr.Bottom));
+            using var rest = path.Op(band, SKPathOp.Difference);
+            if (rest != null) { path.Reset(); path.AddPath(rest); }
         }
         bool flat = variant == 10 && part == "cpu";
         if (flat)
@@ -1110,7 +1142,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         if (scale && !flat && part is not "core" and not "network")
         {
             var sb = shape == "round" ? SKRect.Inflate(inner, -inner.Width * .14f, -inner.Height * .14f) : shape == "octagon" ? SKRect.Inflate(inner, 0, -inner.Height * .1f) : inner;
-            float sx = shape == "round" ? inner.Left + inner.Width * .2f : shape == "octagon" ? inner.Left + inner.Width * .06f : shape == "capsule" ? inner.Left + inner.Height * .25f : inner.Left + Math.Min(10, inner.Width * .05f);
+            float sx = cuts.Length > 0 ? fr.Left + cuts[0].To * fr.Width + 5
+                : shape == "round" ? inner.Left + inner.Width * .2f : shape == "octagon" ? inner.Left + inner.Width * .06f : shape == "capsule" ? inner.Left + inner.Height * .25f : inner.Left + Math.Min(10, inner.Width * .05f);
             Scale(sb, sx);
         }
         return fr;
