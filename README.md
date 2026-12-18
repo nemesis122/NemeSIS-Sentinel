@@ -8,7 +8,9 @@
 
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [NemeSIS Sentinel 1.8.7 – Living Water](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.8.7)
+**Download:** [NemeSIS Sentinel 1.9.0 – Crystal](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.9.0)
+
+![Five NemeSIS Crystal sidebars](docs/images/crystal-1.9.0.jpg)
 
 ![Instrument Lab sidebars in chrome, brass and copper](docs/images/living-water-1.8.7.jpg)
 
@@ -16,6 +18,7 @@
 
 ## Features
 
+- **NemeSIS Crystal** – 23 full-sidebar designs of photographed glass and silver aluminium on pure black, each with its own layout. The coolant fills with the load and lives: waves, rising bubbles, drifting light; it warms from ice blue to amber and ruby with the temperature, steams when hot, frosts when cold and sparks at full load. Crystal Edge sends light pulses through its network pipes; Classic Tank Dark and Chrome pour a live water jet into every tank.
 - **NemeSIS Instrument Lab** – 21 full-sidebar designs on pure black: a cooling instrument for CPU and GPU each, glass core tubes, liquid-cooled RAM, NVMe and network lines. The coolant fills with the load, turns red with the heat, sloshes, splashes, boils over and freezes, flows through RAM and NVMe; the glass steams up when hot and gathers drops when cooler. Every design has its own metal – chrome, brass, copper or black chrome – or pick one for all under *Colours*.
 - **Light on memory** – only the last few designs you looked at keep their pictures in memory (about 670 MB after opening all designs instead of about 2.4 GB).
 - **Right-click menu** – right-click the sidebar: next or previous design, favourites with small previews, add a favourite, Surprise me, position, animation, hide for 10 minutes, settings and exit.

@@ -12,6 +12,10 @@ Copyright (c) 2026 NemeSIS
   (from 1.8.6): its renderer code and artwork in src/Vitra.Render/InstrumentLab.cs and
   src/Vitra.Render/InstrumentLab/, and its previews in docs/images/instrument-lab-*.jpg,
   docs/thumbs/instrument-lab-*.webp and src/Vitra.App/Assets/Thumbs/instrument-lab-*.webp, are distributed under
+  licenses/Glassworks-Personal-Use.txt. The same applies to NemeSIS Crystal (from 1.9.0): its renderer
+  code and artwork in src/Vitra.Render/CrystalGlass.cs, src/Vitra.Render/Crystal/ and
+  src/Vitra.Render/ClassicTankFlow/, and its previews in docs/images/crystal-*.jpg, docs/hero/crystal-*.webp,
+  docs/thumbs/crystal-*.webp and src/Vitra.App/Assets/Thumbs/crystal-*.webp, are distributed under
   licenses/Glassworks-Personal-Use.txt. This only applies to material not already
   licensed to you under MIT or another license.
 - Other NemeSIS Sentinel source is distributed under licenses/NemeSIS-MIT.txt.

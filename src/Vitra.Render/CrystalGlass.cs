@@ -1329,6 +1329,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     // ---------------------------------------------------------------- the photographed parts
 
     private static readonly Dictionary<string, SKImage?> Parts = new(StringComparer.Ordinal);
+    private static int keptVariant = -1;
     private static readonly Dictionary<int, JsonElement?> Geoms = new();
     private static readonly SKPaint ArtPaint = new() { IsAntialias = true, FilterQuality = SKFilterQuality.High };
     // lifts only the bright parts of the glass: its reflections and edges stay in front of the liquid
@@ -1348,10 +1349,22 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         if (part.StartsWith("core") && typeof(CrystalGlass).Assembly.GetManifestResourceInfo(name) == null) name = $"crystal/01-{part}.webp";
         lock (Parts)
         {
+            // decoded once and kept as pixels (an encoded picture would be decoded again on every frame once Skia's cache
+            // is full); only the current design's pictures are kept, so switching designs does not pile up memory
+            // (the old pictures are only let go, not disposed: another view may still be drawing with them)
+            if (keptVariant != variant)
+            {
+                Parts.Clear();
+                keptVariant = variant;
+            }
             if (Parts.TryGetValue(name, out var cached)) return cached;
             using var stream = typeof(CrystalGlass).Assembly.GetManifestResourceStream(name);
             SKImage? image = null;
-            if (stream != null) { using var data = SKData.Create(stream); image = SKImage.FromEncodedData(data); }
+            if (stream != null)
+            {
+                using var bitmap = SKBitmap.Decode(stream);
+                image = bitmap == null ? null : SKImage.FromBitmap(bitmap);
+            }
             Parts[name] = image;
             return image;
         }
@@ -1388,6 +1401,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         string key = $"{variant}:{part}:{colour}";
         lock (Tints)
         {
+            if (Tints.Count > 0 && !Tints.Keys.First().StartsWith($"{variant}:")) Tints.Clear();   // only the current design's
             if (Tints.TryGetValue(key, out var done)) return done;
             var (r, g, b, gain) = colour == "ruby" ? (1f, .15f, .11f, 1.9f) : (1f, .6f, .16f, 1.75f);
             float[] Row(float c) => new[] { .15f * c * gain, .55f * c * gain, .3f * c * gain, 0, 0 };
@@ -1465,7 +1479,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private static readonly Dictionary<string, SKPath> SpanPaths = new(StringComparer.Ordinal);
 
     /// <summary>The row-by-row mask in picture fractions, built once per part.</summary>
-    private SKPath SpanPath(string part, float[][] spans)
+    /// <summary>The exact inside of a glass in picture fractions, with its metal bands already cut out: built once,
+    /// because cutting the bands out of hundreds of rows on every frame is slow.</summary>
+    private SKPath SpanPath(string part, float[][] spans, (float From, float To)[] cuts)
     {
         string key = $"{variant}:{part}";
         lock (SpanPaths)
@@ -1475,6 +1491,13 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             foreach (var row in spans)
                 for (int i = 2; i + 1 < row.Length; i += 2)
                     if (row[i + 1] > row[i]) unit.AddRect(new SKRect(row[i], row[0], row[i + 1], row[1] + .0005f));
+            foreach (var (from, to) in cuts)
+            {
+                using var band = new SKPath();
+                band.AddRect(new SKRect(from, -1, to, 2));
+                var rest = unit.Op(band, SKPathOp.Difference);
+                if (rest != null) { unit.Dispose(); unit = rest; }
+            }
             SpanPaths[key] = unit;
             return unit;
         }
@@ -1591,7 +1614,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             // so shapes with two openings in one row (spheres, coils, a U-tube) fill correctly
             path.Reset();
             var toPicture = SKMatrix.CreateScaleTranslation(fr.Width, fr.Height, fr.Left, fr.Top);
-            path.AddPath(SpanPath(part, spans), ref toPicture);
+            path.AddPath(SpanPath(part, spans, cuts), ref toPicture);
         }
         if (Polygon(part) is { Length: >= 3 } poly)
         {
@@ -1600,7 +1623,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             foreach (var q in poly.Skip(1)) path.LineTo(fr.Left + q.X * fr.Width, fr.Top + q.Y * fr.Height);
             path.Close();
         }
-        foreach (var (from, to) in cuts)
+        foreach (var (from, to) in spans is { Length: > 2 } ? Array.Empty<(float, float)>() : cuts)
         {
             using var band = new SKPath();
             band.AddRect(new SKRect(fr.Left + from * fr.Width, fr.Top, fr.Left + to * fr.Width, fr.Bottom));
