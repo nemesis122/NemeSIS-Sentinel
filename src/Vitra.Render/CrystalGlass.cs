@@ -808,7 +808,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             float right = box.Left + box.Width * f;
             var col = new SKRect(box.Left, box.Top + (thin ? 0 : box.Height * .18f), right, box.Bottom);
             paint.Shader = SKShader.CreateLinearGradient(new(0, col.Top), new(0, col.Bottom),
-                new[] { LitLiquid.WithAlpha(235), MidLiquid.WithAlpha(235), DeepLiquid.WithAlpha(240) }, new[] { 0f, .5f, 1f }, SKShaderTileMode.Clamp);
+                new[] { Palette.Mix(LitLiquid, Surface, .35).WithAlpha(240), LitLiquid.WithAlpha(235), MidLiquid.WithAlpha(240) }, new[] { 0f, .5f, 1f }, SKShaderTileMode.Clamp);
             canvas.DrawRoundRect(col, Math.Min(col.Height / 2, 6), Math.Min(col.Height / 2, 6), paint);
             paint.Shader = null;
             using var top = new SKPaint { IsAntialias = true, Color = Waterline.WithAlpha(230), StrokeWidth = thin ? 1.2f : 1.1f, Style = SKPaintStyle.Stroke };
@@ -816,7 +816,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             using var glow = new SKPaint { IsAntialias = true, Color = Ice.WithAlpha(110), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.2f) };
             canvas.DrawCircle(col.Right - 1.5f, col.MidY, Math.Min(col.Height * .5f, 4), glow);
             if (!thin) Sparkles(col, k, sparse ? 2 : (int)Math.Clamp(col.Width / 22, 2, 8));
-            Glitter(col, k, (int)Math.Clamp(col.Width * col.Height / 70, 2, 60));
+            Glitter(col, k, (int)Math.Clamp(col.Width * col.Height / 30, 3, 140));
             return;
         }
         float y = box.Bottom - box.Height * f;
@@ -839,8 +839,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         body.LineTo(box.Left, box.Bottom + 1);
         body.Close();
         paint.Shader = SKShader.CreateLinearGradient(new(0, y), new(0, box.Bottom),
-            new[] { Palette.Mix(LitLiquid, Surface, .3).WithAlpha(225), LitLiquid.WithAlpha(215), Palette.Mix(LitLiquid, MidLiquid, .6).WithAlpha(225), DeepLiquid.WithAlpha(235) },
-            new[] { 0f, .3f, .7f, 1f }, SKShaderTileMode.Clamp);
+            new[] { Palette.Mix(LitLiquid, Surface, .42).WithAlpha(235), Palette.Mix(LitLiquid, Surface, .12).WithAlpha(222), Palette.Mix(LitLiquid, MidLiquid, .45).WithAlpha(228), DeepLiquid.WithAlpha(235) },
+            new[] { 0f, .3f, .72f, 1f }, SKShaderTileMode.Clamp);
         canvas.DrawPath(body, paint);
         // light bent through the bottom of the glass: soft moving caustics near the floor
         if (box.Bottom - y > 10)
@@ -854,7 +854,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         }
         // light caught just under the surface
         paint.Shader = SKShader.CreateLinearGradient(new(0, y), new(0, y + Math.Min(18, (box.Bottom - y) * .5f)),
-            new[] { LitLiquid.WithAlpha(110), SKColors.Transparent }, null, SKShaderTileMode.Clamp);
+            new[] { Surface.WithAlpha(120), SKColors.Transparent }, null, SKShaderTileMode.Clamp);
         paint.BlendMode = SKBlendMode.Screen;
         canvas.DrawPath(body, paint);
         paint.BlendMode = SKBlendMode.SrcOver;
@@ -864,12 +864,12 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         canvas.DrawPath(body, paint);
         paint.Shader = null;
         // the bright waterline with a soft glow just under it
-        using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Surface.WithAlpha(190), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.4f) })
+        using (var glow = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Surface.WithAlpha(235), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3f) })
             canvas.DrawPath(surface, glow);
         using (var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = box.Height > 40 ? 1.3f : 1f, Color = Surface.WithAlpha(230) })
             canvas.DrawPath(surface, line);
         Sparkles(new SKRect(box.Left, y + 2, box.Right, box.Bottom), k, sparse ? 3 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 500, 3, 22));
-        Glitter(new SKRect(box.Left + 1, y + 2, box.Right - 1, box.Bottom - 1), k, sparse ? 4 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 90, 6, 140));
+        Glitter(new SKRect(box.Left + 1, y + 2, box.Right - 1, box.Bottom - 1), k, sparse ? 7 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 38, 10, 320));
     }
 
     /// <summary>Few small bubbles, rising slowly (still when motion is off).</summary>
@@ -903,8 +903,15 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             float twinkle = Animate ? .55f + .45f * MathF.Sin(time * (1.2f + h3 * 2.4f) + i * 1.7f) : .8f;
             float drift = Animate ? (time * (.008f + .012f * h3)) % 1f : 0;
             float x = area.Left + h1 * area.Width, y = area.Top + ((h2 - drift) % 1f + 1) % 1f * area.Height;
-            dot.Color = Reflection.WithAlpha((byte)(90 + 140 * h3 * twinkle));
-            canvas.DrawCircle(x, y, .35f + .55f * h3 * h3, dot);
+            dot.Color = Reflection.WithAlpha((byte)Math.Min(255, 110 + 145 * h3 * twinkle));
+            float rad = .35f + .6f * h3 * h3;
+            canvas.DrawCircle(x, y, rad, dot);
+            if (h3 > .8f)
+            {
+                // the brightest specks glow a little
+                dot.Color = Surface.WithAlpha((byte)(70 * twinkle));
+                canvas.DrawCircle(x, y, rad * 2.6f, dot);
+            }
         }
     }
 
