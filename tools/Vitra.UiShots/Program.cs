@@ -120,7 +120,7 @@ foreach (string page in new[] { "Designs", "Position & Layout", "Sensors", "Colo
         Shot(settings, "settings-instrument-lab");
         var labCards = settings.GetVisualDescendants().OfType<Button>()
             .Where(b => Equals(ToolTip.GetTip(b), Designs.InstrumentLab)).ToArray();
-        var labIds = Designs.All.Where(d => d.IsInstrumentLab()).Select(d => d.Id);
+        var labIds = Designs.All.Where(d => d.Family == Designs.InstrumentLab).Select(d => d.Id);
         if (!labCards.Select(Avalonia.Automation.AutomationProperties.GetAutomationId).SequenceEqual(labIds))
             throw new InvalidOperationException("Incorrect Instrument Lab catalogue");
         foreach (var card in labCards)

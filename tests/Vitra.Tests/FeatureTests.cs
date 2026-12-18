@@ -98,9 +98,29 @@ public class FeatureTests
     }
 
     [Fact]
+    public void Every_Sovereign_set_has_all_its_parts_and_water_positions()
+    {
+        var sets = Designs.All.Where(d => d.IsSovereign()).ToArray();
+        Assert.NotEmpty(sets);
+        var resources = typeof(Scene).Assembly.GetManifestResourceNames().ToHashSet(StringComparer.Ordinal);
+        foreach (var design in sets)
+        {
+            int set = design.GlassworksVariant - 100;
+            Assert.Equal($"sovereign-{set:00}", design.Id);
+            foreach (var part in new[] { "cpu.webp", "gpu.webp", "ram.webp", "nvme.webp", "network.webp", "core-cold.png", "core-hot.png", "core-dry.png", "geom.json" })
+                Assert.Contains($"sovereign/s{set:00}-{part}", resources);
+            using var stream = typeof(Scene).Assembly.GetManifestResourceStream($"sovereign/s{set:00}-geom.json")!;
+            using var geom = System.Text.Json.JsonDocument.Parse(stream);
+            foreach (var part in new[] { "cpu", "gpu", "ram", "nvme", "network", "core" })
+                Assert.True(geom.RootElement.TryGetProperty(part, out _), $"{design.Id}: {part}");
+            Assert.Equal(2, geom.RootElement.GetProperty("network").GetArrayLength());
+        }
+    }
+
+    [Fact]
     public void Instrument_Lab_shows_all_twenty_one_designs_and_keeps_core_values_without_indices()
     {
-        var catalogue = Designs.All.Where(d => d.IsInstrumentLab()).ToArray();
+        var catalogue = Designs.All.Where(d => d.Family == Designs.InstrumentLab).ToArray();
         Assert.Equal(Enumerable.Range(0, 21).Select(i => $"instrument-lab-{i:00}"), catalogue.Select(d => d.Id));
         var resources = typeof(Scene).Assembly.GetManifestResourceNames().ToHashSet(StringComparer.Ordinal);
         foreach (int variant in Enumerable.Range(0, 21))

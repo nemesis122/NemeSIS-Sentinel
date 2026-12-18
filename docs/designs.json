@@ -520,6 +520,16 @@
     "group": "NemeSIS Instrument Lab"
   },
   {
+    "id": "sovereign-01",
+    "name": "01 \u00B7 Sovereign",
+    "group": "NemeSIS Sovereign"
+  },
+  {
+    "id": "sovereign-02",
+    "name": "02 \u00B7 Black Diamond",
+    "group": "NemeSIS Sovereign"
+  },
+  {
     "id": "3d-piston-compressor",
     "name": "Piston Compressor",
     "group": "NemeSIS Mechanics"

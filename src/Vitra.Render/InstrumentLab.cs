@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using SkiaSharp;
 using Vitra.Core;
@@ -67,6 +68,47 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         new[] { R(.18f,.39f,.65f,.38f) }
     };
 
+    /// <summary>NemeSIS Sovereign designs come as variant 100 + set number: every part is the set's own picture (never another metal),
+    /// and where the water runs is read from the set's geom.json.</summary>
+    internal const int SovereignBase = 100;
+    private bool IsSovereign => variant >= SovereignBase;
+    private string SetKey(string part) => $"s{variant - SovereignBase:00}-{part}";
+    private static readonly Dictionary<string, JsonElement?> Geoms = new(StringComparer.Ordinal);
+    private JsonElement? Geom
+    {
+        get
+        {
+            string key = SetKey("geom.json");
+            lock (Geoms)
+            {
+                if (Geoms.TryGetValue(key, out var found)) return found;
+                using var stream = typeof(InstrumentLab).Assembly.GetManifestResourceStream($"sovereign/{key}");
+                return Geoms[key] = stream == null ? null : JsonDocument.Parse(stream).RootElement.Clone();
+            }
+        }
+    }
+    private static SKRect GeomBox(JsonElement e) { var b = e.GetProperty("box"); return R(b[0].GetSingle(), b[1].GetSingle(), b[2].GetSingle(), b[3].GetSingle()); }
+    private static SKPath GeomPath(JsonElement e)
+    {
+        var path = new SKPath(); bool first = true;
+        foreach (var q in e.GetProperty("path").EnumerateArray())
+        {
+            var point = new SKPoint(q[0].GetSingle(), q[1].GetSingle());
+            if (first) path.MoveTo(point); else path.LineTo(point);
+            first = false;
+        }
+        return path;
+    }
+    private float GeomThickness(string part, int index, float fallback) =>
+        Geom is { } g && g.TryGetProperty(part, out var list) && list.GetArrayLength() > index && list[index].TryGetProperty("thickness", out var t) ? t.GetSingle() : fallback;
+
+    /// <summary>The set's glass reflections, drawn over the water so it sits inside the glass.</summary>
+    private void Glass(string key, SKRect at)
+    {
+        int dot = key.LastIndexOf('.');
+        if (dot > 0 && LoadArt(key[..dot] + "-glass.png") is { } glass) DrawImage(glass, at);
+    }
+
     private float Clock => settings.Animation ? time : 0;
     private float CpuLoad => Load(visual.CpuRows, "cpu.load");
     private float GpuLoad => Load(visual.GpuRows, "gpu.load");
@@ -93,7 +135,8 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             Drives,
             Network
         };
-        var weights = new[] { 20f, Math.Min(26, 13f + Math.Max(0, live.Cores.Count - 16) * .26f), 23f, 10f, 19f, 15f };
+        // CPU, GPU and network show their picture across the whole panel, so they get more of the height
+        var weights = new[] { 24f, Math.Min(20, 10.5f + Math.Max(0, live.Cores.Count - 16) * .2f), 27f, 9.5f, 18.5f, 15.5f };
         float sum = weights.Sum();
         float y = bounds.Top;
         for (int i = 0; i < content.Length; i++)
@@ -121,24 +164,33 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         // the GPU pictures are wide and flat, so they get a little more width than the CPU
         float leftWidth = b.Width * (b.Width < 330 ? (gpu ? .48f : .44f) : (gpu ? .60f : .54f));
         var picture = new SKRect(b.Left + 7, b.Top + 27, b.Left + leftWidth, b.Bottom - 7);
+        // picture on top only where the panel is tall enough; wide, short panels (fullscreen, many sensors) keep picture left, values right
+        bool onTop = LoadArt(Metal(DeviceKey(gpu))) is not null && b.Height >= b.Width * .3f;
+        if (onTop && LoadArt(Metal(DeviceKey(gpu))) is { } pic)
+        {
+            // the picture spans the whole panel, the values sit in rows below it
+            float artH = Math.Min((b.Width - 14) * pic.Height / pic.Width, (b.Height - 27) * .5f);
+            picture = new SKRect(b.Left + 7, b.Top + 25, b.Right - 7, b.Top + 25 + artH);
+        }
         // the heat glow, steam and sparks stay inside this panel
         canvas.Save();
         canvas.ClipRect(new SKRect(b.Left + 1, b.Top + 1, b.Right - 1, b.Bottom - 1));
         DeviceArt(picture, gpu);
         canvas.Restore();
 
-        float detailsLeft = b.Left + leftWidth + 9;
+        float detailsLeft = onTop ? b.Left + 10 : b.Left + leftWidth + 9;
         float detailsWidth = Math.Max(1, b.Right - detailsLeft - 9);
+        float detailsTop = onTop ? picture.Bottom - 22 : b.Top;
         var load = rows.FirstOrDefault(r => r.Key == prefix + "load");
         string tempText = Temp(hero?.Temp);
         string loadText = sweep && load != null
             ? $"{Math.Round((gpu ? GpuLoad : CpuLoad) * 100):0}%"
             : Value(load, "—");
         // temperature and load share one size, the largest at which both fit (load can reach 100%)
-        float highSize = Math.Clamp(b.Height * .13f, 15, 30);
+        float highSize = onTop ? 24 : Math.Clamp(b.Height * .13f, 15, 30);
         highSize = Math.Min(highSize, .94f * highSize * detailsWidth * .58f / Math.Max(1, Ink.Measure(tempText, Fonts.NumberBold, highSize)));
         highSize = Math.Max(13, Math.Min(highSize, .94f * highSize * detailsWidth * .40f / Math.Max(1, Ink.Measure("100%", Fonts.NumberBold, highSize))));
-        float highY = b.Top + 30 + highSize;
+        float highY = detailsTop + 30 + highSize;
         Label(tempText, detailsLeft, highY, highSize, Light, detailsWidth * .58f);
         Label(loadText, b.Right - 9, highY, highSize, Light, detailsWidth * .40f, Align.Right);
         if (b.Height < 100) return true;
@@ -165,10 +217,10 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         }
         var visible = metrics.Where(m => m.Value != null).ToArray();
         if (visible.Length == 0) return true;
-        int columns = detailsWidth >= 230 ? 3 : 2;
+        int columns = onTop ? (detailsWidth >= 330 ? 4 : 3) : detailsWidth >= 230 ? 3 : 2;
         int lines = (visible.Length + columns - 1) / columns;
         float top = lineY + 6, room = b.Bottom - 8 - top;
-        float rowHeight = Math.Min(48, room / lines);
+        float rowHeight = Math.Min(onTop ? 40 : 48, room / lines);
         if (rowHeight < 25) { lines = Math.Max(1, (int)(room / 25)); rowHeight = room / lines; }
         float valueSize = Math.Clamp(rowHeight * .4f, 12, 17);
         float cell = detailsWidth / columns;
@@ -210,8 +262,9 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             var glass = Fit(tubeEmpty, SKRect.Create(x - cellWidth * .46f, y, cellWidth * .92f, artHeight));
             DrawImage(tubeEmpty, glass);
             float fill = Fraction((i < animated.Count ? animated[i] : cores[i]) / 100);
-            var inside = new SKRect(glass.Left + glass.Width * .18f, glass.Top + glass.Height * .17f,
-                glass.Right - glass.Width * .18f, glass.Top + glass.Height * .84f);
+            var inside = IsSovereign && Geom is { } g && g.TryGetProperty("core", out var c)
+                ? Project(glass, R(c[0].GetSingle(), c[1].GetSingle(), c[2].GetSingle(), c[3].GetSingle()))
+                : new SKRect(glass.Left + glass.Width * .18f, glass.Top + glass.Height * .17f, glass.Right - glass.Width * .18f, glass.Top + glass.Height * .84f);
             float level = inside.Bottom - inside.Height * fill;
             using (var restore = new SKAutoCanvasRestore(canvas))
             {
@@ -219,7 +272,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 DrawImage(tubeCold, glass);
                 float mix = settings.TempGradient ? Heat(visual.Cpu?.Temp) : 0;   // colour by temperature off: the tubes stay cool-coloured
                 if (mix > 0) DrawImage(tubeHot, glass, (byte)(mix * 255));
-                if (settings.Animation) Bubbles(inside, level, mix, fill, i + 7, 3);
+                if (settings.Animation) Bubbles(inside, level, mix, fill, i + 7, IsSovereign ? 5 : 3, IsSovereign);
             }
             if (showValue)
             {
@@ -238,9 +291,11 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         Label(ram, b.Right - 10, b.Top + 19, 14, Light, b.Width - 80, Align.Right);
         var art = ArtBox("ram.webp", new(b.Left + 8, b.Top + 26, b.Right - 8, b.Bottom - 6));
         {
-            using var tube = new SKPath(); tube.MoveTo(.09f, .27f); tube.LineTo(.91f, .27f);
+            using var tube = IsSovereign && Geom is { } g ? GeomPath(g.GetProperty("ram")[0]) : new SKPath();
+            if (!IsSovereign) { tube.MoveTo(.09f, .27f); tube.LineTo(.91f, .27f); }
             float fill = visual.Ram is { } rv ? Fraction(rv.Fill) : .3f;
-            ChannelFlow(art, tube, art.Height * .09f, Down, .3f + 1.4f * fill, 3);
+            ChannelFlow(art, tube, art.Height * (IsSovereign ? GeomThickness("ram", 0, .1f) * .9f : .09f), IsSovereign ? RichShade(.08f + .25f * fill) : Down, .3f + 1.4f * fill, 3, 0, IsSovereign ? fill : null);
+            if (IsSovereign) Glass(Metal("ram.webp"), art);
         }
         return true;
     }
@@ -261,11 +316,12 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         var driveVisual = visual.Drives.FirstOrDefault();
         if (driveVisual != null)
         {
-            using var u = new SKPath();
-            u.MoveTo(.80f, .26f); u.LineTo(.42f, .26f); u.CubicTo(.33f, .26f, .33f, .59f, .42f, .59f); u.LineTo(.80f, .59f);
+            using var u = IsSovereign && Geom is { } g ? GeomPath(g.GetProperty("nvme")[0]) : new SKPath();
+            if (!IsSovereign) { u.MoveTo(.80f, .26f); u.LineTo(.42f, .26f); u.CubicTo(.33f, .26f, .33f, .59f, .42f, .59f); u.LineTo(.80f, .59f); }
             float dh = Fraction(((live.Drives.FirstOrDefault()?.Temp ?? 40) - 30) / 40);
             if (!settings.TempGradient) dh = 0;
-            ChannelFlow(art, u, art.Height * .08f, Blend(Down, Hot, dh), .3f + 2f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))), 5);
+            ChannelFlow(art, u, art.Height * (IsSovereign ? GeomThickness("nvme", 0, .1f) * .9f : .08f), IsSovereign ? RichShade(dh) : Blend(Down, Hot, dh), .3f + 2f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))), 5, 0, IsSovereign ? .12f + .88f * Fraction(Math.Max(RealSidebar.TransferMotion(driveVisual.ReadBytes, driveVisual.ReadFill), RealSidebar.TransferMotion(driveVisual.WriteBytes, driveVisual.WriteFill))) : null);
+            if (IsSovereign) Glass(Metal("nvme.webp"), art);
         }
         int capacity = cardRows * 2;
         if (count > capacity) Label($"+{count - capacity} more", b.Right - 10, b.Top + 19, 12, Muted, 80, Align.Right);
@@ -310,11 +366,43 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         var net = live.Net;
         if (net?.Link is string link) Label($"Link {link}", b.Right - 10, b.Top + 19, 12, Muted, b.Width - 115, Align.Right);
         float split = b.Left + b.Width * .54f;
-        var art = ArtBox("network.webp", new(b.Left + 8, b.Top + 27, split, b.Bottom - 7));
+        var artBounds = new SKRect(b.Left + 8, b.Top + 27, split, b.Bottom - 7);
+        bool onTop = LoadArt(Metal("network.webp")) is not null;
+        if (onTop && LoadArt(Metal("network.webp")) is { } pic)
+            artBounds = new SKRect(b.Left + 8, b.Top + 25, b.Right - 8, b.Top + 25 + Math.Min((b.Width - 16) * pic.Height / pic.Width, (b.Height - 27) * .6f));
+        var art = ArtBox("network.webp", artBounds);
         if (settings.Animation && visual.Net is { } n)
         {
-            Flow(art, .34f, Down, Fraction(RealSidebar.TransferMotion(n.DownBytesPerSecond, n.DownFill)), false);
-            Flow(art, .70f, Up, Fraction(RealSidebar.TransferMotion(n.UpBytesPerSecond, n.UpFill)), true);
+            float down = Fraction(RealSidebar.TransferMotion(n.DownBytesPerSecond, n.DownFill)), up = Fraction(RealSidebar.TransferMotion(n.UpBytesPerSecond, n.UpFill));
+            if (IsSovereign)
+            {
+                // the two glass tubes: download runs right, upload back left
+                var tubes = Geom is { } g ? g.GetProperty("network") : default;
+                using var downTube = tubes.ValueKind == JsonValueKind.Array ? GeomPath(tubes[0]) : new SKPath();
+                using var upTube = tubes.ValueKind == JsonValueKind.Array && tubes.GetArrayLength() > 1 ? GeomPath(tubes[1]) : new SKPath();
+                ChannelFlow(art, downTube, art.Height * GeomThickness("network", 0, .08f) * .85f, RichShade(.12f), .3f + 1.6f * down, 8, 0, .1f + .9f * down);
+                ChannelFlow(art, upTube, art.Height * GeomThickness("network", 1, .08f) * .85f, RichShade(.62f), .3f + 1.6f * up, 9, 0, .1f + .9f * up);
+                Glass(Metal("network.webp"), art);
+            }
+            else
+            {
+                Flow(art, .34f, Down, down, false);
+                Flow(art, .70f, Up, up, true);
+            }
+        }
+        if (onTop)
+        {
+            // three values side by side under the picture
+            float top3 = artBounds.Bottom + 4, cw = (b.Width - 20) / 3, sz = Math.Clamp((b.Bottom - top3) * .34f, 13, 20);
+            (string C, string? V, SKColor T)[] cells = { ("↓ Download", net?.Down, Down), ("↑ Upload", net?.Up, Up),
+                ("Today", net?.Today is { Length: > 0 } td ? (td.StartsWith("Today ") ? td[6..] : td) : "—", Light) };
+            for (int i = 0; i < 3; i++)
+            {
+                float x = b.Left + 10 + i * cw, yy = top3 + (b.Bottom - 6 - top3 - 13 - sz) / 2;
+                Label(cells[i].C, x, yy + 11, 11, Muted, cw - 6);
+                Label(cells[i].V ?? "—", x, yy + 14 + sz, sz, cells[i].T, cw - 6);
+            }
+            return true;
         }
 
         float left = split + 9, width = b.Right - left - 10;
@@ -388,16 +476,20 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         }
     }
 
+    private string DeviceKey(bool gpu) => IsSovereign ? (gpu ? "gpu.webp" : "cpu.webp") : !gpu ? $"cpu-{variant:00}.webp"
+        : gpu && variant >= GpuStyles.Length ? $"gpu-{variant:00}.webp" : $"gpu-{GpuStyles[variant]}.webp";
+
     private void DeviceArt(SKRect b, bool gpu)
     {
         bool dedicatedGpu = gpu && variant >= GpuStyles.Length;
-        string key = !gpu ? $"cpu-{variant:00}.webp"
+        string key = IsSovereign ? (gpu ? "gpu.webp" : "cpu.webp") : !gpu ? $"cpu-{variant:00}.webp"
             : dedicatedGpu ? $"gpu-{variant:00}.webp" : $"gpu-{GpuStyles[variant]}.webp";
         var fitted = ArtBox(key, b);
         float load = gpu ? GpuLoad : CpuLoad;
         float heat = Heat(gpu ? visual.Gpu?.Temp : visual.Cpu?.Temp);
-        var chambers = !gpu ? CpuChambers[variant] : dedicatedGpu
-            ? DedicatedGpuChambers[variant - GpuStyles.Length] : GpuChambers[GpuStyles[variant]];
+        var chambers = IsSovereign
+            ? Geom is { } geom ? geom.GetProperty(gpu ? "gpu" : "cpu").EnumerateArray().Select(GeomBox).ToArray() : Array.Empty<SKRect>()
+            : !gpu ? CpuChambers[variant] : dedicatedGpu ? DedicatedGpuChambers[variant - GpuStyles.Length] : GpuChambers[GpuStyles[variant]];
         if (fitted.Width >= 110 && fitted.Height >= 43)
         {
             using var tag = new SKPaint { IsAntialias = true, Color = new SKColor(9, 20, 20, 235) };
@@ -435,9 +527,13 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 canvas.ClipPath(divider, SKClipOperation.Difference, true);
             }
             double? temp = gpu ? visual.Gpu?.Temp : visual.Cpu?.Temp;
+            var ports = IsSovereign && Geom is { } pg ? pg.GetProperty(gpu ? "gpu" : "cpu") : default;
+            SKPoint? Port(int i, string name) => ports.ValueKind == JsonValueKind.Array && ports.GetArrayLength() > i && ports[i].TryGetProperty(name, out var q)
+                ? Project(fitted, new SKPoint(q[0].GetSingle(), q[1].GetSingle())) : null;
             for (int i = 0; i < chambers.Length; i++)
-                Lake(Project(fitted, chambers[i]), heat, load, i + variant * 13, temp, $"lab{variant}{(gpu ? 'g' : 'c')}{i}");
+                Lake(Project(fitted, chambers[i]), heat, load, i + variant * 13, temp, $"lab{variant}{(gpu ? 'g' : 'c')}{i}", Port(i, "inlet"), Port(i, "outlet"));
         }
+        if (IsSovereign) Glass(Metal(key), fitted);
         if (gpu || !settings.Animation) return;
         var tint = Blend(Down, Hot, heat);
         switch (variant)
@@ -473,15 +569,22 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
     }
 
 
-    private void Lake(SKRect r, float heat, float load, int seed, double? temp, string key)
+    // Sovereign coolant: ice blue, turquoise, orange, ember red
+    private static SKColor RichShade(float heat) => heat < .3f ? Blend(new SKColor(52, 150, 255), new SKColor(24, 205, 205), heat / .3f)
+        : heat < .45f ? Blend(new SKColor(24, 205, 205), new SKColor(235, 210, 150), (heat - .3f) / .15f)
+        : heat < .65f ? Blend(new SKColor(235, 210, 150), new SKColor(255, 120, 34), (heat - .45f) / .2f)
+        : Blend(new SKColor(255, 120, 34), new SKColor(232, 32, 24), (heat - .65f) / .35f);
+
+    private void Lake(SKRect r, float heat, float load, int seed, double? temp, string key, SKPoint? inlet = null, SKPoint? outlet = null)
     {
+        bool rich = IsSovereign;
         if (r.Width < 4 || r.Height < 4) return;
         float rawHeat = heat;
         if (!settings.TempGradient) heat = 0;   // colour by temperature off: the coolant keeps its colour
         float t = Clock + seed * .68f;
         // the same water as the other glass designs: it fills up at start, sloshes and splashes when the value jumps,
         // pulses on a load spike, boils over when hot, freezes when cold
-        double target = (.16 + .69 * load) * SmartFx.BootFactor(settings, seed);
+        double target = (rich ? .12 + .82 * load : .16 + .69 * load) * SmartFx.BootFactor(settings, seed);
         var (fill, velocity) = Fx.Level(key, target, Clock, settings.FxSlosh && settings.Animation);
         var state = SmartFx.Track(key, Clock, fill, temp, load, settings);
         var kind = SmartFx.Active(state, Clock, settings);
@@ -492,6 +595,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 + MathF.Sin(f * 19 + t * 5.3f) * r.Height * .03f * rawHeat * rawHeat : 0);
         var shade = Blend(new SKColor(26, 140, 151), new SKColor(197, 53, 43), heat);
         if (!settings.Colourful) shade = Blend(key.Contains('g') ? new SKColor(40, 110, 220) : new SKColor(214, 160, 60), new SKColor(197, 53, 43), heat);
+        else if (rich) shade = RichShade(heat);
         var glass = new SmartFx.Glass(r, level, new[] { (r.Left + 1, r.Right - 1) },
             Math.Clamp(Math.Min(r.Width, r.Height) / 80f, .35f, 1f), Blend(Down, Hot, heat));   // small chambers: small splashes
         using (var restore = new SKAutoCanvasRestore(canvas))
@@ -511,7 +615,8 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             liquid.LineTo(r.Left, r.Bottom);
             liquid.Close();
             using var gradient = SKShader.CreateLinearGradient(new SKPoint(r.Left, level), new SKPoint(r.Left, r.Bottom),
-                new[] { shade.WithAlpha(133), shade.WithAlpha(201), shade.WithAlpha(125) }, null, SKShaderTileMode.Clamp);
+                rich ? new[] { shade.WithAlpha(170), shade.WithAlpha(225), Blend(shade, SKColors.Black, .35f).WithAlpha(215) }
+                     : new[] { shade.WithAlpha(133), shade.WithAlpha(201), shade.WithAlpha(125) }, null, SKShaderTileMode.Clamp);
             using (var fillPaint = new SKPaint { IsAntialias = true, Shader = gradient }) canvas.DrawPath(liquid, fillPaint);
             using var shine = new SKPaint { IsAntialias = true, Color = Blend(Down, Hot, heat).WithAlpha(173), Style = SKPaintStyle.Stroke, StrokeWidth = .8f };
             canvas.DrawPath(crest, shine);
@@ -525,8 +630,9 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
             if (settings.Animation)
             {
                 var (count, _) = SmartFx.BubbleScale(load, settings);
-                Bubbles(r, level, heat, load, seed, Math.Clamp((int)(r.Width / 8 * count), 3, 26));
-                if (load >= .02f)
+                Bubbles(r, level, heat, load, seed, rich ? Math.Clamp((int)(r.Width / 5 * count * (.6f + load)), 6, 60) : Math.Clamp((int)(r.Width / 8 * count), 3, 26), rich);
+                if (rich) Stream(r, level, Surf, shade, load, seed, inlet, outlet, velocity);
+                else if (load >= .02f)
                 {
                     using var jet = new SKPath();
                     float start = r.Top + r.Height * .29f;
@@ -622,10 +728,33 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         return null;
     }
 
-    private void ChannelFlow(SKRect art, SKPath unit, float width, SKColor tint, float speed, int seed, float recolour = 0)
+    private void ChannelFlow(SKRect art, SKPath unit, float width, SKColor tint, float speed, int seed, float recolour = 0, float? filled = null)
     {
-        using var path = new SKPath();
-        unit.Transform(SKMatrix.CreateScaleTranslation(art.Width, art.Height, art.Left, art.Top), path);
+        using var whole = new SKPath();
+        unit.Transform(SKMatrix.CreateScaleTranslation(art.Width, art.Height, art.Left, art.Top), whole);
+        var path = whole;
+        using var part = new SKPath();
+        if (filled is float target)
+        {
+            // Sovereign tubes fill like a glass from the inlet: the water front follows the value with a little lag and a wave
+            float f = (float)Fx.Level($"tube{seed}{variant}", Math.Clamp(target, 0, 1), Clock, settings.Animation).Item1;
+            using var m = new SKPathMeasure(whole, false);
+            float wave = settings.Animation ? MathF.Sin(Clock * 4 + seed) * width * .35f : 0;
+            float end = Math.Clamp(m.Length * f + wave, 0, m.Length);
+            if (end < 1) return;
+            m.GetSegment(0, end, part, true);
+            path = part;
+            if (m.GetPositionAndTangent(end, out var front, out var dir))
+            {
+                // the meniscus: a bright curved front
+                using var lip = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1, width * .12f), StrokeCap = SKStrokeCap.Round, Color = SKColors.White.WithAlpha(190) };
+                var n = new SKPoint(-dir.Y, dir.X);
+                using var arc = new SKPath();
+                arc.MoveTo(front.X + n.X * width * .42f, front.Y + n.Y * width * .42f);
+                arc.QuadTo(front.X + dir.X * width * .35f, front.Y + dir.Y * width * .35f, front.X - n.X * width * .42f, front.Y - n.Y * width * .42f);
+                canvas.DrawPath(arc, lip);
+            }
+        }
         if (recolour > 0)
         {
             // the water in the picture takes the colour of the temperature, keeping its light and shade
@@ -633,9 +762,10 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
                 Color = tint.WithAlpha((byte)(255 * recolour)), BlendMode = SKBlendMode.Color };
             canvas.DrawPath(path, hue);
         }
-        using var body = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeCap = SKStrokeCap.Round, Color = tint.WithAlpha(70), BlendMode = SKBlendMode.Screen };
+        using var body = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeCap = SKStrokeCap.Round, Color = tint.WithAlpha((byte)(IsSovereign ? 150 : 70)), BlendMode = SKBlendMode.Screen };
         canvas.DrawPath(path, body);
         if (!settings.Animation) return;
+        if (IsSovereign) TubeLife(path, width, speed, seed);
         using var streak = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width * .55f, StrokeCap = SKStrokeCap.Round, BlendMode = SKBlendMode.Plus,
             MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, width * .25f) };
         float len = new SKPathMeasure(path).Length;
@@ -644,16 +774,152 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         canvas.DrawPath(path, streak);
     }
 
-    private void Bubbles(SKRect r, float level, float heat, float load, int seed, int count)
+    /// <summary>Sovereign tubes: bubbles ride the current through the glass, faster under load.</summary>
+    private void TubeLife(SKPath path, float width, float speed, int seed)
     {
-        using var bubble = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .63f };
+        using var measure = new SKPathMeasure(path, false);
+        float len = measure.Length;
+        if (len < 4 || width < 2) return;
+        int count = Math.Clamp((int)(len / (width * 1.3f)), 4, 44);
+        using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(.6f, width * .05f) };
+        using var core = new SKPaint { IsAntialias = true };
         for (int i = 0; i < count; i++)
         {
-            float progress = Frac(Clock * (.21f + .37f * load + .022f * (i % 4)) + (i + seed) * .618f);
-            float x = r.Left + r.Width * (.10f + .8f * Frac((i + seed) * .3819f));
+            float d = Frac(Clock * speed * .22f * (.8f + .4f * Frac(i * .53f)) + (i + seed) * .618f) * len;
+            if (!measure.GetPositionAndTangent(d, out var at, out var tangent)) continue;
+            float side = (Frac(i * .37f + seed * .11f) - .5f) * width * .55f + MathF.Sin(Clock * 5 + i) * width * .05f;
+            var p = new SKPoint(at.X - tangent.Y * side, at.Y + tangent.X * side);
+            float radius = width * (.07f + .06f * (i % 3));
+            float fadeEnds = Math.Min(1, Math.Min(d, len - d) / (width * 2));
+            ring.Color = SKColors.White.WithAlpha((byte)(170 * fadeEnds));
+            canvas.DrawCircle(p, radius, ring);
+            core.Color = SKColors.White.WithAlpha((byte)(70 * fadeEnds));
+            canvas.DrawCircle(p.X - radius * .3f, p.Y - radius * .3f, radius * .35f, core);
+        }
+    }
+
+    private void Bubbles(SKRect r, float level, float heat, float load, int seed, int count, bool rich = false)
+    {
+        using var bubble = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = rich ? .8f : .63f };
+        using var core = new SKPaint { IsAntialias = true };
+        for (int i = 0; i < count; i++)
+        {
+            float speed = rich ? .25f + .9f * load + .05f * (i % 5) : .21f + .37f * load + .022f * (i % 4);
+            float progress = Frac(Clock * speed + (i + seed) * .618f);
+            float wobble = rich ? MathF.Sin(Clock * 6 + i * 1.7f) * (1 + 2.5f * load) * progress : 0;
+            float x = r.Left + r.Width * (.08f + .84f * Frac((i + seed) * .3819f)) + wobble;
             float y = r.Bottom - progress * (r.Bottom - level);
-            bubble.Color = Blend(Down, Hot, heat).WithAlpha((byte)(38 + MathF.Sin(progress * MathF.PI) * 106));
-            canvas.DrawCircle(x, y, .55f + .24f * (i % 4), bubble);
+            byte alpha = (byte)(38 + MathF.Sin(progress * MathF.PI) * (rich ? 170 : 106));
+            float radius = rich ? (.6f + .45f * (i % 4)) * (.7f + 1.1f * load) * (.6f + .6f * progress) : .55f + .24f * (i % 4);
+            bubble.Color = (rich ? SKColors.White : Blend(Down, Hot, heat)).WithAlpha(alpha);
+            canvas.DrawCircle(x, y, radius, bubble);
+            if (rich)
+            {
+                core.Color = SKColors.White.WithAlpha((byte)(alpha / 3));
+                canvas.DrawCircle(x - radius * .3f, y - radius * .3f, radius * .35f, core);
+            }
+        }
+    }
+
+    /// <summary>Sovereign: coolant pours in at the real inlet and falls to the surface; at the outlet it swirls away.</summary>
+    private void Stream(SKRect r, float level, Func<float, float> surf, SKColor shade, float load, int seed, SKPoint? inlet, SKPoint? outlet, double velocity)
+    {
+        float t = Clock + seed * .41f;
+        float pour = Math.Clamp(.15f + load + (float)Math.Max(0, velocity) * 3, 0, 1.4f);
+        if (inlet is { } a)
+        {
+            bool fromLeft = a.X < r.MidX;
+            bool fromTop = a.Y <= r.Top + r.Height * .08f && a.X > r.Left + 2 && a.X < r.Right - 2;   // the inlet sits in the lid: it pours straight down
+            float x0 = fromTop ? a.X : fromLeft ? r.Left + 1 : r.Right - 1;
+            float y0 = fromTop ? r.Top : Math.Clamp(a.Y, r.Top + 3, r.Bottom - 3);
+            float reach = fromTop ? r.Width * .02f * MathF.Sin(t * 2) : r.Width * (.10f + .22f * pour);
+            float x1 = x0 + (fromLeft ? reach : -reach);
+            float f1 = (x1 - r.Left) / r.Width;
+            float y1 = surf(Math.Clamp(f1, 0, 1));
+            using var jet = new SKPath();
+            jet.MoveTo(x0, y0);
+            if (y1 > y0 + 2)
+                jet.CubicTo(x0 + (x1 - x0) * .55f, y0, x1, y0 + (y1 - y0) * .25f, x1, y1);
+            else jet.LineTo(x1, y0);     // inlet below the surface: a current under water
+            float width = 1.2f + 4.2f * pour;
+            using var body = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = width, Color = shade.WithAlpha((byte)(y1 > y0 + 2 ? 200 : 110)) };
+            canvas.DrawPath(jet, body);
+            body.StrokeWidth = Math.Max(.6f, width * .3f);
+            body.Color = SKColors.White.WithAlpha(120);
+            canvas.DrawPath(jet, body);
+            Pulse(jet, SKColors.White, Math.Min(1, pour), !fromLeft);
+            if (y1 > y0 + 2)
+            {
+                // the splash where it hits the surface: rings and a little spray
+                using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = .9f };
+                for (int k = 0; k < 3; k++)
+                {
+                    float phase = Frac(t * (1.2f + pour) + k / 3f);
+                    float rx = (2 + width * 2.2f) * (.3f + phase), ry = rx * .28f;
+                    ring.Color = SKColors.White.WithAlpha((byte)(170 * (1 - phase)));
+                    canvas.DrawOval(new SKRect(x1 - rx, y1 - ry, x1 + rx, y1 + ry), ring);
+                }
+                using var spray = new SKPaint { IsAntialias = true };
+                for (int k = 0; k < (int)(4 + 8 * pour); k++)
+                {
+                    float phase = Frac(t * 1.9f + k * .37f);
+                    float sx = x1 + (Frac(k * .618f) - .5f) * width * 5 * phase;
+                    float sy = y1 - MathF.Sin(phase * MathF.PI) * (3 + 7 * pour);
+                    spray.Color = SKColors.White.WithAlpha((byte)(180 * (1 - phase)));
+                    canvas.DrawCircle(sx, sy, .5f + .5f * Frac(k * .3f), spray);
+                }
+                // a cloud of fine bubbles driven under the surface
+                for (int k = 0; k < (int)(6 + 14 * pour); k++)
+                {
+                    float phase = Frac(t * .8f + k * .29f);
+                    float bx = x1 + (Frac(k * .73f) - .5f) * width * 6;
+                    float by = y1 + phase * Math.Min(r.Bottom - y1, 6 + 22 * pour);
+                    spray.Color = SKColors.White.WithAlpha((byte)(150 * (1 - phase)));
+                    canvas.DrawCircle(bx, by, .45f + .4f * Frac(k * .5f), spray);
+                }
+            }
+        }
+        if (outlet is { } o)
+        {
+            bool toLeft = o.X < r.MidX;
+            float ox = toLeft ? r.Left + 4 : r.Right - 4;
+            float oy = Math.Clamp(o.Y, r.Top + 4, r.Bottom - 4);
+            float drain = Math.Clamp(.2f + load + (float)Math.Max(0, -velocity) * 4, 0, 1.4f);
+            if (oy > level + 2)
+            {
+                // under water: a swirl pulling into the outlet
+                using var swirl = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = .9f };
+                for (int k = 0; k < 4; k++)
+                {
+                    float rad = 2.5f + k * (2 + 2.5f * drain);
+                    float start = (t * (140 + 220 * drain) + k * 70) % 360;
+                    swirl.Color = SKColors.White.WithAlpha((byte)(110 - k * 22));
+                    using var arc = new SKPath();
+                    arc.AddArc(new SKRect(ox - rad + (toLeft ? rad : -rad), oy - rad * .6f, ox + rad + (toLeft ? rad : -rad), oy + rad * .6f), start, 200);
+                    canvas.DrawPath(arc, swirl);
+                }
+            }
+            else if (o.Y <= r.Top + r.Height * .08f)
+            {
+                // an outlet in the lid: the pump pulls a thin column up out of the water
+                float cx = Math.Clamp(o.X, r.Left + 3, r.Right - 3);
+                using var column = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, StrokeWidth = 1 + 2.5f * drain, Color = shade.WithAlpha(150) };
+                canvas.DrawLine(cx, level, cx, r.Top, column);
+                using var dot = new SKPaint { IsAntialias = true };
+                for (int k = 0; k < 5; k++)
+                {
+                    float phase = Frac(t * (1 + drain) + k * .2f);
+                    dot.Color = SKColors.White.WithAlpha((byte)(170 * (1 - phase)));
+                    canvas.DrawCircle(cx, level - phase * (level - r.Top), .7f + .6f * drain, dot);
+                }
+            }
+            else
+            {
+                // above the surface: the outlet only drips
+                using var drip = new SKPaint { IsAntialias = true, Color = shade.WithAlpha(190) };
+                float phase = Frac(t * (.9f + drain));
+                canvas.DrawCircle(ox + (toLeft ? 2 : -2), oy + phase * Math.Max(2, level - oy), 1 + drain, drip);
+            }
         }
     }
 
@@ -691,6 +957,7 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
     /// <summary>The shared parts in the chosen metal: each design its own in turn, or the one picked under Colours.</summary>
     private string Metal(string key)
     {
+        if (IsSovereign) return SetKey(key);
         if (key.StartsWith("cpu-") || key.StartsWith("gpu-")) return key;
         string metal = Array.IndexOf(Metals, settings.LabMetal) >= 0 ? settings.LabMetal : Metals[variant % Metals.Length];
         if (metal == "chrome") return key;
@@ -725,7 +992,9 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
     private static SKImage? LoadArt(string key)
     {
         if (Art.TryGetValue(key, out var result)) return result;
-        using var stream = typeof(InstrumentLab).Assembly.GetManifestResourceStream($"instrument-lab/{key}");
+        // a Sovereign set's parts are named s01-cpu.webp and so on
+        bool set = key.Length > 4 && key[0] == 's' && char.IsDigit(key[1]) && char.IsDigit(key[2]) && key[3] == '-';
+        using var stream = typeof(InstrumentLab).Assembly.GetManifestResourceStream($"{(set ? "sovereign" : "instrument-lab")}/{key}");
         return Art[key] = stream != null ? SKImage.FromEncodedData(stream) : null;
     }
 

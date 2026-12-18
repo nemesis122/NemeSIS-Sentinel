@@ -568,7 +568,7 @@ public sealed class Scene
         if (logo != null) C.DrawImage(logo, new SKRect(b.Left, b.Top + 4, b.Left + 30, b.Top + 34), HiQ);
         bool instrumentTitle = design.IsInstrumentLab();
         bool glassworksTitle = design.Family is Designs.GlassworksCoolant or Designs.GlassworksInstruments || instrumentTitle;
-        string title = instrumentTitle ? Designs.InstrumentLab : glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
+        string title = instrumentTitle ? (design.IsSovereign() ? Designs.Sovereign : Designs.InstrumentLab) : glassworksTitle ? "NemeSIS Glassworks" : "NemeSIS Sentinel";
         // Keep a clear gap to the clock: the longer Glassworks title shrinks on narrow sidebars.
         float titleWidth = glassworksTitle
             ? Math.Max(1, b.Width - 40 - (!adminInHeader && r.Alarm == null
