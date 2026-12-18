@@ -41,6 +41,8 @@ public sealed class Readout
     public string GpuName { get; init; } = "";
     public IReadOnlyList<Row> CpuRows { get; init; } = Array.Empty<Row>();
     public IReadOnlyList<double> Cores { get; init; } = Array.Empty<double>();
+    /// <summary>Cores holds one load per logical processor (thread), not per physical core.</summary>
+    public bool CoresAreThreads { get; init; }
     public IReadOnlyList<Row> GpuRows { get; init; } = Array.Empty<Row>();
     public string? Gpu2Name { get; init; }
     public IReadOnlyList<Row> Gpu2Rows { get; init; } = Array.Empty<Row>();
@@ -138,7 +140,8 @@ public sealed class ReadoutBuilder
         }
         last = now;
 
-        bool instrumentLab = Designs.Get(set.Design).IsInstrumentLab();
+        // the full-sidebar designs that list every drive (not only C:)
+        bool instrumentLab = Designs.Get(set.Design).IsInstrumentLab() || Designs.Get(set.Design).IsCrystal();
         // CPU
         CpuInfo? c = s.Cpu;
         Hero? cpuHero = null; var cpuRows = new List<Row>(); IReadOnlyList<double> cores = Array.Empty<double>();
@@ -318,7 +321,7 @@ public sealed class ReadoutBuilder
         return new Readout
         {
             Cpu = cpuHero, Gpu = gpuHero, CpuName = set.ShowHardwareNames ? c?.Name ?? "" : "", GpuName = set.ShowHardwareNames ? main?.Name ?? "" : "",
-            CpuRows = cpuRows, Cores = cores, GpuRows = gpuRows,
+            CpuRows = cpuRows, Cores = cores, CoresAreThreads = c?.CoreLoadsAreThreads == true && cores.Count > 0, GpuRows = gpuRows,
             Gpu2Name = gpu2Rows.Count > 0 ? (set.ShowHardwareNames ? second!.Name : "") : null, Gpu2Rows = gpu2Rows,
             IgpuName = igpuRows.Count > 0 ? (set.ShowHardwareNames ? igpu!.Name : "") : null, IgpuRows = igpuRows,
             Fans = Array.Empty<FanRow>(), AllFans = fans, Ram = ram, RamTotal = ramTotal, RamAvailableGb = ramAvailableGb, Drives = drives, Net = net, Board = board,
@@ -395,7 +398,7 @@ public static class ReadoutBlend
         {
             Alarm = r.Alarm, NeedsAdmin = r.NeedsAdmin, NeedsDriver = r.NeedsDriver,
             Cpu = Hh(r.Cpu), Gpu = Hh(r.Gpu), CpuName = r.CpuName, GpuName = r.GpuName,
-            CpuRows = R(r.CpuRows), Cores = r.Cores.Select(c => L(c, Math.Max(c, 99), k)).ToList(), GpuRows = R(r.GpuRows),
+            CpuRows = R(r.CpuRows), Cores = r.Cores.Select(c => L(c, Math.Max(c, 99), k)).ToList(), CoresAreThreads = r.CoresAreThreads, GpuRows = R(r.GpuRows),
             Gpu2Name = r.Gpu2Name, Gpu2Rows = R(r.Gpu2Rows), IgpuName = r.IgpuName, IgpuRows = R(r.IgpuRows),
             Fans = r.Fans.Select(f => f with { Fill = L(f.Fill, Math.Max(f.Fill, .99), k) }).ToList(), AllFans = r.AllFans.Select(f => f with { Fill = L(f.Fill, Math.Max(f.Fill, .99), k) }).ToList(),
             Ram = r.Ram == null ? null : r.Ram with { Fill = L(r.Ram.Fill, Math.Max(r.Ram.Fill, .99), k) }, RamTotal = r.RamTotal, RamAvailableGb = r.RamAvailableGb,
@@ -420,7 +423,7 @@ public static class ReadoutBlend
         {
             Alarm = b.Alarm, NeedsAdmin = b.NeedsAdmin, NeedsDriver = b.NeedsDriver,
             Cpu = H(a.Cpu, b.Cpu, k), Gpu = H(a.Gpu, b.Gpu, k), CpuName = b.CpuName, GpuName = b.GpuName,
-            CpuRows = Rows(a.CpuRows, b.CpuRows, k), Cores = cores, GpuRows = Rows(a.GpuRows, b.GpuRows, k),
+            CpuRows = Rows(a.CpuRows, b.CpuRows, k), Cores = cores, CoresAreThreads = b.CoresAreThreads, GpuRows = Rows(a.GpuRows, b.GpuRows, k),
             Gpu2Name = b.Gpu2Name, Gpu2Rows = Rows(a.Gpu2Rows, b.Gpu2Rows, k), IgpuName = b.IgpuName, IgpuRows = Rows(a.IgpuRows, b.IgpuRows, k),
             Fans = fans, AllFans = b.AllFans.Select(f => a.AllFans.FirstOrDefault(x => x.Key == f.Key) is { } o ? f with { Rpm = L(o.Rpm, f.Rpm, k), Fill = F(o.Fill, f.Fill, k) } : f).ToList(), Ram = a.Ram != null && b.Ram != null ? b.Ram with { Fill = F(a.Ram.Fill, b.Ram.Fill, k) } : b.Ram, RamTotal = b.RamTotal,
             Drives = drives, Net = net, Board = Rows(a.Board, b.Board, k), Found = b.Found, Limited = b.Limited, Source = b.Source,

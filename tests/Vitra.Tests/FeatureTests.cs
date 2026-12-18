@@ -10,7 +10,7 @@ public class FeatureTests
     [Fact]
     public void Glassworks_keeps_transfer_rates_anchored_in_the_headers()
     {
-        foreach (var design in Designs.All.Where(d => d.IsRealSidebar() && !d.IsInstrumentLab()))
+        foreach (var design in Designs.All.Where(d => d.IsRealSidebar() && !d.IsInstrumentLab() && !d.IsCrystal()))
         foreach (var edge in Enum.GetValues<Edge>())
         {
             var settings = new VitraSettings { Design = design.Id, Edge = edge, Animation = false };
@@ -79,7 +79,7 @@ public class FeatureTests
     [Fact]
     public void Glassworks_shows_full_load_during_a_design_change()
     {
-        foreach (var design in Designs.All.Where(d => d.IsRealSidebar() && !d.IsInstrumentLab()))
+        foreach (var design in Designs.All.Where(d => d.IsRealSidebar() && !d.IsInstrumentLab() && !d.IsCrystal()))
         foreach (var edge in new[] { Edge.Right, Edge.Top })
         {
             var settings = new VitraSettings { Design = design.Id, Edge = edge };
@@ -114,6 +114,51 @@ public class FeatureTests
             foreach (var part in new[] { "cpu", "gpu", "ram", "nvme", "network", "core" })
                 Assert.True(geom.RootElement.TryGetProperty(part, out _), $"{design.Id}: {part}");
             Assert.Equal(2, geom.RootElement.GetProperty("network").GetArrayLength());
+        }
+    }
+
+    [Fact]
+    public void Every_Crystal_design_has_its_glass_parts_and_liquid_positions()
+    {
+        var sets = Designs.All.Where(d => d.IsCrystal()).ToArray();
+        Assert.Equal(Enumerable.Range(1, 10).Select(i => $"crystal-{i:00}"), sets.Select(d => d.Id));
+        var resources = typeof(Scene).Assembly.GetManifestResourceNames().ToHashSet(StringComparer.Ordinal);
+        Assert.Contains("crystal/01-core.webp", resources);
+        foreach (var design in sets)
+        {
+            int set = design.GlassworksVariant - 200;
+            Assert.Equal($"crystal-{set:00}", design.Id);
+            using var stream = typeof(Scene).Assembly.GetManifestResourceStream($"crystal/{set:00}-geom.json")!;
+            using var geom = System.Text.Json.JsonDocument.Parse(stream);
+            foreach (var part in new[] { "cpu", "ram", "nvme", "network" })
+            {
+                Assert.Contains($"crystal/{set:00}-{part}.webp", resources);
+                var inner = geom.RootElement.GetProperty(part).GetProperty("inner");
+                float x = inner[0].GetSingle(), y = inner[1].GetSingle(), w = inner[2].GetSingle(), h = inner[3].GetSingle();
+                Assert.True(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1 && y + h <= 1, $"{design.Id}: {part}");
+                Assert.Contains(geom.RootElement.GetProperty(part).GetProperty("shape").GetString(), new[] { "rect", "round", "octagon", "capsule" });
+            }
+        }
+    }
+
+    [Fact]
+    public void Crystal_designs_show_a_dash_for_missing_readings_and_name_threads_as_threads()
+    {
+        foreach (var design in Designs.All.Where(d => d.IsCrystal()))
+        {
+            var settings = new VitraSettings { Design = design.Id, Edge = Edge.Right };
+            // no sensors at all: every value is a dash, nothing is invented
+            var empty = new Readout();
+            using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+            var scene = new Scene(surface.Canvas, empty, settings, 1.3f, null);
+            scene.Draw(380, 1080, "21:47");
+            Assert.Contains(scene.Texts, t => t.Text == "—");
+            Assert.DoesNotContain(scene.Texts, t => t.Text.Contains("°C") && t.Text.Any(char.IsDigit));
+            // sixteen logical processors read from "Thread #n" sensors
+            var threads = new Readout { Cores = Enumerable.Repeat(40.0, 16).ToList(), CoresAreThreads = true };
+            var withThreads = new Scene(surface.Canvas, threads, settings, 1.3f, null);
+            withThreads.Draw(380, 1080, "21:47");
+            Assert.Contains(withThreads.Texts, t => t.Text == "16 threads");
         }
     }
 

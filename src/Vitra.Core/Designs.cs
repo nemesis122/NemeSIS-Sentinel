@@ -19,6 +19,7 @@ public static class Designs
     public const string GlassworksInstruments = "Glassworks Instruments";
     public const string InstrumentLab = "NemeSIS Instrument Lab";
     public const string Sovereign = "NemeSIS Sovereign";
+    public const string Crystal = "NemeSIS Crystal";
     public const string CoolantSocketBlock = "glassworks-coolant-socket-block";
     public const string CoolantImmersionSlot = "glassworks-coolant-immersion-slot";
     public const string CoolantManifoldGrid = "glassworks-coolant-manifold-grid";
@@ -37,10 +38,12 @@ public static class Designs
     private static Design InstrumentDesign(string id, string name) =>
         new(id, name, id, LiquidEffect.Bubbles, GlassworksInstruments);
 
-    public static bool IsRealSidebar(this Design design) => design.Family is Glassworks or GlassworksCoolant or GlassworksInstruments or InstrumentLab or Sovereign;
+    public static bool IsRealSidebar(this Design design) => design.Family is Glassworks or GlassworksCoolant or GlassworksInstruments or InstrumentLab or Sovereign or Crystal;
     /// <summary>Drawn by the Instrument Lab: its own designs and the NemeSIS Sovereign sets.</summary>
     public static bool IsInstrumentLab(this Design design) => design.Family is InstrumentLab or Sovereign;
     public static bool IsSovereign(this Design design) => design.Family == Sovereign;
+    /// <summary>NemeSIS Crystal: clear glass in silver aluminium, drawn live (see CrystalGlass).</summary>
+    public static bool IsCrystal(this Design design) => design.Family == Crystal;
     public static bool IsGlassworksInstrument(this Design design) => design.Family == GlassworksInstruments;
     public static bool IsCoolantHardware(this Design design) =>
         design.Id is CoolantSocketBlock or CoolantImmersionSlot or CoolantManifoldGrid;
@@ -50,6 +53,8 @@ public static class Designs
     public const string Mechanics = "NemeSIS Mechanics";
     private static Design SovereignDesign(string name, int set) =>
         new($"sovereign-{set:00}", name, $"sovereign-{set:00}", LiquidEffect.Bubbles, Sovereign) { GlassworksVariant = 100 + set };
+    private static Design CrystalDesign(string name, int set) =>
+        new($"crystal-{set:00}", $"{set:00} · {name}", $"crystal-{set:00}", LiquidEffect.Bubbles, Crystal) { GlassworksVariant = 200 + set };
     private static Design LabDesign(string name, int variant) =>
         new($"instrument-lab-{variant:00}", name, $"instrument-lab-{variant:00}", LiquidEffect.Bubbles, InstrumentLab)
         { GlassworksVariant = variant };
@@ -162,6 +167,16 @@ public static class Designs
         LabDesign("20 · Cascade Bridge", 20),
         SovereignDesign("01 · Sovereign", 1),
         SovereignDesign("02 · Black Diamond", 2),
+        CrystalDesign("Classic Tank", 1),
+        CrystalDesign("Knurled Cylinder", 2),
+        CrystalDesign("Laboratory", 3),
+        CrystalDesign("Pure Glass", 4),
+        CrystalDesign("Porthole", 5),
+        CrystalDesign("Dual Cylinder", 6),
+        CrystalDesign("Octagon", 7),
+        CrystalDesign("Capsule", 8),
+        CrystalDesign("Twin Tube", 9),
+        CrystalDesign("Flat Glass", 10),
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
         new Design("vortex-tubes", "Vortex Tubes", "capsule", LiquidEffect.Vortex, "Lumen favourites"),
         new Design("jelly-tubes", "Jelly Tubes", "testtube", LiquidEffect.Jelly, "Lumen favourites"),
@@ -508,7 +523,7 @@ public static class Designs
     /// <summary>Heroes that show every reading on top and fill the space they get.</summary>
     public static bool IsAllValues(this Design d) => d.Family == "All values";
     /// <summary>The 12 groups shown in the settings, on the website and in the first-start wizard, in this order.</summary>
-    public static readonly string[] GroupOrder = { Glassworks, GlassworksCoolant, GlassworksInstruments, InstrumentLab, Sovereign, Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
+    public static readonly string[] GroupOrder = { Glassworks, GlassworksCoolant, GlassworksInstruments, InstrumentLab, Sovereign, Crystal, Mechanics, "Luxury 3D", "All values", "Glass tech", "Aurora Glass", "Real 3D", "NemeSIS originals", "Lumen classics", "Glass shapes" };
     /// <summary>The settings group a design is listed under.</summary>
     public static string Group(this Design d) => d.IsRealSidebar() ? d.Family : d.IsLuxury() ? "Luxury 3D" : d.IsAllValues() ? "All values" : d.Family == "Glass tech" ? "Glass tech" : d.Family == "Aurora Glass" ? "Aurora Glass" : d.Is3D() ? d.Family : d.IsOriginal() ? "NemeSIS originals" : d.IsLumen() ? "Lumen classics" : "Glass shapes";
 }

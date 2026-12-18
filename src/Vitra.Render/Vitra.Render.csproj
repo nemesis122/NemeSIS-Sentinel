@@ -8,6 +8,7 @@
     <EmbeddedResource Include="Instruments\*.webp" LogicalName="instruments/%(Filename)%(Extension)" />
     <EmbeddedResource Include="InstrumentLab\*.webp;InstrumentLab\*.png" LogicalName="instrument-lab/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Sovereign\*.webp;Sovereign\*.png;Sovereign\*.json" LogicalName="sovereign/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Crystal\*.webp;Crystal\*.json" LogicalName="crystal/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Scenes\*.webp" LogicalName="scenes/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Hardware\**\*.webp;Hardware\**\poster.png" LogicalName="hardware/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="Mechanics\Water\*.png" LogicalName="water/%(Filename)%(Extension)" />

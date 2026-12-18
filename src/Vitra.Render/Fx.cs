@@ -15,7 +15,10 @@ public static class Fx
 
     /// <summary>The liquid level as shown: follows the value like real water, overshooting and swinging back
     /// when it jumps. Returns the level and how fast it moves (for tilting the surface).</summary>
-    public static (double Fill, double Vel) Level(string key, double fill, float t, bool on)
+    public static (double Fill, double Vel) Level(string key, double fill, float t, bool on) => Level(key, fill, t, on, 90, 4.2);
+
+    /// <summary>The same with its own spring: stiffness and damping per second (a damped spring on delta time).</summary>
+    public static (double Fill, double Vel) Level(string key, double fill, float t, bool on, double stiffness, double damping)
     {
         lock (gate)
         {
@@ -23,7 +26,7 @@ public static class Fx
             float dt = t - sp.T; sp.T = t;
             if (!on || dt <= 0 || dt > 1) { sp.Pos = fill; sp.Vel = 0; return (fill, 0); }
             int n = (int)Math.Ceiling(dt / .008f); double h = dt / n;
-            for (int i = 0; i < n; i++) { double a = 90 * (fill - sp.Pos) - 4.2 * sp.Vel; sp.Vel += a * h; sp.Pos += sp.Vel * h; }
+            for (int i = 0; i < n; i++) { double a = stiffness * (fill - sp.Pos) - damping * sp.Vel; sp.Vel += a * h; sp.Pos += sp.Vel * h; }
             return (Math.Clamp(sp.Pos, 0, 1.04), sp.Vel);
         }
     }

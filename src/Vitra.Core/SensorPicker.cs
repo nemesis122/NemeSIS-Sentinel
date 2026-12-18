@@ -221,7 +221,7 @@ public static class SensorPicker
 			select s.Value).Max() ?? (from s in list4
 			where s.Type == "Voltage" && s.Name.EndsWith(" VID", StringComparison.OrdinalIgnoreCase)
 			select s.Value).Max();
-		return new CpuInfo(sensorNode.Name.Trim(), num, load, array, clockMhz, powerW, voltage, CpuFan(hardware));
+		return new CpuInfo(sensorNode.Name.Trim(), num, load, array, clockMhz, powerW, voltage, CpuFan(hardware)) { CoreLoadsAreThreads = list2.Count > 0 };
 	}
 
 	public static double? CpuFan(IReadOnlyList<SensorNode> hardware)

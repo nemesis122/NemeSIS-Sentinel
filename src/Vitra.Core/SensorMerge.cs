@@ -115,6 +115,7 @@ public static class SensorMerge
 		{
 			Temperature = (local.Temperature ?? ohm.Temperature),
 			CoreLoads = ((local.CoreLoads.Count > 0) ? local.CoreLoads : ohm.CoreLoads),
+			CoreLoadsAreThreads = ((local.CoreLoads.Count > 0) ? local.CoreLoadsAreThreads : ohm.CoreLoadsAreThreads),
 			ClockMhz = (local.ClockMhz ?? ohm.ClockMhz),
 			PowerW = (local.PowerW ?? ohm.PowerW),
 			Voltage = (local.Voltage ?? ohm.Voltage),
@@ -137,6 +138,7 @@ public static class SensorMerge
 			Temperature = (ext.Temperature ?? local.Temperature),
 			Load = (ext.Load ?? local.Load),
 			CoreLoads = ((ext.CoreLoads.Count > 0) ? ext.CoreLoads : local.CoreLoads),
+			CoreLoadsAreThreads = ((ext.CoreLoads.Count > 0) ? ext.CoreLoadsAreThreads : local.CoreLoadsAreThreads),
 			ClockMhz = (ext.ClockMhz ?? local.ClockMhz),
 			PowerW = (ext.PowerW ?? local.PowerW),
 			Voltage = (ext.Voltage ?? local.Voltage),

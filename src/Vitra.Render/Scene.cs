@@ -114,6 +114,17 @@ public sealed class Scene
     {
         C.TotalMatrix.TryInvert(out baseInv);
         DesignMemory.Touch(design.Id);
+        if (design.IsCrystal())
+        {
+            // drawn live; where it does not fit (a bar along the top or bottom, a very low window) the compact bar
+            if (!new CrystalGlass(C, ink, r, HeroReadout ?? r, set, design.GlassworksVariant - 200, g.T).Draw(width, height))
+                new InstrumentLab(C, ink, r, HeroReadout ?? r, set, 13, g.T).Draw(width, height);
+            ink.Owner = "header";
+            adminInHeader = ButtonOn;
+            HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
+            if (r.Alarm != null) AlarmFrame(width, height);
+            return;
+        }
         if (design.IsInstrumentLab())
         {
             new InstrumentLab(C, ink, r, HeroReadout ?? r, set, design.GlassworksVariant, g.T).Draw(width, height);
