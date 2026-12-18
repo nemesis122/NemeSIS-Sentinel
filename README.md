@@ -1,6 +1,6 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 446 designs in 15 groups – Glassworks, Glassworks Coolant, Glassworks Instruments, NemeSIS Instrument Lab, NemeSIS Sovereign, NemeSIS Crystal, NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 458 designs in 15 groups – Glassworks, Glassworks Coolant, Glassworks Instruments, NemeSIS Instrument Lab, NemeSIS Sovereign, NemeSIS Crystal, NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
@@ -27,7 +27,7 @@
 - **Path traced** – 64 of the 68 real 3D designs are rendered with real light in Blender Cycles: real glass that refracts, polished copper, chrome and gold with studio highlights, soft shadows. The liquids, fans and glows still move with your values.
 - **Moving path-traced pieces** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
 - **Living waves and real liquid** – the liquid follows the load, sloshes on jumps, with caustics, meniscus and bursting bubbles; comet orbits and liquid-metal rings on the real 3D pieces.
-- **446 designs in 15 groups** – 40 Glassworks, 13 Glassworks Coolant, 30 Glassworks Instruments, 21 NemeSIS Instrument Lab, 2 NemeSIS Sovereign, 11 NemeSIS Crystal (photographed glass and silver aluminium, live ice-blue coolant), 66 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a preview for every design (shipped with the app, so the settings open fast), search and favourites.
+- **458 designs in 15 groups** – 40 Glassworks, 13 Glassworks Coolant, 30 Glassworks Instruments, 21 NemeSIS Instrument Lab, 2 NemeSIS Sovereign, 23 NemeSIS Crystal (photographed glass and silver aluminium, live ice-blue coolant), 66 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a preview for every design (shipped with the app, so the settings open fast), search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
 - **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi, up to 30 pictures a second, with the overheat alarm on the phone (off until you switch it on).

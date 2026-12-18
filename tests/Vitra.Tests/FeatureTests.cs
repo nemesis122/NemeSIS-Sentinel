@@ -129,6 +129,15 @@ public class FeatureTests
         {
             int set = design.GlassworksVariant - 200;
             Assert.Equal($"crystal-{set:00}", design.Id);
+            if (design.Id is ClassicTankFlow.Dark or ClassicTankFlow.Chrome)
+            {
+                // 22/23 Classic Tank Dark and Chrome: their own renderer and pictures
+                foreach (var part in new[] { "cpu", "ram", "nvme", "network", "core" })
+                    foreach (var tone in new[] { "", "-full", "-amber", "-ruby" })
+                        Assert.Contains($"classicflow/{part}{tone}.webp", resources);
+                Assert.Contains("classicflow/geom.json", resources);
+                continue;
+            }
             using var stream = typeof(Scene).Assembly.GetManifestResourceStream($"crystal/{set:00}-geom.json")!;
             using var geom = System.Text.Json.JsonDocument.Parse(stream);
             foreach (var part in new[] { "cpu", "ram", "nvme", "network" })

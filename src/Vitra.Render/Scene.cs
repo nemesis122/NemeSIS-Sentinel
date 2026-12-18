@@ -116,8 +116,16 @@ public sealed class Scene
         DesignMemory.Touch(design.Id);
         if (design.IsCrystal())
         {
-            // drawn live; where it does not fit (a bar along the top or bottom, a very low window) the compact bar
-            if (!new CrystalGlass(C, ink, r, HeroReadout ?? r, set, design.GlassworksVariant - 200, g.T).Draw(width, height))
+            // 22/23 Classic Tank Dark and Chrome: their own renderer with water inlet and outlet; where it does not fit,
+            // the 01 Classic Tank they come from
+            int crystal = design.GlassworksVariant - 200;
+            if (ClassicTankFlow.Handles(design.Id, set, width, height))
+            {
+                using var black = new SKPaint { Color = SKColors.Black };
+                C.DrawRect(0, 0, width, height, black);
+                new ClassicTankFlow(C, ink, set, r, HeroReadout, g.T, width, height).DrawBody();
+            }
+            else if (!new CrystalGlass(C, ink, r, HeroReadout ?? r, set, crystal is 22 or 23 ? 1 : crystal, g.T).Draw(width, height))
                 new InstrumentLab(C, ink, r, HeroReadout ?? r, set, 13, g.T).Draw(width, height);
             ink.Owner = "header";
             adminInHeader = ButtonOn;
