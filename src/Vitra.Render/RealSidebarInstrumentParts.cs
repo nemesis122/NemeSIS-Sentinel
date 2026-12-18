@@ -4,7 +4,7 @@ namespace Vitra.Render;
 
 internal sealed partial class RealSidebar
 {
-    private enum Motion { Spin, Slide, Swing, Liquid, Scope, Ray, Pulse, Tank }
+    private enum Motion { Spin, Slide, Swing, Liquid, Scope, Ray, Pulse, Tank, Chamber }
     /// <summary>A moving part. A swinging part turns about its hub (PX, PY, in the picture's fractions; the middle of its
     /// window when not given); with Reach set, only the circle of that radius (a fraction of the picture height)
     /// around the hub turns, so a needle moves without its dial. With Cut, only the bright part itself turns: it is lifted
@@ -74,7 +74,7 @@ internal sealed partial class RealSidebar
         ],
         ["rack-blade"] =
         [
-            new(Motion.Spin, "gpu", 0.759f, 0.467f, .24f, .77f),
+            new(Motion.Chamber, "gpu", 0.7551f, 0.4623f, 0.1796f, 0.5878f),
             new(Motion.Pulse, "cpu", .51f, .55f, .34f, .57f),
             new(Motion.Pulse, "drive", .58f, .58f, .66f, .53f),
             new(Motion.Pulse, "network", .54f, .56f, .75f, .59f),
@@ -106,19 +106,19 @@ internal sealed partial class RealSidebar
         [
             new(Motion.Liquid, "cpu", .16f, .61f, .21f, .51f),
             new(Motion.Liquid, "cpu", .83f, .61f, .22f, .5f),
-            new(Motion.Spin, "drive", 0.501f, 0.493f, .25f, .74f),
+            new(Motion.Chamber, "drive", 0.5000f, 0.4955f, 0.1506f, 0.5780f),
             new(Motion.Liquid, "network", .38f, .53f, .13f, .63f),
             new(Motion.Liquid, "network", .59f, .53f, .12f, .63f),
         ],
         ["flow-meter-rack"] =
         [
-            new(Motion.Spin, "cpu", 0.515f, 0.552f, .18f, .58f),
+            new(Motion.Chamber, "cpu", 0.5122f, 0.5526f, 0.1466f, 0.3604f),
             new(Motion.Tank, "cpu", .176f, .53f, .1f, .57f, .83f),
-            new(Motion.Spin, "gpu", 0.264f, 0.445f, .14f, .65f),
+            new(Motion.Chamber, "gpu", 0.2648f, 0.4530f, 0.1225f, 0.4456f),
             new(Motion.Tank, "gpu", .6f, .55f, .48f, .46f, .47f),
             new(Motion.Pulse, "drive", .57f, .54f, .56f, .44f),
-            new(Motion.Spin, "network", .32f, .5f, .14f, .63f),
-            new(Motion.Spin, "network", .68f, .5f, .14f, .63f),
+            new(Motion.Chamber, "network", 0.3250f, 0.5000f, 0.1045f, 0.4342f),
+            new(Motion.Chamber, "network", 0.6824f, 0.5000f, 0.1061f, 0.4405f),
         ],
         ["liquid-busbar"] =
         [
@@ -143,7 +143,7 @@ internal sealed partial class RealSidebar
         ],
         ["return-loop"] =
         [
-            new(Motion.Spin, "cpu", 0.499f, 0.728f, .23f, .36f),
+            new(Motion.Chamber, "cpu", 0.4966f, 0.7333f, 0.1486f, 0.2598f),
             new(Motion.Liquid, "gpu", .27f, .59f, .29f, .45f),
             new(Motion.Liquid, "gpu", .72f, .59f, .29f, .45f),
             new(Motion.Liquid, "drive", .24f, .61f, .15f, .45f),
@@ -151,13 +151,13 @@ internal sealed partial class RealSidebar
         ],
         ["damped-rotor"] =
         [
-            new(Motion.Spin, "cpu", .5f, .51f, .59f, .77f),
+            new(Motion.Chamber, "cpu", 0.5035f, 0.5165f, 0.3799f, 0.6480f),
             // the gyroscopes rock in their housing (a full turn would spin the whole gimbal upside down)
             new(Motion.Swing, "gpu", .32f, .52f, .33f, .68f, PX: .326f, PY: .52f, Reach: .31f),
             new(Motion.Swing, "gpu", .67f, .52f, .33f, .68f, PX: .676f, PY: .52f, Reach: .31f),
             new(Motion.Slide, "drive", .46f, .56f, .27f, .54f),
-            new(Motion.Spin, "network", 0.176f, 0.502f, .28f, .71f),
-            new(Motion.Spin, "network", 0.823f, 0.502f, .28f, .71f),
+            new(Motion.Chamber, "network", 0.1763f, 0.5081f, 0.1626f, 0.5690f),
+            new(Motion.Chamber, "network", 0.8272f, 0.5081f, 0.1626f, 0.5690f),
         ],
         ["diffusion-gauge"] =
         [
@@ -176,8 +176,8 @@ internal sealed partial class RealSidebar
         ],
         ["polar-duplex"] =
         [
-            new(Motion.Spin, "gpu", .322f, .465f, .3f, .69f),
-            new(Motion.Spin, "gpu", .678f, .448f, .3f, .69f),
+            new(Motion.Chamber, "gpu", 0.3214f, 0.4600f, 0.1391f, 0.5035f),
+            new(Motion.Chamber, "gpu", 0.6823f, 0.4600f, 0.1391f, 0.5035f),
             new(Motion.Pulse, "network", .52f, .54f, .84f, .52f),
             new(Motion.Pulse, "cpu", .61f, .53f, .6f, .45f),
             new(Motion.Pulse, "drive", .72f, .55f, .52f, .48f),
@@ -191,11 +191,11 @@ internal sealed partial class RealSidebar
         ],
         ["duplex-chiller"] =
         [
-            new(Motion.Spin, "cpu", .3f, .47f, .25f, .72f),
-            new(Motion.Spin, "cpu", .71f, .47f, .24f, .72f),
+            new(Motion.Chamber, "cpu", 0.3054f, 0.4754f, 0.1205f, 0.4208f),
+            new(Motion.Chamber, "cpu", 0.7097f, 0.4754f, 0.1205f, 0.4208f),
             new(Motion.Liquid, "gpu", .51f, .51f, .62f, .32f),
-            new(Motion.Spin, "network", 0.292f, 0.456f, .24f, .68f),
-            new(Motion.Spin, "network", 0.723f, 0.443f, .24f, .68f),
+            new(Motion.Chamber, "network", 0.2883f, 0.4576f, 0.1007f, 0.4080f),
+            new(Motion.Chamber, "network", 0.7213f, 0.4576f, 0.1007f, 0.4080f),
             new(Motion.Swing, "drive", .37f, .52f, .18f, .47f, PX: .36f, PY: .46f, Reach: .22f),
             new(Motion.Swing, "drive", .68f, .52f, .18f, .47f, PX: .62f, PY: .46f, Reach: .22f),
         ],
@@ -294,6 +294,7 @@ internal sealed partial class RealSidebar
                 case Motion.Slide: MoveInstrument(art, bounds, partKey, activity, rotate: false); break;
                 case Motion.Swing: MoveInstrument(art, bounds, partKey, activity, rotate: true, moving); break;
                 case Motion.Liquid: InstrumentLiquid(art, bounds, moving.Level, partKey, color, activity); break;
+                case Motion.Chamber: break;   // drawn last, over the living effects: DrawInstrumentChambers
                 case Motion.Tank: DrawInstrumentTank(bounds, moving.Level, partKey, color, activity, thermal); break;
                 case Motion.Scope: InstrumentScope(bounds, partKey, color, activity); break;
                 case Motion.Ray: InstrumentRay(art, bounds, part, key, partKey, color, activity, reverse); break;

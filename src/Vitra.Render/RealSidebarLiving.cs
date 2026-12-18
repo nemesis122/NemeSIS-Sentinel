@@ -175,16 +175,28 @@ internal sealed partial class RealSidebar
     // hot and cold where temperature says little: busy reading or writing warms the drive water (the hotter of rate and
     // temperature wins), busy traffic warms the network water; quiet stays ice blue
     private static float Busy(double motion) => Unit(((float)motion - .3f) / .5f);
-    private static readonly ConcurrentDictionary<SKImage, SKImage> WarmCache = new();
+    private static readonly ConcurrentDictionary<SKImage, SKImage> ColdCache = new();
 
-    /// <summary>Drive and network: every blue or cyan pixel of the part (coolant, glass, LEDs) turns orange-red, as strong as it is warm.</summary>
+    // the cyan and blue pixels of a part: coolant, lit glass, LEDs
+    private static SKImage ColdMask(SKImage image) => LivingMask(image, c =>
+    {
+        if (c.Alpha < 120) return 0;
+        int cold = Math.Max(c.Green, c.Blue) - c.Red;
+        return c.Blue < 60 ? 0 : Math.Clamp((cold - 24) / 60f, 0, 1);
+    });
+
+    /// <summary>Drive and network: the blue and cyan parts turn orange-red, as strong as they are warm. The colour is laid over what
+    /// is already drawn (blend mode Color), so a fan that turns keeps turning instead of showing a still copy of itself.</summary>
     private void WarmPart(Artwork art, float warm)
     {
         if (!settings.TempGradient || warm < .02f) return;
-        var hot = WarmCache.GetOrAdd(art.Image, CreateHotImage);
+        var mask = ColdCache.GetOrAdd(art.Image, ColdMask);
         float t = warm * warm * (3 - 2 * warm);
-        using var paint = new SKPaint { FilterQuality = SKFilterQuality.Medium, Color = SKColors.White.WithAlpha((byte)(255 * t * palette.Opacity)) };
-        canvas.DrawImage(hot, art.Region, paint);
+        Masked(art.Region, mask, SKBlendMode.Color, () =>
+        {
+            using var paint = new SKPaint { Color = new SKColor(255, 104, 30, (byte)(240 * t * palette.Opacity)) };
+            canvas.DrawRect(art.Region, paint);
+        });
     }
     private float DriveWarm()
     {

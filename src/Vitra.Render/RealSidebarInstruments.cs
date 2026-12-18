@@ -89,7 +89,7 @@ internal sealed partial class RealSidebar
         using (new SKAutoCanvasRestore(canvas))
         {
             canvas.ClipRect(well);
-            try { AnimateInstrument(art, part, load, other, heat); LivingPart(art, part, load, other ?? 0, heat); }
+            try { AnimateInstrument(art, part, load, other, heat); LivingPart(art, part, load, other ?? 0, heat); DrawInstrumentChambers(art, part, load, other); }
             finally { if (part is "cpu" or "gpu") BankMist(art.Region, well, BankHeat(heat), load); }
         }
     }
@@ -98,6 +98,7 @@ internal sealed partial class RealSidebar
     {
         if (part == "drive" && InstrumentTheme == "cathode-lab") DrawCathodeScreen(art);
         string key = $"{design.Id}:{part}";
+        instrumentHeat = heat;
         bool processor = part is "cpu" or "gpu";
         float thermal = processor && settings.TempGradient ? Math.Max(Sweep, Unit((heat - .45f) / .55f)) : 0;
         var tint = Palette.Mix(InstrumentTint, BankHot, thermal * .92f);
