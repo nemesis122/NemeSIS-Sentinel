@@ -20,8 +20,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private static readonly SKColor Surface = new(0x52, 0xED, 0xFF);
     private static readonly SKColor Reflection = new(0xC9, 0xFA, 0xFF);
     private static readonly SKColor White = new(0xF5, 0xF7, 0xFA);
-    private static readonly SKColor Muted = new(0xAB, 0xB5, 0xBF);
-    private static readonly SKColor RuleColor = new(52, 55, 58);
+    private static readonly SKColor Muted = new(0xEC, 0xEF, 0xF2);
+    private static readonly SKColor RuleColor = new(132, 136, 140);
     private static readonly SKColor Ice = LitLiquid;
     private static readonly SKColor Deep = DeepLiquid;
     private static readonly SKColor Waterline = Surface;
@@ -69,7 +69,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             parts.Add((30, Twin));
         else
             parts.Add((19, b => Processor(b, false)));
-        parts.Add((9 + 6.5f * coreRows, Cores));
+        parts.Add((10 + 6.5f * coreRows, Cores));
         if (variant != 6) parts.Add((18.5f, b => Processor(b, true)));
         parts.Add((11.5f, Memory));
         parts.Add((7 + 6.5f * Math.Min(driveRows, 3), Drives));
@@ -335,9 +335,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         ink.Owner = "crystal-cores";
         var cores = live.Cores;
         int count = cores.Count;
-        Text("CORES", b.Left + 10, b.Top + 22, 17, White, 100, Align.Left, Fonts.LabelBold);
+        Text("CORES", b.Left + 10, b.Top + 22, 19, White, 100, Align.Left, Fonts.LabelBold);
         string kind = live.CoresAreThreads ? (count == 1 ? "thread" : "threads") : (count == 1 ? "core" : "cores");
-        Text(count == 0 ? "—" : $"{count} {kind}", b.Right - 10, b.Top + 22, 12.5f, Muted, b.Width - 110, Align.Right, Fonts.Label);
+        Text(count == 0 ? "—" : $"{count} {kind}", b.Right - 10, b.Top + 22, 13.5f, White, b.Width - 110, Align.Right, Fonts.Label);
         if (count == 0) return;
         int rows = CoreRows(count, b.Width);
         int perRow = (count + rows - 1) / rows;
@@ -351,7 +351,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             float cx = b.Left + 8 + cell * (column + .5f);
             float top = b.Top + 32 + row * rowH;
             float tubeH = rowH - (numbers ? size + 7 : 4);
-            float tw = Math.Min(cell * .7f, 16);
+            float tw = Math.Min(cell * .82f, 20);
             float fill = i < visual.Cores.Count ? (float)visual.Cores[i] / 100 : (float)cores[i] / 100;
             Vessel(Shape.Core, SKRect.Create(cx - tw / 2, top, tw, tubeH), Math.Clamp(fill, 0, 1), $"core{i}", scale: false);
             if (numbers)
@@ -362,7 +362,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private void Memory(SKRect b)
     {
         ink.Owner = "crystal-ram";
-        Text("RAM", b.Left + 10, b.Top + 22, 17, White, 60, Align.Left, Fonts.LabelBold);
+        Text("RAM", b.Left + 10, b.Top + 22, 19, White, 60, Align.Left, Fonts.LabelBold);
         string value = live.Ram is { } ram ? $"{ram.Value} {live.RamTotal}".Trim() : "—";
         string percent = live.Ram is { } r2 ? $"{r2.Fill * 100:0} %" : "";
         float? fill = visual.Ram is { } rv ? (float)rv.Fill : null;
@@ -383,7 +383,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private void Drives(SKRect b)
     {
         ink.Owner = "crystal-nvme";
-        Text("NVMe", b.Left + 10, b.Top + 22, 17, White, 70, Align.Left, Fonts.LabelBold);
+        Text("NVMe", b.Left + 10, b.Top + 22, 19, White, 70, Align.Left, Fonts.LabelBold);
         var drives = live.Drives;
         if (drives.Count == 0)
         {
@@ -426,14 +426,14 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 _ = x;
             }
             else
-                Text(line, cell.MidX, cell.Bottom - 5, 13, White, cell.Width - 6, Align.Center, Fonts.Label);
+                Text(line, cell.MidX, cell.Bottom - 4, 14.5f, White, cell.Width - 6, Align.Center, Fonts.Label);
         }
     }
 
     private void Network(SKRect b)
     {
         ink.Owner = "crystal-network";
-        Text("NETWORK", b.Left + 10, b.Top + 22, 17, White, 110, Align.Left, Fonts.LabelBold);
+        Text("NETWORK", b.Left + 10, b.Top + 22, 19, White, 120, Align.Left, Fonts.LabelBold);
         var net = live.Net;
         if (net?.Link is { Length: > 0 } link) Text(link, b.Right - 10, b.Top + 22, 15, White, b.Width - 130, Align.Right, Fonts.LabelSemi);
         double? linkBits = net?.LinkBitsPerSecond is double lb && lb > 0 ? lb : null;
@@ -443,7 +443,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         float? down = Level(vn?.DownBytesPerSecond), up = Level(vn?.UpBytesPerSecond);
         string downText = "↓ " + (net?.Down ?? "—"), upText = "↑ " + (net?.Up ?? "—");
         var area = new SKRect(b.Left + 8, b.Top + 32, b.Right - 8, b.Bottom - 6);
-        float tubeH = Math.Min(28, (area.Height - 6) / 2);
+        float tubeH = Math.Min(34, (area.Height - 6) / 2);
         if (variant == 4)
         {
             tubeH = Math.Min((area.Height - 6) / 2, area.Width / Aspect("network", 7.7f));
@@ -506,34 +506,34 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private void TwoValues(Proc p, SKRect r, bool withInfo, bool halo = false, bool onlyBig = false, bool compact = false)
     {
         float infoH = withInfo && !onlyBig ? Math.Clamp(r.Height * .24f, 15, 22) : 0;
-        float capH = 15;
-        float big = Math.Clamp((r.Height - infoH - capH) * .78f, 15, compact ? 24 : 34);
+        float capH = 16;
+        float big = Math.Clamp((r.Height - infoH - capH) * .8f, 16, compact ? 26 : 36);
         float colW = r.Width / 2;
         float baseY = r.Top + (r.Height - infoH - capH - big) / 2 + big;
-        Text(p.Temp, r.Left + colW * .5f, baseY, big, White, colW - 8, Align.Center, Fonts.LabelSemi, halo);
-        Text(p.LoadText, r.Left + colW * 1.5f, baseY, big, White, colW - 8, Align.Center, Fonts.LabelSemi, halo);
-        Text("Temp", r.Left + colW * .5f, baseY + capH, 11.5f, halo ? White : Muted, colW - 8, Align.Center, Fonts.Label, halo);
-        Text("Load", r.Left + colW * 1.5f, baseY + capH, 11.5f, halo ? White : Muted, colW - 8, Align.Center, Fonts.Label, halo);
+        Reading(p.Temp, r.Left + colW * .5f, baseY, big, colW - 8, Align.Center, halo);
+        Reading(p.LoadText, r.Left + colW * 1.5f, baseY, big, colW - 8, Align.Center, halo);
+        Text("Temp", r.Left + colW * .5f, baseY + capH, 12.5f, White, colW - 8, Align.Center, Fonts.Label, halo);
+        Text("Load", r.Left + colW * 1.5f, baseY + capH, 12.5f, White, colW - 8, Align.Center, Fonts.Label, halo);
         if (infoH > 0)
-            InlinePair(p.Clock, p.Power, r.MidX, r.Bottom - 3, Math.Min(15, infoH * .8f), r.Width, halo);
+            InlinePair(p.Clock, p.Power, r.MidX, r.Bottom - 3, Math.Min(16, infoH * .82f), r.Width, halo);
     }
 
     /// <summary>Values beside a vessel: temperature and load side by side, a rule, then clock and power.</summary>
     private void SideValues(Proc p, SKRect r, bool splitInfo)
     {
         float colW = r.Width / 2;
-        float big = Math.Clamp(r.Height * .2f, 17, 28);
-        big = Math.Min(big, big * (colW - 6) / Math.Max(1, Math.Max(Ink.Measure(p.Temp, Fonts.LabelSemi, big), Ink.Measure("100 %", Fonts.LabelSemi, big))));
-        big = Math.Max(14, big);
+        float big = Math.Clamp(r.Height * .22f, 18, 32);
+        big = Math.Min(big, big * (colW - 4) / Math.Max(1, Ink.Measure("100 %", Fonts.LabelSemi, big) * .9f));
+        big = Math.Max(15, big);
         float y = r.Top + Math.Max(big + 4, r.Height * .3f);
-        Text(p.Temp, r.Left, y, big, White, colW - 4, Align.Left, Fonts.LabelSemi);
-        Text(p.LoadText, r.Left + colW + 2, y, big, White, colW - 4, Align.Left, Fonts.LabelSemi);
-        Text("Temp", r.Left + 2, y + 15, 11.5f, Muted, colW - 6, Align.Left, Fonts.Label);
-        Text("Load", r.Left + colW + 4, y + 15, 11.5f, Muted, colW - 6, Align.Left, Fonts.Label);
-        float ruleY = y + 25;
+        Reading(p.Temp, r.Left, y, big, colW - 4, Align.Left);
+        Reading(p.LoadText, r.Left + colW + 2, y, big, colW - 4, Align.Left);
+        Text("Temp", r.Left + 2, y + 17, 12.5f, White, colW - 6, Align.Left, Fonts.Label);
+        Text("Load", r.Left + colW + 4, y + 17, 12.5f, White, colW - 6, Align.Left, Fonts.Label);
+        float ruleY = y + 28;
         using (var line = new SKPaint { Color = RuleColor, StrokeWidth = 1, IsAntialias = true })
             canvas.DrawLine(r.Left, ruleY, r.Right - 2, ruleY, line);
-        float info = Math.Clamp(r.Height * .12f, 12, 16);
+        float info = Math.Clamp(r.Height * .13f, 13, 17);
         if (splitInfo && r.Bottom - ruleY > info * 2 + 14)
         {
             float step = Math.Min(info + 12, (r.Bottom - ruleY) / 2);
@@ -551,13 +551,29 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         float step = (r.Height - 20) / 2;
         float x = r.MidX;
         using var line = new SKPaint { Color = RuleColor, StrokeWidth = 1, IsAntialias = true };
-        Text(p.Temp, x, r.Top + big + 4, big, White, r.Width - 4, Align.Center, Fonts.LabelSemi);
-        Text("Temp", x, r.Top + big + 20, 12, Muted, r.Width - 4, Align.Center, Fonts.Label);
+        Reading(p.Temp, x, r.Top + big + 4, big, r.Width - 4, Align.Center);
+        Text("Temp", x, r.Top + big + 20, 13, White, r.Width - 4, Align.Center, Fonts.Label);
         canvas.DrawLine(r.Left + 10, r.Top + step - 2, r.Right - 10, r.Top + step - 2, line);
-        Text(p.LoadText, x, r.Top + step + big + 2, big, White, r.Width - 4, Align.Center, Fonts.LabelSemi);
-        Text("Load", x, r.Top + step + big + 18, 12, Muted, r.Width - 4, Align.Center, Fonts.Label);
+        Reading(p.LoadText, x, r.Top + step + big + 2, big, r.Width - 4, Align.Center);
+        Text("Load", x, r.Top + step + big + 18, 13, White, r.Width - 4, Align.Center, Fonts.Label);
         canvas.DrawLine(r.Left, r.Bottom - 26, r.Right, r.Bottom - 26, line);
         InlinePair(p.Clock, p.Power, x, r.Bottom - 6, 14, r.Width);
+    }
+
+    /// <summary>A reading with its unit a little smaller: "62" large, "°C" beside it.</summary>
+    private void Reading(string text, float x, float y, float size, float room, Align align, bool halo = false)
+    {
+        int cut = text.LastIndexOf(' ');
+        string unit = cut > 0 ? text[(cut + 1)..] : "";
+        if (unit is not ("°C" or "%" or "W" or "GHz" or "MHz")) { Text(text, x, y, size, White, room, align, Fonts.LabelSemi, halo); return; }
+        string number = text[..cut];
+        float us = size * .86f;
+        float wn = Ink.Measure(number, Fonts.LabelSemi, size), gap = size * .12f, wu = Ink.Measure(unit, Fonts.LabelSemi, us);
+        float total = wn + gap + wu;
+        if (total > room && room > 8) { float k = room / total; size = Math.Max(10, size * k); us = Math.Max(10, us * k); wn = Ink.Measure(number, Fonts.LabelSemi, size); gap = size * .12f; wu = Ink.Measure(unit, Fonts.LabelSemi, us); total = wn + gap + wu; }
+        float left = align switch { Align.Center => x - total / 2, Align.Right => x - total, _ => x };
+        Text(number, left, y, size, White, wn + 1, Align.Left, Fonts.LabelSemi, halo);
+        Text(unit, left + wn + gap, y, us, White, wu + 1, Align.Left, Fonts.LabelSemi, halo);
     }
 
     /// <summary>"a  |  b" centred on x.</summary>
@@ -570,20 +586,20 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         if (total > room) { size = Math.Max(10, size * room / total); wa = Ink.Measure(a, Fonts.Label, size); wb = Ink.Measure(bar, Fonts.Label, size); wc = Ink.Measure(c, Fonts.Label, size); total = wa + wb + wc; }
         float left = x - total / 2;
         Text(a, left, y, size, White, wa + 1, Align.Left, Fonts.Label, halo);
-        using (var line = new SKPaint { Color = Muted.WithAlpha(150), StrokeWidth = 1, IsAntialias = true })
+        using (var line = new SKPaint { Color = White.WithAlpha(210), StrokeWidth = 1.2f, IsAntialias = true })
             canvas.DrawLine(left + wa + wb / 2, y - size * .78f, left + wa + wb / 2, y + size * .12f, line);
         Text(c, left + wa + wb, y, size, White, wc + 1, Align.Left, Fonts.Label, halo);
     }
 
     private void Title(string label, string name, float x, float y, float room, bool nameBelow, bool small = false)
     {
-        float size = small ? 15 : 17;
+        float size = small ? 16 : 19;
         float lw = Ink.Measure(label, Fonts.LabelBold, size);
         Text(label, x, y, size, White, lw + 2, Align.Left, Fonts.LabelBold);
         if (nameBelow) return;
-        using (var line = new SKPaint { Color = Muted.WithAlpha(150), StrokeWidth = 1, IsAntialias = true })
+        using (var line = new SKPaint { Color = White.WithAlpha(210), StrokeWidth = 1.2f, IsAntialias = true })
             canvas.DrawLine(x + lw + 9, y - size * .72f, x + lw + 9, y + 1, line);
-        Text(name, x + lw + 18, y - 1, small ? 11 : 12.5f, White.WithAlpha(225), room - lw - 18, Align.Left, Fonts.Label);
+        Text(name, x + lw + 18, y - 1, small ? 11 : 13, White, room - lw - 18, Align.Left, Fonts.Label);
     }
 
     private void Text(string text, float x, float y, float size, SKColor color, float room, Align align, SKTypeface font, bool halo = false)
@@ -792,7 +808,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
 
     /// <summary>The liquid inside the inner contour: ice blue, deeper and darker towards the bottom, a bright
     /// waterline, a gentle surface and a few small bubbles. Its level follows the reading, eased between updates.</summary>
-    private void Liquid(SKPath inner, SKRect box, float? level, string key, Fill dir, bool sparse = false, bool thin = false)
+    private void Liquid(SKPath inner, SKRect box, float? level, string key, Fill dir, bool sparse = false, bool thin = false, SKImage? full = null, SKRect fullRect = default)
     {
         if (level is not float target) return;
         string k = $"crystal{variant}:{key}";
@@ -806,6 +822,18 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         {
             // a horizontal column: fills from the left, its front edge rounded like a meniscus
             float right = box.Left + box.Width * f;
+            if (full != null)
+            {
+                // Astra's filled glass, shown from the left up to the level, with a soft bright front edge
+                using (new SKAutoCanvasRestore(canvas))
+                {
+                    canvas.ClipRect(new SKRect(box.Left - 2, box.Top - 2, right, box.Bottom + 2), antialias: true);
+                    canvas.DrawImage(full, fullRect, ArtPaint);
+                }
+                using var edgeGlow = new SKPaint { IsAntialias = true, Color = Surface.WithAlpha(150), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2f) };
+                canvas.DrawRect(SKRect.Create(right - 1.5f, box.Top, 2, box.Height), edgeGlow);
+                return;
+            }
             var col = new SKRect(box.Left, box.Top + (thin ? 0 : box.Height * .18f), right, box.Bottom);
             paint.Shader = SKShader.CreateLinearGradient(new(0, col.Top), new(0, col.Bottom),
                 new[] { Palette.Mix(LitLiquid, Surface, .35).WithAlpha(240), LitLiquid.WithAlpha(235), MidLiquid.WithAlpha(240) }, new[] { 0f, .5f, 1f }, SKShaderTileMode.Clamp);
@@ -838,6 +866,21 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         body.LineTo(box.Right, box.Bottom + 1);
         body.LineTo(box.Left, box.Bottom + 1);
         body.Close();
+        if (full != null)
+        {
+            // Astra's filled glass below the moving surface: exactly the coolant of the reference pictures
+            using (new SKAutoCanvasRestore(canvas))
+            {
+                canvas.ClipPath(body, antialias: true);
+                canvas.DrawImage(full, fullRect, ArtPaint);
+            }
+            using (var glowFull = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3, Color = Surface.WithAlpha(200), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.6f) })
+                canvas.DrawPath(surface, glowFull);
+            using (var lineFull = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = box.Height > 40 ? 1.3f : 1f, Color = Surface.WithAlpha(235) })
+                canvas.DrawPath(surface, lineFull);
+            Sparkles(new SKRect(box.Left, y + 2, box.Right, box.Bottom), k, sparse ? 2 : (int)Math.Clamp(box.Width * (box.Bottom - y) / 900, 2, 12));
+            return;
+        }
         paint.Shader = SKShader.CreateLinearGradient(new(0, y), new(0, box.Bottom),
             new[] { Palette.Mix(LitLiquid, Surface, .42).WithAlpha(235), Palette.Mix(LitLiquid, Surface, .12).WithAlpha(222), Palette.Mix(LitLiquid, MidLiquid, .45).WithAlpha(228), DeepLiquid.WithAlpha(235) },
             new[] { 0f, .3f, .72f, 1f }, SKShaderTileMode.Clamp);
@@ -1041,7 +1084,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     /// <summary>The empty glass of a part (cpu, ram, nvme, network; the core tube is shared by all ten).</summary>
     private SKImage? Part(string part)
     {
-        string name = part == "core" ? "crystal/01-core.webp" : $"crystal/{variant:00}-{part}.webp";
+        string name = part.StartsWith("core") ? $"crystal/01-{part}.webp" : $"crystal/{variant:00}-{part}.webp";
         lock (Parts)
         {
             if (Parts.TryGetValue(name, out var cached)) return cached;
@@ -1052,6 +1095,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             return image;
         }
     }
+
+    /// <summary>The same part completely filled with coolant (Astra's picture), or null where there is none yet.</summary>
+    private SKImage? FullPart(string part) => Part(part == "core" ? "core-full" : part + "-full");
 
     /// <summary>Where the liquid goes inside a part (fractions of its picture) and the shape of that space.</summary>
     private (SKRect Inner, string Shape, (float From, float To)[] Cuts)? PartGeom(string part)
@@ -1123,11 +1169,11 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             var strip = new SKRect(inner.Left + inner.Height * .35f, inner.Top + inner.Height * .6f, inner.Right - inner.Height * .35f, inner.Bottom - inner.Height * .18f);
             using var stripPath = new SKPath();
             stripPath.AddRoundRect(strip, strip.Height / 2, strip.Height / 2);
-            Liquid(stripPath, strip, level, key, Fill.Right, thin: true);
+            Liquid(stripPath, strip, level, key, Fill.Right, thin: true, full: FullPart(part), fullRect: fr);
             FlatScale(inner, strip);
         }
         else
-            Liquid(path, inner, level, key, dir, sparse: part == "core");
+            Liquid(path, inner, level, key, dir, sparse: part == "core", full: FullPart(part), fullRect: fr);
         using (new SKAutoCanvasRestore(canvas))
         {
             canvas.ClipPath(path, antialias: true);
