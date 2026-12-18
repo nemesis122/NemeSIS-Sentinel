@@ -177,6 +177,7 @@ public static class Designs
         CrystalDesign("Capsule", 8),
         CrystalDesign("Twin Tube", 9),
         CrystalDesign("Flat Glass", 10),
+        CrystalDesign("Hexagon", 11),
         new Design("glass-cylinders", "Glass Cylinders", "cylinder", LiquidEffect.Bubbles, "Lumen favourites"),
         new Design("vortex-tubes", "Vortex Tubes", "capsule", LiquidEffect.Vortex, "Lumen favourites"),
         new Design("jelly-tubes", "Jelly Tubes", "testtube", LiquidEffect.Jelly, "Lumen favourites"),

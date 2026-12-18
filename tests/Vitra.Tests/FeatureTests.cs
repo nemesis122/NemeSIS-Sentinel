@@ -121,7 +121,8 @@ public class FeatureTests
     public void Every_Crystal_design_has_its_glass_parts_and_liquid_positions()
     {
         var sets = Designs.All.Where(d => d.IsCrystal()).ToArray();
-        Assert.Equal(Enumerable.Range(1, 10).Select(i => $"crystal-{i:00}"), sets.Select(d => d.Id));
+        Assert.Equal(Enumerable.Range(1, sets.Length).Select(i => $"crystal-{i:00}"), sets.Select(d => d.Id));
+        Assert.True(sets.Length >= 10);
         var resources = typeof(Scene).Assembly.GetManifestResourceNames().ToHashSet(StringComparer.Ordinal);
         Assert.Contains("crystal/01-core.webp", resources);
         foreach (var design in sets)
