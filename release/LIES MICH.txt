@@ -1,4 +1,4 @@
-NemeSIS Sentinel 1.9.0 Crystal
+NemeSIS Sentinel 1.9.1 Black Chrome
 
 Run NemeSIS Sentinel.exe on Windows x64. No installer is required.
 Keep your existing sentinel-settings.json next to the executable when upgrading.

@@ -8,9 +8,9 @@
 
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [NemeSIS Sentinel 1.9.0 – Crystal](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.9.0)
+**Download:** [NemeSIS Sentinel 1.9.1 – Black Chrome](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v1.9.1)
 
-![Five NemeSIS Crystal sidebars](docs/images/crystal-1.9.0.jpg)
+![Five NemeSIS Crystal sidebars in black chrome](docs/images/crystal-1.9.1.jpg)
 
 ![Instrument Lab sidebars in chrome, brass and copper](docs/images/living-water-1.8.7.jpg)
 
