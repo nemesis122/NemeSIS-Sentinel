@@ -27,7 +27,23 @@ internal sealed partial class RealSidebar
             crop = SKRect.Intersect(crop, source);
             if (crop.IsEmpty) continue;
             paint.Color = SKColors.White.WithAlpha((byte)(255 * heat * palette.Opacity));
-            canvas.DrawImage(hot, crop, MapRect(crop, source, target), paint);
+            // 11 Capillary Crown shows its processor picture reframed (moved down, without the label painted into it):
+            // the hot picture has to sit exactly there, not where it was in the original art
+            if (Variant == 11 && part == "cpu")
+            {
+                // drawn whole in a layer, label patch included, then faded in by the heat
+                canvas.SaveLayer(paint);
+                using (var whole = new SKPaint { FilterQuality = SKFilterQuality.Medium })
+                    canvas.DrawImage(hot, MapRect(CapillarySourceArtwork, ReferenceCanvas, source), CapillaryArtwork, whole);
+                using (new SKAutoCanvasRestore(canvas))
+                {
+                    TransformCapillaryArtwork();
+                    RemoveCapillaryLabel(hot, source);
+                }
+                canvas.Restore();
+            }
+            else
+                canvas.DrawImage(hot, crop, MapRect(crop, source, target), paint);
         }
     }
 
