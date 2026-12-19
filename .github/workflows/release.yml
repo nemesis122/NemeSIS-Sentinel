@@ -65,7 +65,9 @@ jobs:
           $title = "NemeSIS Sentinel Sidebar ${{ steps.v.outputs.version }} – ${{ steps.v.outputs.name }}"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
+            # an existing release gets the new zip and the current title and notes
             gh release upload $tag $zip --clobber
+            gh release edit $tag --title $title --notes-file release/notes.md
           } else {
             gh release create $tag $zip --title $title --notes-file release/notes.md --target $env:GITHUB_SHA
           }

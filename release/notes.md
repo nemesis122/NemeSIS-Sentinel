@@ -12,6 +12,14 @@ With the standard settings every design looks exactly as before.
 
 ![Five NemeSIS Sentinel 2.0 sidebars](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.0/docs/images/sentinel-2.0.jpg)
 
+## NemeSIS Crystal
+
+23 designs of photographed glass with living coolant: the water moves with your PC – waves, rising bubbles and a flowing jet – and glides from ice blue over amber to ruby as your hardware heats up, with steam and sparks when it runs hot. Black chrome is the standard; choose clear, smoked or black chrome with smoked glass under *Colours* → *Glass*. The group includes Crystal Edge and Classic Tank Dark and Chrome with their own water inlet and outlet.
+
+![Five NemeSIS Crystal sidebars in black chrome](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.0/docs/images/crystal-1.9.1.jpg)
+
+![Five NemeSIS Crystal sidebars with clear glass](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.0/docs/images/crystal-1.9.0.jpg)
+
 ## Download and run
 
 Extract the Windows x64 ZIP and run **NemeSIS Sentinel.exe**. To upgrade, close the old version and keep your existing sentinel-settings.json beside the new executable. Your settings stay.
