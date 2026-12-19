@@ -140,3 +140,33 @@ public class ColourSettingsReachPhotoDesignsTests
         Assert.NotEqual(Picture(design, hot: true), Picture(design, s => s.WarnColours = false, hot: true));
     }
 }
+
+[Xunit.Collection("Scene renderer")]
+public class GlassworksEffectsTests
+{
+    private static string Picture(string design, double temp, Action<VitraSettings>? change = null)
+    {
+        var settings = new VitraSettings { Design = design, Animation = false };
+        change?.Invoke(settings);
+        var snap = Profiles.Get("amd-nvidia", 1);
+        snap = snap with { Cpu = snap.Cpu! with { Temperature = temp, Load = 98 }, Gpus = snap.Gpus.Select(g => g with { Temperature = temp, Load = 98 }).ToList() };
+        var readout = new ReadoutBuilder().Build(snap, settings);
+        using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+        lock (Scene.Gate) new Scene(surface.Canvas, readout, settings, 1.37f, null).Draw(380, 1080, "21:47");
+        using var image = surface.Snapshot();
+        return DesignThumbs.PixelHash(image);
+    }
+
+    /// <summary>Glassworks and Coolant get steam and sparks when hot (both can be switched off), but no frost when cold.</summary>
+    [Theory]
+    [InlineData("glassworks-capillary-crown")]
+    [InlineData("glassworks-bellows-foundry")]
+    [InlineData("glassworks-coolant-copper-foundry")]
+    [InlineData("glassworks-coolant-socket-block")]
+    public void Steam_and_sparks_but_no_frost(string design)
+    {
+        Assert.NotEqual(Picture(design, 95), Picture(design, 95, s => s.FxSteam = false));
+        Assert.NotEqual(Picture(design, 95), Picture(design, 95, s => s.FxSparks = false));
+        Assert.Equal(Picture(design, 20), Picture(design, 20, s => s.FxFrost = false));
+    }
+}

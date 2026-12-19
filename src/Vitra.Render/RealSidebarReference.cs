@@ -143,6 +143,11 @@ internal sealed partial class RealSidebar
             DrawReferenceMotion();
             DrawReferenceMechanisms(image, source);
             LivingReference(image, source, B(0, 0, 380, 760));
+            // steam and sparks on the CPU and GPU glass (11 Capillary Crown shows its processor reframed)
+            GlassEffects(layout != null ? B(layout.Left + 14, layout.CpuY + 14, layout.Right - 14, layout.CountY - 26)
+                : Variant == 11 ? CapillaryArtwork : Inset(workshop!.CpuArt), false);
+            GlassEffects(layout != null ? B(layout.Left + 14, layout.GpuY + 14, layout.Right - 14, layout.DriveY - 26) : Inset(workshop!.GpuArt), true);
+            static SKRect Inset(SKRect r) => SKRect.Inflate(r, -Math.Min(10, r.Width * .04f), -Math.Min(8, r.Height * .05f));
         }
     }
 

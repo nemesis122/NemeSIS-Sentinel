@@ -65,7 +65,9 @@ internal sealed partial class RealSidebar
     private void DrawBankCore(SKRect well, float load, int index)
     {
         var art = PaintBankPlate("core", well);
-        BankVessel(art, BankParts.Core[0], .11f + .77f * load, load, Palette.Mix(BankBlue, Palette.Red, Sweep), $"core-{index}");
+        // the cores warm with the processor like its tanks (blue to glowing orange); the sweep still runs them to red
+        var colour = Palette.Mix(BankTemperature(BankBlue, HeatLevel(visual.Cpu?.Temp)), Palette.Red, Sweep);
+        BankVessel(art, BankParts.Core[0], .11f + .77f * load, load, colour, $"core-{index}");
     }
 
     private void DrawBankStorage(SKRect well, float read, float write)

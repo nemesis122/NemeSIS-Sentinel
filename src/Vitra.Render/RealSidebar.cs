@@ -189,6 +189,7 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         if (CoolantBank)
         {
             DrawBankProcessor(well, gpu, activity, hero?.Temp);
+            GlassEffects(well, gpu);
             return;
         }
         var art = Variant > 0 ? PaintConceptArt(gpu ? "gpu" : "cpu",well) : PaintArt(gpu ? "gpu" : "cpu",well);
@@ -213,7 +214,20 @@ internal sealed partial class RealSidebar(SKCanvas canvas, Ink ink, VitraSetting
         if (Variant > 0) DrawWorkshopArtMotion(art, part, activity, heat);
         else Motif(art, part, activity, heat);
         LivingConcept(art, part, activity, 0, heat);
+        GlassEffects(well, gpu);
 
+    }
+
+    /// <summary>Steam from 72 °C and sparks from 88 % load on a processor glass, kept inside it, like the other designs
+    /// (no frost: Glassworks glass stays clear when cold).</summary>
+    private void GlassEffects(SKRect area, bool gpu)
+    {
+        var rows = gpu ? live.GpuRows : live.CpuRows;
+        double load = rows.FirstOrDefault(r => r.Key == (gpu ? "gpu.load" : "cpu.load"))?.Fill ?? 0;
+        canvas.Save();
+        canvas.ClipRect(area);
+        Fx.Liquid(canvas, area, area.Top + area.Height * .45f, (gpu ? live.Gpu : live.Cpu)?.Temp, load, time, settings, gpu ? 71 : 37, frost: false);
+        canvas.Restore();
     }
 
     private void Cores(SKRect area)
