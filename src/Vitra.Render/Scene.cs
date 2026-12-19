@@ -114,6 +114,32 @@ public sealed class Scene
     {
         C.TotalMatrix.TryInvert(out baseInv);
         DesignMemory.Touch(design.Id);
+        if (design.IsRealSidebar())
+        {
+            // Photographed designs sit on black. With an own background colour or a live background the black lets that
+            // background through (lighten): glass, metal, liquid and values stay as they are.
+            bool through = set.LiveBackground != "off" || set.Background != "black";
+            if (through)
+            {
+                Backdrop.Paint(C, set, r, width, height, g.T);
+                using var lighten = new SKPaint { BlendMode = SKBlendMode.Lighten };
+                C.SaveLayer(lighten);
+                using var black = new SKPaint { Color = SKColors.Black };
+                C.DrawRect(0, 0, width, height, black);
+            }
+            PhotoBody(width, height, clock, through);
+            if (through) C.Restore();
+            if (r.Alarm != null) AlarmFrame(width, height);
+            return;
+        }
+        Backdrop.Paint(C, set, r, width, height, g.T);
+        if (set.Fullscreen) DrawFull(width, height, clock); else if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
+        if (r.Alarm != null) AlarmFrame(width, height);
+    }
+
+    /// <summary>The photographed families: Crystal, Instrument Lab and Sovereign, and the Glassworks families.</summary>
+    private void PhotoBody(float width, float height, string clock, bool through)
+    {
         if (design.IsCrystal())
         {
             // 22/23 Classic Tank Dark and Chrome: their own renderer with water inlet and outlet; where it does not fit,
@@ -127,29 +153,18 @@ public sealed class Scene
             }
             else if (!new CrystalGlass(C, ink, r, HeroReadout ?? r, set, crystal is 22 or 23 ? 1 : crystal, g.T).Draw(width, height))
                 new InstrumentLab(C, ink, r, HeroReadout ?? r, set, 13, g.T).Draw(width, height);
-            ink.Owner = "header";
-            adminInHeader = ButtonOn;
-            HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
-            if (r.Alarm != null) AlarmFrame(width, height);
-            return;
         }
-        if (design.IsInstrumentLab())
-        {
+        else if (design.IsInstrumentLab())
             new InstrumentLab(C, ink, r, HeroReadout ?? r, set, design.GlassworksVariant, g.T).Draw(width, height);
-            ink.Owner = "header";
-            adminInHeader = ButtonOn;
-            HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
-            if (r.Alarm != null) AlarmFrame(width, height);
-            return;
-        }
-        if (design.IsCoolantHardware() || design.IsGlassworksInstrument())
+        else
         {
-            using var black = new SKPaint { Color = SKColors.Black };
-            C.DrawRect(0, 0, width, height, black);
-        }
-        else Backdrop.Paint(C, set, r, width, height, g.T);
-        if (design.IsRealSidebar())
-        {
+            if (through) { }   // the background is already there
+            else if (design.IsCoolantHardware() || design.IsGlassworksInstrument())
+            {
+                using var black = new SKPaint { Color = SKColors.Black };
+                C.DrawRect(0, 0, width, height, black);
+            }
+            else Backdrop.Paint(C, set, r, width, height, g.T);
             const float bodyTop = 52;
             if (!GlassworksUnstretched.Draw(C, ink, set, r, HeroReadout ?? r, g.T, design, width, height, bodyTop))
             {
@@ -157,12 +172,10 @@ public sealed class Scene
                 if (!art.DrawReference(width, height, bodyTop))
                     art.Draw(width, height, bodyTop);
             }
-            ink.Owner = "header";
-            adminInHeader = ButtonOn;
-            HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
         }
-        else if (set.Fullscreen) DrawFull(width, height, clock); else if (set.Horizontal) DrawBar(width, height, clock); else if (set.Columns == 2) DrawWide(width, height, clock); else DrawSidebar(width, height, clock);
-        if (r.Alarm != null) AlarmFrame(width, height);
+        ink.Owner = "header";
+        adminInHeader = ButtonOn;
+        HeaderBlock(SKRect.Create(Pad, 8, width - Pad * 2, Header), clock);
     }
 
     // ---------------------------------------------------------------- sidebar

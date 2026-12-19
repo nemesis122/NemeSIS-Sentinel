@@ -52,8 +52,16 @@ public sealed class ClassicTankFlow
             if(measured>width)fs=Math.Max(11,MathF.Floor(fs*width/measured*2)*.5f);
             while(fs>11&&Ink.Measure(text,type,fs)>width)fs-=.5f;
         }
-        ink.Text(text,X(x),Y(y)+fs*.35f,type,fs,tint??White,align,maxWidth:width);
+        // section titles and captions follow the label colour, everything else the value colour (once changed)
+        var col=tint==Soft?LabelOf(Soft):tint==White||tint==null?(type==I?LabelOf(White):ValueOf(White)):tint.Value;
+        ink.Text(text,X(x),Y(y)+fs*.35f,type,fs,col,align,maxWidth:width);
     }
+    Palette Pal=>pal??=new Palette(cfg);
+    Palette? pal;
+    SKColor ValueOf(SKColor own)=>Pal.Value==Palette.DefaultValue?own:Pal.Value.WithAlpha(own.Alpha);
+    SKColor LabelOf(SKColor own)=>Pal.Label==Palette.DefaultLabel?own:Pal.Label.WithAlpha(own.Alpha);
+    /// <summary>Value colour gliding to red from the warning limits (temperature in °C, load in %).</summary>
+    SKColor Warm(double? temp,double? load)=>Palette.Warned(ValueOf(White),Math.Max(temp is double t?Pal.TempK(t):0,load is double l?Pal.LoadK(l):0));
     void Rule(float left,float top,float right,float bottom)
     {
         using var p=new SKPaint{Color=new SKColor(94,103,112),StrokeWidth=1,IsAntialias=true};
@@ -118,8 +126,8 @@ public sealed class ClassicTankFlow
         float left=291,right=387;
         bool labels=rect.Height>=141;
         float baseline=labels?94:86;
-        Text(Num(hero?.Temp)+(hero?.Temp!=null?" °C":""),left,baseline,28,B,92,Align.Center);
-        Text(load==null?"—":load.Value+" %",right,baseline,28,B,91,Align.Center);
+        Text(Num(hero?.Temp)+(hero?.Temp!=null?" °C":""),left,baseline,28,B,92,Align.Center,Warm(hero?.Temp,null));
+        Text(load==null?"—":load.Value+" %",right,baseline,28,B,91,Align.Center,Warm(null,load?.Fill));
         if(labels)
         {
             Text("Temp",left,119,14,K,76,Align.Center,Soft);

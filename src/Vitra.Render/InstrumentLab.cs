@@ -1057,7 +1057,24 @@ internal sealed class InstrumentLab(SKCanvas canvas, Ink ink, Readout live, Read
         // shrink a value that is too wide for its room (down to the readable minimum) instead of cutting it
         float wide = Ink.Measure(value, Fonts.NumberBold, size);
         if (wide > room) size = Math.Max(11, size * .96f * room / wide);
-        ink.Text(value, x, y, Fonts.NumberBold, size, color, alignment, maxWidth: room);
+        ink.Text(value, x, y, Fonts.NumberBold, size, Tint(value, color), alignment, maxWidth: room);
+    }
+
+    // The colours under Colours: titles (gold) and captions follow the label colour, values the value colour, once they
+    // are changed (the standard keeps the lab's own gold, sage and ivory); temperatures and loads glide to red from the
+    // warning limits like every other design.
+    private Palette Pal => pal ??= new Palette(settings);
+    private Palette? pal;
+    private SKColor Tint(string text, SKColor own)
+    {
+        if (own == Gold || own == Muted) return Pal.Label == Palette.DefaultLabel ? own : Pal.Label;
+        if (own != Light) return own;
+        var value = Pal.Value == Palette.DefaultValue ? own : Pal.Value;
+        string t = text.Trim();
+        bool temp = t.EndsWith("°C"), load = !temp && t.EndsWith('%');
+        if ((temp || load) && double.TryParse(t[..^(temp ? 2 : 1)].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double n))
+            return Palette.Warned(value, temp ? Pal.TempK(n) : Pal.LoadK(n / 100));
+        return value;
     }
 
     private static SKRect Fit(SKImage art, SKRect b)

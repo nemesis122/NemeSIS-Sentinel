@@ -104,3 +104,39 @@ public class CrystalGlassChoiceTests
             Assert.Equal(Picture(id, "clear"), Picture(id, "black"));
     }
 }
+
+[Xunit.Collection("Scene renderer")]
+public class ColourSettingsReachPhotoDesignsTests
+{
+    private static string Picture(string design, Action<VitraSettings>? change = null, bool hot = false)
+    {
+        var settings = new VitraSettings { Design = design, Animation = false };
+        change?.Invoke(settings);
+        var snap = Profiles.Get("amd-nvidia", 1);
+        if (hot) snap = snap with { Cpu = snap.Cpu! with { Temperature = 96, Load = 98 } };
+        var readout = new ReadoutBuilder().Build(snap, settings);
+        using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+        lock (Scene.Gate) new Scene(surface.Canvas, readout, settings, 1.37f, null).Draw(380, 1080, "21:47");
+        using var image = surface.Snapshot();
+        return DesignThumbs.PixelHash(image);
+    }
+
+    /// <summary>Value and label colours, the background colour, the live background and "red when hot" reach the
+    /// photographed families too (Crystal, Classic Tank, Instrument Lab, Sovereign, Glassworks Instruments and Coolant).</summary>
+    [Theory]
+    [InlineData("crystal-15")]
+    [InlineData("crystal-22")]
+    [InlineData("instrument-lab-01")]
+    [InlineData("sovereign-02")]
+    [InlineData("glassworks-instrument-arc-relay")]
+    [InlineData("glassworks-coolant-socket-block")]
+    public void Colour_settings_reach_photographed_designs(string design)
+    {
+        string standard = Picture(design);
+        Assert.NotEqual(standard, Picture(design, s => s.ValueColour = "#FF7A3D"));
+        Assert.NotEqual(standard, Picture(design, s => s.LabelColour = "#5AD1FF"));
+        Assert.NotEqual(standard, Picture(design, s => s.Background = "midnight"));
+        Assert.NotEqual(standard, Picture(design, s => s.LiveBackground = "aurora"));
+        Assert.NotEqual(Picture(design, hot: true), Picture(design, s => s.WarnColours = false, hot: true));
+    }
+}
