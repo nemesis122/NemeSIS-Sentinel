@@ -78,3 +78,29 @@ public class CoolantMetalTests
         Assert.Equal(Picture("glassworks-micro-fin", "auto"), Picture("glassworks-micro-fin", "copper"));
     }
 }
+
+[Xunit.Collection("Scene renderer")]
+public class CrystalGlassChoiceTests
+{
+    private static string Picture(string design, string glass)
+    {
+        var settings = new VitraSettings { Design = design, Animation = false, CrystalGlass = glass };
+        var readout = new ReadoutBuilder().Build(Profiles.Get("amd-nvidia", 1), settings);
+        using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+        lock (Scene.Gate) new Scene(surface.Canvas, readout, settings, 1.37f, null).Draw(380, 1080, "21:47");
+        using var image = surface.Snapshot();
+        return DesignThumbs.PixelHash(image);
+    }
+
+    /// <summary>Black chrome is the standard for Crystal 01-21; each glass choice looks different there,
+    /// while Classic Tank Dark and Chrome and every other design stay the same.</summary>
+    [Fact]
+    public void Glass_choice_changes_only_crystal()
+    {
+        Assert.Equal(Picture("crystal-01", "black"), Picture("crystal-01", new VitraSettings().CrystalGlass));
+        var all = new[] { "clear", "smoke", "black", "blacksmoke" }.Select(g => Picture("crystal-15", g)).ToList();
+        Assert.Equal(4, all.Distinct().Count());
+        foreach (string id in new[] { "crystal-22", "crystal-23", "glassworks-direct-die", "instrument-lab-00" })
+            Assert.Equal(Picture(id, "clear"), Picture(id, "black"));
+    }
+}

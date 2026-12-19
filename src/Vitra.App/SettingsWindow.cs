@@ -262,7 +262,7 @@ public sealed class SettingsWindow : Window
     private Bitmap Thumb(Design d)
     {
         // everything that changes how the top of a design looks belongs in the key, so no old preview is shown
-        string key = $"{d.Id}|{(s.Colourful ? "c" : "n")}|{s.LabMetal}|{s.FxSteam}|{s.FxFrost}|{s.TempGradient}|{s.LowerPart}|{s.TextStrips}|{s.ShowHardwareNames}|{s.IsOn("cpu.temp")}|{s.IsOn("gpu.temp")}";
+        string key = $"{d.Id}|{(s.Colourful ? "c" : "n")}|{s.LabMetal}|{s.CrystalGlass}|{s.FxSteam}|{s.FxFrost}|{s.TempGradient}|{s.LowerPart}|{s.TextStrips}|{s.ShowHardwareNames}|{s.IsOn("cpu.temp")}|{s.IsOn("gpu.temp")}";
         if (thumbs.TryGetValue(key, out var b)) return b;
         // with the standard look the preview made at build time is shown; it is the same picture, without loading the design
         var bmp = Shipped(d);
@@ -479,6 +479,8 @@ public sealed class SettingsWindow : Window
         p.Children.Add(Option("Liquid colours", "Every glass its own colour, or NemeSIS gold and blue", Choice(new[] { ("Colourful", true), ("NemeSIS", false) }, s.Colourful, v => { thumbs.Clear(); Change(x => x.Colourful = v, true); })));
         p.Children.Add(Option("Metal (Instrument Lab, Coolant)", "Auto: every Instrument Lab design its own metal, Coolant as it was made",
             Choice(new[] { ("Auto", "auto"), ("Chrome", "chrome"), ("Brass", "brass"), ("Copper", "copper"), ("Black chrome", "black") }, s.LabMetal, v => { thumbs.Clear(); Change(x => x.LabMetal = v, true); })));
+        p.Children.Add(Option("Glass (NemeSIS Crystal)", "Black chrome frames, clear glass, smoked glass, or both together",
+            Choice(new[] { ("Black chrome", "black"), ("Clear", "clear"), ("Smoked", "smoke"), ("Black + smoked", "blacksmoke") }, s.CrystalGlass, v => { thumbs.Clear(); Change(x => x.CrystalGlass = v, true); })));
         // Background colour and live background (from Lumen); the opacity slider on Position & Layout sets how strong they show.
         Control Wrap(string title, string hint, IEnumerable<Control> buttons)
         {

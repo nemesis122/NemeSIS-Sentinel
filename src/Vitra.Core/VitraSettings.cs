@@ -44,6 +44,9 @@ public sealed class VitraSettings
     /// "auto" gives every design its own (chrome, brass, copper, black chrome in turn), or one for all.
     /// The Glassworks Coolant plates take a picked metal too; with "auto" they stay as they were made.</summary>
     public string LabMetal { get; set; } = "auto";
+    /// <summary>Glass of the NemeSIS Crystal designs 01-21: "clear", "smoke", "black" (black chrome, the standard) or "blacksmoke".
+    /// Classic Tank Dark and Chrome keep the look their names give them.</summary>
+    public string CrystalGlass { get; set; } = "black";
     public string ValueColour { get; set; } = "#EEF3F8";
     public string LabelColour { get; set; } = "#9FB0C2";
     public bool History { get; set; }
@@ -186,7 +189,7 @@ public sealed class VitraSettings
     }
 
     public void ResetPosition() { var d = new VitraSettings(); Edge = d.Edge; Screen = d.Screen; SidebarWidth = d.SidebarWidth; Columns = d.Columns; WideWidth = d.WideWidth; BarHeight = d.BarHeight; BarRows = d.BarRows; ReserveSpace = d.ReserveSpace; Fullscreen = d.Fullscreen; FullscreenLayout = d.FullscreenLayout; HideInFullscreen = d.HideInFullscreen; Topmost = d.Topmost; Opacity = d.Opacity; AlwaysAdmin = d.AlwaysAdmin; Essentials = d.Essentials; PhoneView = d.PhoneView; PhonePort = d.PhonePort; PhoneSmooth = d.PhoneSmooth; }
-    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; LabMetal = d.LabMetal; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; Background = d.Background; LiveBackground = d.LiveBackground; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
+    public void ResetColours() { var d = new VitraSettings(); Colourful = d.Colourful; LabMetal = d.LabMetal; CrystalGlass = d.CrystalGlass; ValueColour = d.ValueColour; LabelColour = d.LabelColour; LowerPart = d.LowerPart; TempGradient = d.TempGradient; Background = d.Background; LiveBackground = d.LiveBackground; WarnColours = d.WarnColours; WarnTemp = d.WarnTemp; WarnLoad = d.WarnLoad; }
     public void ResetSensors() { Sensors.Clear(); FirstRunDone = false; }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };

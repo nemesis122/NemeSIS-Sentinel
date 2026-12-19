@@ -1329,8 +1329,31 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     // ---------------------------------------------------------------- the photographed parts
 
     private static readonly Dictionary<string, SKImage?> Parts = new(StringComparer.Ordinal);
+    private static readonly List<SKImage> Retired = new();
+
+    /// <summary>Frees the pictures put aside at the previous design switch and puts these aside in their place:
+    /// decoded pictures hold their pixels outside .NET, so letting them go alone would let memory pile up.</summary>
+    private static void Retire(IEnumerable<SKImage?> images)
+    {
+        lock (Retired)
+        {
+            foreach (var old in Retired) old.Dispose();
+            Retired.Clear();
+            Retired.AddRange(images.OfType<SKImage>());
+        }
+    }
     private static int keptVariant = -1;
     private static readonly Dictionary<int, JsonElement?> Geoms = new();
+    /// <summary>Glass choice under Colours: "clear", "smoke" (tinted glass you can see), "black" (black chrome, the standard) or "blacksmoke".</summary>
+    private bool BlackChrome => settings.CrystalGlass is "black" or "blacksmoke";
+    private bool SmokeGlass => settings.CrystalGlass is "smoke" or "blacksmoke";
+    private static readonly SKPaint BlackPaint = new() { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = SKColorFilter.CreateColorMatrix(new float[] {
+        .15f, .295f, .055f, 0, -.06f,
+        .15f, .295f, .055f, 0, -.06f,
+        .16f, .31f, .065f, 0, -.05f,
+        0, 0, 0, 1, 0 }) };
+    private static readonly SKPaint GlintPaint = new() { IsAntialias = true, FilterQuality = SKFilterQuality.High, BlendMode = SKBlendMode.Screen,
+        ColorFilter = SKColorFilter.CreateColorMatrix(new float[] { 1.6f, 0, 0, 0, -1.05f, 0, 1.6f, 0, 0, -1.05f, 0, 0, 1.6f, 0, -1.02f, 0, 0, 0, 1, 0 }) };
     private static readonly SKPaint ArtPaint = new() { IsAntialias = true, FilterQuality = SKFilterQuality.High };
     // lifts only the bright parts of the glass: its reflections and edges stay in front of the liquid
     private static readonly SKColorFilter Highlights = SKColorFilter.CreateColorMatrix(new float[]
@@ -1351,9 +1374,10 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         {
             // decoded once and kept as pixels (an encoded picture would be decoded again on every frame once Skia's cache
             // is full); only the current design's pictures are kept, so switching designs does not pile up memory
-            // (the old pictures are only let go, not disposed: another view may still be drawing with them)
+            // (the old pictures are freed one design switch later, never while a view may still be drawing with them)
             if (keptVariant != variant)
             {
+                Retire(Parts.Values);
                 Parts.Clear();
                 keptVariant = variant;
             }
@@ -1392,6 +1416,13 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
     private SKImage? Coloured(string part, string colour) => Part($"{part}-{colour}") ?? Tinted(part, colour);
 
     private static readonly Dictionary<string, SKImage> Tints = new(StringComparer.Ordinal);
+    private static readonly List<SKImage> RetiredTints = new();
+    private static void RetireTints(IEnumerable<SKImage> images)
+    {
+        foreach (var old in RetiredTints) old.Dispose();
+        RetiredTints.Clear();
+        RetiredTints.AddRange(images);
+    }
 
     /// <summary>For the designs that have only the ice-blue filled picture so far (02-10): the same coolant recoloured to
     /// amber or ruby by its brightness, so every design warms up the same way until its own pictures come.</summary>
@@ -1401,7 +1432,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         string key = $"{variant}:{part}:{colour}";
         lock (Tints)
         {
-            if (Tints.Count > 0 && !Tints.Keys.First().StartsWith($"{variant}:")) Tints.Clear();   // only the current design's
+            if (Tints.Count > 0 && !Tints.Keys.First().StartsWith($"{variant}:")) { RetireTints(Tints.Values); Tints.Clear(); }   // only the current design's
             if (Tints.TryGetValue(key, out var done)) return done;
             var (r, g, b, gain) = colour == "ruby" ? (1f, .15f, .11f, 1.9f) : (1f, .6f, .16f, 1.75f);
             float[] Row(float c) => new[] { .15f * c * gain, .55f * c * gain, .3f * c * gain, 0, 0 };
@@ -1523,7 +1554,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         return GeomOf(set) is { } g && g.TryGetProperty(part, out var p) ? p : null;
     }
 
-    private static readonly Dictionary<SKImage, SKRect> Bounds = new();
+    private static readonly Dictionary<string, SKRect> Bounds = new(StringComparer.Ordinal);   // by design and part, so no picture is held
 
     /// <summary>The part of a picture that holds the vessel (without its black margins), as fractions; null for all of it.
     /// From the json where given, else measured once from the picture (designs 11 and up).</summary>
@@ -1534,7 +1565,8 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         if (variant < 11 || Part(part) is not { } img) return null;
         lock (Bounds)
         {
-            if (Bounds.TryGetValue(img, out var known)) return known;
+            string at = $"{variant}:{part}";
+            if (Bounds.TryGetValue(at, out var known)) return known;
             using var bmp = SKBitmap.FromImage(img);
             int w = bmp.Width, h = bmp.Height, left = w, top = h, right = -1, bottom = -1;
             for (int y = 0; y < h; y += 2)
@@ -1546,7 +1578,7 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
                 }
             var box = right < 0 ? SKRect.Create(0, 0, 1, 1)
                 : new SKRect(Math.Max(0, left - 4) / (float)w, Math.Max(0, top - 4) / (float)h, Math.Min(w, right + 5) / (float)w, Math.Min(h, bottom + 5) / (float)h);
-            Bounds[img] = box;
+            Bounds[at] = box;
             return box;
         }
     }
@@ -1596,7 +1628,13 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         using (new SKAutoCanvasRestore(canvas))
         {
             canvas.ClipRect(shown);
-            canvas.DrawImage(art, fr, ArtPaint);
+            if (BlackChrome)
+            {
+                // black chrome: metal and glass walls dark grey-blue, then the brightest glints brought back so it reads polished
+                canvas.DrawImage(art, fr, BlackPaint);
+                canvas.DrawImage(art, fr, GlintPaint);
+            }
+            else canvas.DrawImage(art, fr, ArtPaint);
         }
         var inner = SKRect.Create(fr.Left + inner01.Left * fr.Width, fr.Top + inner01.Top * fr.Height, inner01.Width * fr.Width, inner01.Height * fr.Height);
         using var path = new SKPath();
@@ -1630,6 +1668,17 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
             using var rest = path.Op(band, SKPathOp.Difference);
             if (rest != null) { path.Reset(); path.AddPath(rest); }
         }
+        if (SmokeGlass)
+        {
+            // smoked glass you can see: a grey-bronze body with a soft sheen, darker towards the bottom and the walls
+            var b = path.Bounds;
+            using var smoke = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new(0, b.Top), new(0, b.Bottom),
+                new[] { new SKColor(92, 88, 84, 190), new SKColor(48, 46, 46, 200), new SKColor(26, 25, 26, 210) }, new[] { 0f, .45f, 1f }, SKShaderTileMode.Clamp) };
+            canvas.DrawPath(path, smoke);
+            using var side = new SKPaint { IsAntialias = true, Shader = SKShader.CreateLinearGradient(new(b.Left, 0), new(b.Right, 0),
+                new[] { new SKColor(0, 0, 0, 150), SKColors.Transparent, new SKColor(255, 250, 240, 26), SKColors.Transparent, new SKColor(0, 0, 0, 150) }, new[] { 0f, .22f, .4f, .62f, 1f }, SKShaderTileMode.Clamp) };
+            canvas.DrawPath(path, side);
+        }
         bool flat = variant == 10 && part == "cpu";
         if (flat)
         {
@@ -1651,6 +1700,9 @@ internal sealed class CrystalGlass(SKCanvas canvas, Ink ink, Readout live, Reado
         using (new SKAutoCanvasRestore(canvas))
         {
             canvas.ClipPath(path, antialias: true);
+            if (SmokeGlass)
+                using (var front = new SKPaint { IsAntialias = true, Color = new SKColor(40, 34, 28, 70) })
+                    canvas.DrawPath(path, front);
             using var lift = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, ColorFilter = Highlights, BlendMode = SKBlendMode.Screen };
             canvas.DrawImage(art, fr, lift);
             // the soft streak of light across the front of the glass, in front of the liquid
