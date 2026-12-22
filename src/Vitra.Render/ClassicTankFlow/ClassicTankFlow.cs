@@ -123,6 +123,31 @@ public sealed class ClassicTankFlow
             Text(model,92,23,16.5f,K,334,Align.Left,White,true);
         }
         Tank("cpu",128,135,223,188,level,Heat((gpu?levels.Gpu:levels.Cpu)?.Temp),gpu?3:0,level??0,(gpu?levels.Gpu:levels.Cpu)?.Temp);
+        var more=new List<(string Caption,string Value)>();
+        foreach(var f in a.Where(x=>x.Tone==Tone.Fan).Take(2))more.Add((f.Label.StartsWith("Pump")?"Pump":more.Count==0?"Fan":"Fan 2",f.Value+" "+f.Unit));
+        foreach(var (k2,cap) in gpu?new[]{("gpu.hotspot","Hotspot"),("gpu.vram","VRAM"),("gpu.memjunction","Mem temp"),("gpu.voltage","Volt")}:new[]{("cpu.voltage","Volt"),("cpu.hotspot","Hotspot")})
+            if(a.FirstOrDefault(x=>x.Key==k2) is { } extra)more.Add((cap,(extra.Value+" "+extra.Unit).Trim()));
+        if(more.Count>0&&rect.Height>=141)
+        {
+            // every reading, two to a line, spread beside the tank
+            string hz=clock is null?"—":clock.Value+" "+clock.Unit;
+            if(clock?.Unit=="MHz"&&double.TryParse(clock.Value,NumberStyles.Float,CultureInfo.InvariantCulture,out var m2))hz=(m2*.001).ToString("0.00",CultureInfo.InvariantCulture)+" GHz";
+            int lines=2+(Math.Min(more.Count,4)+1)/2;
+            float step=192f/lines,y0=40;
+            void Pair(int row,string v1,string c1,string v2,string c2,float size,SKColor? t1=null,SKColor? t2=null)
+            {
+                float y=y0+step*(row+.5f)-8;
+                Text(v1,290,y,size,B,96,Align.Center,t1);Text(c1,290,y+19,13,K,92,Align.Center,Soft);
+                if(v2.Length>0){Text(v2,388,y,size,B,92,Align.Center,t2);Text(c2,388,y+19,13,K,92,Align.Center,Soft);}
+            }
+            Pair(0,hero?.Temp is null?"—":Num(hero.Temp)+" °C","Temp",load==null?"—":load.Value+" %","Load",26,Warm(hero?.Temp,null),Warm(null,load?.Fill));
+            Pair(1,hz,"Clock",power==null?"—":power.Value+" "+power.Unit,"Power",18.5f);
+            for(int i=0;i<Math.Min(more.Count,4);i+=2)
+                Pair(2+i/2,more[i].Value,more[i].Caption,i+1<more.Count?more[i+1].Value:"",i+1<more.Count?more[i+1].Caption:"",18.5f,
+                    more[i].Caption=="Hotspot"?Warm(double.TryParse(a.First(x=>x.Key==key+".hotspot").Value,out var h1)?h1:null,null):null,
+                    i+1<more.Count&&more[i+1].Caption=="Hotspot"?Warm(double.TryParse(a.First(x=>x.Key==key+".hotspot").Value,out var h2)?h2:null,null):null);
+            return;
+        }
         float left=291,right=387;
         bool labels=rect.Height>=141;
         float baseline=labels?94:86;
@@ -154,9 +179,9 @@ public sealed class ClassicTankFlow
         }
         int maxCols=Math.Max(rect.Width>=294?16:12,(int)(W(412)/22));
         int rows=(n+maxCols-1)/maxCols,cols=(n+rows-1)/rows;
-        float step=412f/cols,rowHeight=172f/rows;
-        bool values=rect.Height*rowHeight/218>=38;
-        float bottom=values?Math.Max(29,15*218/rect.Height):3;
+        float step=412f/cols,rowHeight=132f/rows;
+        bool values=rect.Height*rowHeight/178>=38;
+        float bottom=values?Math.Max(29,15*178/rect.Height):3;
         for(int i=0;i<n;i++)
         {
             int col=i%cols,row=i/cols;
@@ -222,6 +247,14 @@ public sealed class ClassicTankFlow
             Text(Num(d.Temp)+(d.Temp.HasValue?" °C":""),x-22,164,16.5f,M,72,Align.Center);
             Rule(x+19,156,x+19,172);
             Text(Pct(d.Fill),x+58,164,17.5f,B,68,Align.Center);
+            if(rect.Height>=110)
+                for(int k=0;k<2;k++)
+                {
+                    float at=x-88+k*94;string rate=k==0?d.Read:d.Write;
+                    if(rect.Width<340&&rate!=null)rate=rate.Replace("/s","");   // narrow: the unit goes before the number is cut
+                    Text(k==0?"R":"W",at,192,15,B,19,Align.Left,new SKColor(86,200,236));
+                    Text(string.IsNullOrWhiteSpace(rate)?"—":rate,at+21,192,15,M,71,Align.Left);
+                }
         }
     }
     void Network()
@@ -247,7 +280,7 @@ public sealed class ClassicTankFlow
             Text(value??"—",425,y,18.2f,B,limit-10,Align.Right,White,false,"999.9 MB/s");
         }
     }
-    static readonly float[] Heights={238,218,238,160,188,186};
+    static readonly float[] Heights={238,178,238,160,222,192};
     static readonly string[] Keys={"CPU","CORES","GPU","RAM","NVMe","NETWORK"};
     void Module(int i,SKRect area)
     {

@@ -5,13 +5,16 @@ namespace Vitra.Render;
 internal sealed partial class FlowGlass
 {
     // Local gravity, aimed along +x. Keep the moving contact point on the free surface.
-    void Jet(SKPoint start,SKPoint hit,SKRect b,SKColor tint,float load,int seed,SKPaint p)
+    void Jet(SKPoint start,SKPoint hit,SKRect b,SKColor tint,float load,int seed,SKPaint p,bool down=false)
     {
         float reach=hit.X-start.X,drop=hit.Y-start.Y;
         if(drop<=.5f)return;
         float d=Math.Clamp(b.Height*.044f,2.3f,6.2f)*(.67f+.59f*load);
         SKPoint At(float u,float offset)
         {
+            // straight down out of a spout: the stream narrows as it speeds up
+            if(down)return new(start.X+d*offset*(1-.38f*MathF.Sqrt(u))*(animated?1+.12f*MathF.Sin(31*u-16*t+seed)*u:1)
+                +(animated?.08f*d*MathF.Sin(u*9-t*7+seed)*u:0),start.Y+u*drop);
             float rip=animated?.09f*d*MathF.Sin(u*28-t*13+seed)*u:0;
             float v=drop*(.03f*u+.97f*u*u)+rip;
             float slope=drop*(.03f+1.94f*u)/reach;

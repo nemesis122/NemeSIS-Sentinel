@@ -67,6 +67,12 @@ internal sealed partial class FlowGlass
         bubbles=animated&&cfg.SmartBubbles;slosh=animated&&cfg.FxSlosh;
         t=animated&&float.IsFinite(seconds)?seconds:0;
     }
+    // Red and blue trade places (grey stays grey, cyan turns yellow), then green goes down towards amber and ruby.
+    static SKColorFilter PipeTint(float hot)
+    {
+        float a=Math.Min(1,hot*2),g=hot<=.5f?.25f*a:.25f+.6f*(hot*2-1);
+        return SKColorFilter.CreateColorMatrix(new float[]{1-a,0,a,0,0, g,1,-g,0,0, a,0,1-a,0,0, 0,0,0,1,0});
+    }
     static byte Alpha(float n)=>(byte)Math.Clamp(n,0,255);
     static float Cycle(float x)=>x-MathF.Floor(x);
     static float Fraction(double f)=>double.IsFinite(f)?(float)Math.Clamp(f,0,1):0;
@@ -97,6 +103,8 @@ internal sealed partial class FlowGlass
         using var outer=new SKAutoCanvasRestore(canvas);
         canvas.ClipRect(dst);
         using var p=new SKPaint{IsAntialias=true,FilterQuality=SKFilterQuality.Medium};
+        // the glass pipes change colour with the water that runs through them; the metal has no colour and stays
+        if(hot>0&&name!="network")p.ColorFilter=PipeTint(hot);
         canvas.DrawImage(source.Dry,dst,p);p.ColorFilter=null;
         using(var clip=new SKAutoCanvasRestore(canvas))
         {
@@ -113,10 +121,9 @@ internal sealed partial class FlowGlass
                 if(isTank)ScaleMarks(box);
                 // cold: frost and condensation on the inside of the glass; very busy: sparks
                 if(name=="cpu")Fx.Liquid(canvas,box,box.Bottom-box.Height*f,temp,f,t,cfg,seed,frost:true,steam:false);
+                if(name=="cpu")Fx.Wisps(canvas,box,box.Bottom-box.Height*f,temp,t,cfg,seed);
             }
         }
-        // hot: steam rising from the surface (above the water, inside the tank)
-        if(name=="cpu"&&known)Fx.Liquid(canvas,box,box.Bottom-box.Height*f,temp,0,t,cfg,seed,frost:false,steam:true);
         // the inlet elbow, its nozzle and the drain are in the pictures; the jet and the water are drawn live
     }
     void ScaleMarks(SKRect b)

@@ -125,6 +125,10 @@ public class FeatureTests
         Assert.True(sets.Length >= 10);
         var resources = typeof(Scene).Assembly.GetManifestResourceNames().ToHashSet(StringComparer.Ordinal);
         Assert.Contains("crystal/01-core.webp", resources);
+        // the water all of them share: photographed in ice blue, amber and ruby, for tanks, wide glasses and tubes
+        foreach (var shape in new[] { "tank", "wide", "tube" })
+            foreach (var tone in new[] { "full", "amber", "ruby" })
+                Assert.Contains($"classicflow/water-{shape}-{tone}.webp", resources);
         foreach (var design in sets)
         {
             int set = design.GlassworksVariant - 200;
@@ -149,6 +153,22 @@ public class FeatureTests
                 Assert.True(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1 && y + h <= 1, $"{design.Id}: {part}");
                 Assert.Contains(geom.RootElement.GetProperty(part).GetProperty("shape").GetString(), new[] { "rect", "round", "octagon", "capsule" });
             }
+        }
+    }
+
+    [Fact]
+    public void Crystal_designs_show_the_fan_and_what_each_drive_reads_and_writes()
+    {
+        foreach (var design in Designs.All.Where(d => d.IsCrystal()))
+        {
+            var settings = new VitraSettings { Design = design.Id, Edge = Edge.Right };
+            var builder = new ReadoutBuilder(); builder.Build(Profiles.Get("amd-nvidia", 0), settings);
+            var live = builder.Build(Profiles.Get("amd-nvidia", 1), settings);
+            using var surface = SKSurface.Create(new SKImageInfo(380, 1080));
+            var scene = new Scene(surface.Canvas, live, settings, 1.3f, null);
+            scene.Draw(380, 1080, "21:47");
+            Assert.True(scene.Texts.Any(t => t.Text.Contains("rpm")), design.Id + ": fan");
+            Assert.True(scene.Texts.Count(t => t.Text == "R") >= 1 && scene.Texts.Count(t => t.Text == "W") >= 1, design.Id + ": read and write");
         }
     }
 

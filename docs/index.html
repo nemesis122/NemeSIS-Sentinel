@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NemeSIS Sentinel – your hardware, in glass and light</title>
-<meta name="description" content="A live hardware sidebar for Windows: CPU, GPU, RAM, drives and network shown as real glass, coolant, chrome and gold. 458 designs, free.">
+<meta name="description" content="A live hardware sidebar for Windows: CPU, GPU, RAM, drives and network shown as real glass, coolant, chrome and gold. 465 designs, free.">
 <meta property="og:title" content="NemeSIS Sentinel – your hardware, in glass and light">
-<meta property="og:description" content="A live hardware sidebar for Windows with 458 designs that move with your PC. Free.">
-<meta property="og:image" content="https://nemesis122.github.io/NemeSIS-Sentinel/images/sentinel-2.0.jpg">
+<meta property="og:description" content="A live hardware sidebar for Windows with 465 designs that move with your PC. Free.">
+<meta property="og:image" content="https://nemesis122.github.io/NemeSIS-Sentinel/images/sentinel-2.1.jpg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#080B0F">
 <link rel="icon" href="logo.png">
@@ -49,6 +49,15 @@ h1 em{font-style:normal;color:var(--gold)}
 .s3{width:190px;left:290px;top:70px;transform:rotate(5deg);opacity:.9}
 @keyframes float{50%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.s2{animation:none}html{scroll-behavior:auto}}
+.crystal{padding:10px 0 70px}
+.crystal h2{margin-top:10px}
+.row{display:flex;gap:18px;overflow-x:auto;margin-top:26px;padding-bottom:14px;scroll-snap-type:x proximity;scrollbar-color:#34404c transparent}
+.row figure{flex:0 0 264px;scroll-snap-align:start}
+.row img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--edge)}
+.row figcaption{color:var(--soft);font-size:13.5px;line-height:1.45;margin-top:10px}
+.row figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:600}
+.all{display:inline-block;margin-top:18px;padding:12px 22px;border-radius:12px;border:1px solid #34404c;color:var(--gold);font-size:15px}
+.all:hover{border-color:var(--gold)}
 .feat{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-bottom:70px}
 .f{background:#0d1217cc;border:1px solid var(--edge);border-radius:16px;padding:22px}
 .f b{display:block;font-size:30px;font-family:Gelasio,Georgia,serif;color:var(--gold);font-weight:500}
@@ -96,29 +105,44 @@ footer a{color:#9aa6b2;text-decoration:underline}
 <body>
 <div class="wrap">
 <nav><img src="logo.png" alt=""><b>NemeSIS Sentinel</b>
- <div class="ln"><a href="#gallery">Designs</a><a href="#features">Features</a><a href="#faq">FAQ</a><a href="https://github.com/nemesis122/NemeSIS-Sentinel">GitHub</a></div></nav>
+ <div class="ln"><a href="#crystal">Crystal</a><a href="#gallery">Designs</a><a href="#features">Features</a><a href="#faq">FAQ</a><a href="https://github.com/nemesis122/NemeSIS-Sentinel">GitHub</a></div></nav>
 
 <section class="hero">
  <div>
   <div class="kick">Live hardware sidebar for Windows</div>
   <h1>Your hardware,<br>in <em>glass and light</em>.</h1>
-  <p class="lead">CPU, GPU, RAM, drives and network – shown live as real glass, coolant, chrome and gold. <span id="n1">458</span> hand-made designs that move with your PC.</p>
+  <p class="lead">CPU, GPU, RAM, drives and network – shown live as real glass, coolant, chrome and gold. <span id="n1">465</span> hand-made designs that move with your PC.</p>
   <div class="cta">
    <a class="dl" id="dl" href="https://github.com/nemesis122/NemeSIS-Sentinel/releases/latest">⬇&nbsp; Download for Windows <small id="dlinfo">latest version · free</small></a>
    <a class="gh" href="https://github.com/nemesis122/NemeSIS-Sentinel">View on GitHub</a>
   </div>
   <div class="meta">Windows 10 &amp; 11 · no installation · one file to start</div>
-  <div class="meta">New in 2.0 <b>Final</b>: your colours, backgrounds and live backgrounds in every one of the 458 designs, steam and sparks for Glassworks, and NemeSIS Crystal in black chrome</div>
+  <div class="meta">New in 2.1 <b>Crystal</b>: 7 new designs in titanium and smoked glass, more lifelike water in all 30 NemeSIS Crystal designs, fan speed and drive read/write</div>
  </div>
  <div class="stage" aria-hidden="true">
-  <img class="s1" src="hero/crystal-21.webp" alt="" width="456" height="1296">
-  <img class="s2" src="hero/crystal-15.webp" alt="" width="456" height="1296">
+  <img class="s1" src="hero/crystal-29.webp" alt="" width="456" height="1296">
+  <img class="s2" src="hero/crystal-30.webp" alt="" width="456" height="1296">
   <img class="s3" src="hero/crystal-22.webp" alt="" width="456" height="1296">
  </div>
 </section>
 
+<section class="crystal" id="crystal">
+ <div class="kick">New</div>
+ <h2>NemeSIS Crystal</h2><div class="sub2">30 designs of real glass and metal. The water moves with your PC and turns from ice blue to amber and ruby as it heats up.</div>
+ <div class="row" tabindex="0" role="group" aria-label="The newest NemeSIS Crystal designs">
+  <figure><img src="hero/crystal-30.webp" alt="Royal Twin – NemeSIS Crystal 30" width="456" height="1296" loading="lazy"><figcaption><b>Royal Twin</b>CPU and GPU side by side</figcaption></figure>
+  <figure><img src="hero/crystal-29.webp" alt="Reactor Hall – NemeSIS Crystal 29" width="456" height="1296" loading="lazy"><figcaption><b>Reactor Hall</b>A reactor pool across the whole width</figcaption></figure>
+  <figure><img src="hero/crystal-28.webp" alt="Cherenkov – NemeSIS Crystal 28" width="456" height="1296" loading="lazy"><figcaption><b>Cherenkov</b>Fuel rods under water</figcaption></figure>
+  <figure><img src="hero/crystal-27.webp" alt="Smoked Crystal – NemeSIS Crystal 27" width="456" height="1296" loading="lazy"><figcaption><b>Smoked Crystal</b>Dark bronze glass</figcaption></figure>
+  <figure><img src="hero/crystal-26.webp" alt="Black Titanium Vault – NemeSIS Crystal 26" width="456" height="1296" loading="lazy"><figcaption><b>Black Titanium Vault</b>Black titanium, gold screws</figcaption></figure>
+  <figure><img src="hero/crystal-25.webp" alt="Titanium Porthole – NemeSIS Crystal 25" width="456" height="1296" loading="lazy"><figcaption><b>Titanium Porthole</b>Bolted round windows</figcaption></figure>
+  <figure><img src="hero/crystal-24.webp" alt="Titanium Vault – NemeSIS Crystal 24" width="456" height="1296" loading="lazy"><figcaption><b>Titanium Vault</b>Machined titanium</figcaption></figure>
+ </div>
+ <a class="all" id="allcrystal" href="#gallery">See all 30 Crystal designs</a>
+</section>
+
 <section class="feat" id="features">
- <div class="f"><b id="n2">458</b><span>designs</span><p>Glass, water, instruments, mechanics, luxury 3D, aurora and more – in 15 groups.</p></div>
+ <div class="f"><b id="n2">465</b><span>designs</span><p>Glass, water, instruments, mechanics, luxury 3D, aurora and more – in 15 groups.</p></div>
  <div class="f"><b>Live</b><span>real sensors</span><p>Temperatures, load, clocks, fans, drives and network – live, every 0.5 to 5 seconds as you like.</p></div>
  <div class="f"><b>Hot</b><span>&amp; cold</span><p>Coolant glows, steams and turns red under load – and warns you when it gets too hot.</p></div>
  <div class="f"><b>Anywhere</b><span>on your screen</span><p>Left, right, top, bottom or fullscreen – and on your phone in the same Wi-Fi.</p></div>
@@ -201,6 +225,7 @@ footer a{color:#9aa6b2;text-decoration:underline}
     });
   }
   more.onclick = function(){ render(false); };
+  document.getElementById("allcrystal").addEventListener("click", function(){ group = "NemeSIS Crystal"; query = ""; document.getElementById("q").value = ""; if (all.length) { drawChips(); render(true); } });
   document.getElementById("q").addEventListener("input", function(e){ query = e.target.value.trim(); render(true); });
   fetch("designs.json").then(function(r){ return r.json(); }).then(function(d){
     all = d;

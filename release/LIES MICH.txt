@@ -1,4 +1,4 @@
-NemeSIS Sentinel 2.0 Final
+NemeSIS Sentinel 2.1 Crystal
 
 Run NemeSIS Sentinel.exe on Windows x64. No installer is required.
 Keep your existing sentinel-settings.json next to the executable when upgrading.

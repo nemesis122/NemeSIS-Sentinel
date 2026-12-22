@@ -1,33 +1,40 @@
-NemeSIS Sentinel 2.0 is the final release: every colour setting now reaches every one of the 458 designs, and Glassworks comes alive when your PC runs hot.
+NemeSIS Sentinel 2.1 is about NemeSIS Crystal: seven new designs in titanium and smoked glass, and more lifelike water in all 30 of them. That makes 465 designs.
 
-- **Your colours everywhere:** value and label colours now also reach NemeSIS Crystal, Classic Tank, Instrument Lab and Sovereign – lower captions (RAM, NVMe, NETWORK) included.
-- **Backgrounds everywhere:** the background colour and the live backgrounds (Aurora, Lava, Stars …) now show through the photographed designs too – Crystal, Instrument Lab, Sovereign, Glassworks, Glassworks Instruments and Coolant. Glass, metal, liquid and values stay as they are.
-- **Red when hot everywhere:** temperatures and loads in Crystal, Classic Tank, Instrument Lab and Sovereign glide to red from your warning limits, like every other design.
-- **Steam and sparks for Glassworks:** all 40 Glassworks and 13 Glassworks Coolant designs now steam from 72 °C and throw sparks from 88 % load; the glass stays clear when cold. Switch them under *Animation* → *Steam* / *Sparks*.
-- **Coolant cores warm up:** the core tubes of Glassworks Coolant turn from blue to glowing orange with the CPU, like its tanks.
-- **Fixed:** Glassworks 11 Capillary Crown no longer shows a shifted picture with an old painted-in label when hot.
-- **From 1.9:** 23 NemeSIS Crystal designs with living coolant, in black chrome as standard, with clear and smoked glass to choose under *Colours* → *Glass*.
+![Five of the new NemeSIS Crystal sidebars](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.1/docs/images/sentinel-2.1.jpg)
 
-With the standard settings every design looks exactly as before.
+## New designs
 
-![Five NemeSIS Sentinel 2.0 sidebars](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.0/docs/images/sentinel-2.0.jpg)
+- **24 Titanium Vault** and **26 Black Titanium Vault** – one large chamber in machined titanium, with a water jet from the top.
+- **25 Titanium Porthole** – bolted round windows, on the memory and the drives too.
+- **27 Smoked Crystal** – dark bronze glass.
+- **28 Cherenkov** and **29 Reactor Hall** – fuel rods standing in the water; Reactor Hall runs across the whole width.
+- **30 Royal Twin** – CPU and GPU side by side in two large portholes.
 
-## NemeSIS Crystal
+## Better in all NemeSIS Crystal designs
 
-23 designs of photographed glass with living coolant: the water moves with your PC – waves, rising bubbles and a flowing jet – and glides from ice blue over amber to ruby as your hardware heats up, with steam and sparks when it runs hot. Black chrome is the standard; choose clear, smoked or black chrome with smoked glass under *Colours* → *Glass*. The group includes Crystal Edge and Classic Tank Dark and Chrome with their own water inlet and outlet.
+- **More lifelike water:** clear depth from bright to deep blue, sharp bubbles, waves and a jet that splashes. It turns amber and ruby as your hardware heats up.
+- **More readings:** fan or pump speed, voltage, hotspot, VRAM and memory temperature, wherever your PC reports them.
+- **Read and write** for every drive.
+- **Fine steam** that stays inside the glass when it runs hot.
+- **Classic Tank Dark and Chrome:** the glass pipes now change colour with the water.
+- **Flat Glass:** thicker columns, so you can see the water.
 
-![Five NemeSIS Crystal sidebars in black chrome](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.0/docs/images/crystal-1.9.1.jpg)
+Designs 01–21 come in black chrome; choose clear silver or smoked glass under *Colours* → *Glass*.
 
-![Five NemeSIS Crystal sidebars with clear glass](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.0/docs/images/crystal-1.9.0.jpg)
+The glow under full load no longer has a hard edge, in every design that shows it.
+
+![Five NemeSIS Crystal sidebars at 93 °C](https://raw.githubusercontent.com/nemesis122/NemeSIS-Sentinel/v2.1/docs/images/crystal-hot-2.1.jpg)
 
 ## Download and run
 
 Extract the Windows x64 ZIP and run **NemeSIS Sentinel.exe**. To upgrade, close the old version and keep your existing sentinel-settings.json beside the new executable. Your settings stay.
 
+All designs in pictures: https://nemesis122.github.io/NemeSIS-Sentinel
+
 ## License
 
-The proprietary Glassworks, Instrument Lab and Crystal additions are free for personal, noncommercial use under the bundled Glassworks Personal Use License. The existing MIT grants and third-party licenses still apply to their respective components. See [the license scope](https://github.com/nemesis122/NemeSIS-Sentinel/blob/v2.0/LICENSE).
+The proprietary Glassworks, Instrument Lab and Crystal additions are free for personal, noncommercial use under the bundled Glassworks Personal Use License. The existing MIT grants and third-party licenses still apply to their respective components. See [the license scope](https://github.com/nemesis122/NemeSIS-Sentinel/blob/v2.1/LICENSE).
 
 ## Validation
 
-59 automated tests passed. Layout checks covered all 458 designs on five demo PC profiles in every position, fullscreen and Essentials, with 0 problems; the 23 Crystal designs were also checked at 300 and 560 px width and in the full-load sweep. A settings check drew all 458 designs with every colour, background, warning and effect setting changed and confirmed each one reaches every design it belongs to. The settings window, the right-click menu, the first-start welcome and the phone view were checked. All 458 shipped previews match the live designs.
+60 automated tests passed. Layout checks covered all 465 designs on five demo PC profiles in every position, fullscreen and Essentials, with 0 problems; the 30 Crystal designs were also checked at 300 and 560 px width and in the full-load sweep. The settings window, the right-click menu and the first-start welcome were checked. All 465 shipped previews match the live designs.

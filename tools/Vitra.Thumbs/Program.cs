@@ -48,7 +48,9 @@ if (mode == "write")
 }
 
 string siteDir = Path.Combine(root, "docs");
-string SiteJson() => JsonSerializer.Serialize(Designs.GroupOrder.SelectMany(g => Designs.All.Where(d => d.Group() == g))
+// the website opens with NemeSIS Crystal, its newest design first; the other groups follow in the order of the settings
+string SiteJson() => JsonSerializer.Serialize(Designs.All.Where(d => d.IsCrystal()).Reverse()
+    .Concat(Designs.GroupOrder.Where(g => g != Designs.Crystal).SelectMany(g => Designs.All.Where(d => d.Group() == g)))
     .Select(d => new { id = d.Id, name = d.Name, group = d.Group() }), new JsonSerializerOptions { WriteIndented = true }) + "\n";
 if (mode == "site")
 {

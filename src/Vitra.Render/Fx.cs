@@ -74,6 +74,34 @@ public static class Fx
         c.DrawRect(r.MidX - rw * .4f, surface - rise * .7f, rw * .8f, rise * .7f, haze);
     }
 
+    /// <summary>Fine steam for the photographed glasses: thin veils that curl up from the surface and thin out below the
+    /// top of the glass. The caller clips it to the inside of the glass.</summary>
+    public static void Wisps(SKCanvas c, SKRect r, float surface, double? temp, float t, VitraSettings s, int seed)
+    {
+        if (!s.FxSteam || temp is not double th || th <= 72) return;
+        if (!s.Animation) t = 1.3f;
+        float room = surface - r.Top, k = (float)Math.Clamp((th - 72) / 18, 0, 1);
+        if (room < 8) return;
+        int n = Math.Clamp((int)(r.Width / 16), 4, 14);
+        using var p = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeCap = SKStrokeCap.Round, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, Math.Clamp(r.Width * .014f, 1.4f, 3.4f)) };
+        for (int i = 0; i < n; i++)
+        {
+            float a = Glass.Rnd(i * 7 + seed), b = Glass.Rnd(i * 3 + seed), life = (t * (.10f + .07f * b) + b * 3.7f) % 1f;
+            float x0 = r.Left + r.Width * (.08f + .84f * (i + a * .8f) / n), foot = surface - 2 - room * life * .45f, len = room * (.38f + .3f * a);
+            using var path = new SKPath();
+            for (int j = 0; j <= 10; j++)
+            {
+                float u = j / 10f, x = x0 + MathF.Sin(u * 4.2f + i * 1.9f - t * .9f) * r.Width * .035f * (.3f + u), y = foot - len * u;
+                if (j == 0) path.MoveTo(x, y); else path.LineTo(x, y);
+            }
+            byte alpha = (byte)(74 * k * MathF.Sin(MathF.PI * life));
+            p.StrokeWidth = Math.Clamp(r.Width * (.018f + .02f * b), 1.6f, 6);
+            p.Shader = SKShader.CreateLinearGradient(new(0, foot), new(0, foot - len), new[] { new SKColor(236, 242, 248, 0), new SKColor(236, 242, 248, alpha), new SKColor(236, 242, 248, 0) }, new[] { 0f, .35f, 1f }, SKShaderTileMode.Clamp);
+            c.DrawPath(path, p);
+            p.Shader.Dispose(); p.Shader = null;
+        }
+    }
+
     public static void Frost(SKCanvas c, SKRect r, double k, float t, int seed, bool oval = false)
     {
         c.Save(); if (oval) { using var op = new SKPath(); op.AddOval(r); c.ClipPath(op, antialias: true); } else c.ClipRoundRect(new SKRoundRect(r, Math.Min(r.Width, r.Height) * .22f), antialias: true);
@@ -112,7 +140,8 @@ public static class Fx
     public static void Sparks(SKCanvas c, SKRect r, float surface, double k, float t, int seed)
     {
         using var glow = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Plus, Shader = SKShader.CreateRadialGradient(new SKPoint(r.MidX, r.Bottom), r.Width * .9f, new[] { new SKColor(255, 120, 40, (byte)(150 * k * (.75f + .25f * MathF.Sin(t * 9 + seed)))), SKColors.Transparent }, SKShaderTileMode.Clamp) };
-        c.DrawOval(r.MidX, r.Bottom, r.Width * .9f, r.Width * .35f, glow);
+        // the same glow as an ellipse that fades out to its own edge (a round gradient in an oval left a hard rim)
+        c.Save(); c.Scale(1, .35f / .9f, r.MidX, r.Bottom); c.DrawCircle(r.MidX, r.Bottom, r.Width * .9f, glow); c.Restore();
         SparkParticles(c, r, surface, k, t, seed);
     }
 

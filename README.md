@@ -1,6 +1,6 @@
 # NemeSIS Sentinel Sidebar
 
-**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 458 designs in 15 groups – Glassworks, Glassworks Coolant, Glassworks Instruments, NemeSIS Instrument Lab, NemeSIS Sovereign, NemeSIS Crystal, NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
+**Your hardware, in glass and light.** A hardware-monitor sidebar for Windows with 465 designs in 15 groups – Glassworks, Glassworks Coolant, Glassworks Instruments, NemeSIS Instrument Lab, NemeSIS Sovereign, NemeSIS Crystal, NemeSIS Mechanics, Luxury 3D, All values, Glass tech, Aurora Glass, real 3D, NemeSIS originals, Lumen classics and glass shapes – hero motion, 3D effects, smart effects, Essentials, a phone view, warnings and an overheat alarm. One portable exe, no installation.
 
 ![NemeSIS Sentinel](docs/images/banner.png)
 
@@ -8,7 +8,9 @@
 
 ![NemeSIS Mechanics](docs/images/mechanics.jpg)
 
-**Download:** [NemeSIS Sentinel 2.0 – Final](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v2.0)
+**Download:** [NemeSIS Sentinel 2.1 – Crystal](https://github.com/nemesis122/NemeSIS-Sentinel/releases/tag/v2.1)
+
+![Five NemeSIS Crystal sidebars of 2.1](docs/images/sentinel-2.1.jpg)
 
 ![Five NemeSIS Sentinel 2.0 sidebars: own colours, live backgrounds, steam and sparks](docs/images/sentinel-2.0.jpg)
 
@@ -18,7 +20,7 @@
 
 ## Features
 
-- **NemeSIS Crystal** – 23 full-sidebar designs of photographed glass and silver aluminium on pure black, each with its own layout. The coolant fills with the load and lives: waves, rising bubbles, drifting light; it warms from ice blue to amber and ruby with the temperature, steams when hot, frosts when cold and sparks at full load. Crystal Edge sends light pulses through its network pipes; Classic Tank Dark and Chrome pour a live water jet into every tank.
+- **NemeSIS Crystal** – 30 full-sidebar designs of photographed glass, aluminium and titanium on pure black. The coolant fills with the load and lives: waves, rising bubbles, a splashing jet; it warms from ice blue to amber and ruby with the temperature, with fine steam when hot. Fan speed, voltage, hotspot, VRAM and what each drive reads and writes are shown where your PC reports them. Royal Twin sets CPU and GPU side by side; Reactor Hall and Cherenkov keep fuel rods under water. Crystal Edge sends light pulses through its network pipes; Classic Tank Dark and Chrome pour a live water jet into every tank.
 - **NemeSIS Instrument Lab** – 21 full-sidebar designs on pure black: a cooling instrument for CPU and GPU each, glass core tubes, liquid-cooled RAM, NVMe and network lines. The coolant fills with the load, turns red with the heat, sloshes, splashes, boils over and freezes, flows through RAM and NVMe; the glass steams up when hot and gathers drops when cooler. Every design has its own metal – chrome, brass, copper or black chrome – or pick one for all under *Colours*.
 - **Light on memory** – only the last few designs you looked at keep their pictures in memory (about 670 MB after opening all designs instead of about 2.4 GB).
 - **Right-click menu** – right-click the sidebar: next or previous design, favourites with small previews, add a favourite, Surprise me, position, animation, hide for 10 minutes, settings and exit.
@@ -30,7 +32,7 @@
 - **Path traced** – 64 of the 68 real 3D designs are rendered with real light in Blender Cycles: real glass that refracts, polished copper, chrome and gold with studio highlights, soft shadows. The liquids, fans and glows still move with your values.
 - **Moving path-traced pieces** – Bourdon Gauge, Ring Thermometer, Attitude Indicator, Stirling Engine, Jet Turbine, Hard Drive and Retro CRT, rendered with real light in Blender Cycles; needle, mercury, horizon, wheel, flame, turbine, drive arm and CRT picture move with your values.
 - **Living waves and real liquid** – the liquid follows the load, sloshes on jumps, with caustics, meniscus and bursting bubbles; comet orbits and liquid-metal rings on the real 3D pieces.
-- **458 designs in 15 groups** – 40 Glassworks, 13 Glassworks Coolant, 30 Glassworks Instruments, 21 NemeSIS Instrument Lab, 2 NemeSIS Sovereign, 23 NemeSIS Crystal (photographed glass and silver aluminium, live ice-blue coolant), 66 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a preview for every design (shipped with the app, so the settings open fast), search and favourites.
+- **465 designs in 15 groups** – 40 Glassworks, 13 Glassworks Coolant, 30 Glassworks Instruments, 21 NemeSIS Instrument Lab, 2 NemeSIS Sovereign, 30 NemeSIS Crystal (photographed glass, aluminium and titanium, live coolant), 66 NemeSIS Mechanics, 81 Luxury 3D (metal, gold, crystal, and glass full of liquid), 40 All values, 12 Glass tech, 9 Aurora Glass, 68 real 3D (64 of them path traced), 11 NemeSIS originals, 15 Lumen classics, 27 glass shapes. Group buttons, a preview for every design (shipped with the app, so the settings open fast), search and favourites.
 - **3D effects** – luxury designs float, tilt and wobble, comets run on orbit rings, sparks fly, every liquid glows softly; each with its own switch.
 - **Essentials** – only the key values, really large.
 - **Phone view** – under *Extras*: scan the QR code and the sidebar runs live in your phone's browser over your own Wi-Fi, up to 30 pictures a second, with the overheat alarm on the phone (off until you switch it on).
